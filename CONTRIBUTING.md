@@ -29,7 +29,8 @@ running ankerctl on a Raspberry Pi; code changes to ankerctl itself go to the
 Run what CI runs before pushing:
 
 ```sh
-ruff check deploy scripts && ruff format --check deploy scripts
+ruff check deploy scripts tests && ruff format --check deploy scripts tests
+uvx --with pytest pytest -q tests
 shellcheck scripts/fetch-ref-docs.sh scripts/gh-repo-setup.sh
 shellcheck -S error scripts/agy-review*.sh scripts/_agy*.sh   # vendored
 actionlint

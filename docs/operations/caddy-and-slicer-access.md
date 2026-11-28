@@ -36,7 +36,10 @@ On the workstation the same path measured 7.41× → 1.03× at 50 MiB (`benchmar
 in the fork). The cap is now **100 MB**, rendered by the provisioning script: a 100 MB upload peaks
 near 175 MB, which leaves room for a timelapse `ffmpeg` (150–300 MB) under `MemoryMax=640M`.
 After a failed transfer the buffer of that one upload stays referenced until the next request
-(bounded, not cumulative; tracked as T-05.2-05).
+(bounded, not cumulative; tracked as T-05.2-05). Until that is fixed, the worst case is a failed
+100 MB upload followed by a retry: about 25 + 100 + 150 ≈ 275 MB, which still fits under
+`MemoryMax=640M` beside a timelapse `ffmpeg` (but exceeds the soft `MemoryHigh=448M`, so the
+kernel throttles). A 100 MB upload and retry has not yet been measured on the Pi.
 
 ## Why Caddy needs an exemption
 

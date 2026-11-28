@@ -85,6 +85,7 @@ import os
 import pwd
 import re
 import secrets
+import shlex
 import shutil
 import stat
 import subprocess
@@ -111,9 +112,9 @@ ANKERCTL_UNIT = Path("/etc/systemd/system/ankerctl.service")
 FLASK_BIND_HOST = "127.0.0.1"
 FLASK_BIND_PORT = 4470
 
-#: PPPP LAN discovery/session port (libflagship PPPP_LAN_PORT).  Both the
-#: broadcast socket and the session socket bind here, so a single inbound UDP
-#: allow rule covers discovery and the subsequent punch packets.
+#: The printer's PPPP port. Since ankerctl 1.11.2 the Pi's own PPPP sockets use
+#: OS-assigned (ephemeral) ports and the printer replies from this port, so the firewall
+#: allows UDP from each printer with *source* port 32108 (see t_firewall).
 PPPP_LAN_PORT = 32108
 TAILSCALED_UDP_PORT = (
     41641  # tailscaled's default WireGuard port (inside the ephemeral range)
@@ -976,37 +977,98 @@ ShutdownWatchdogSec=2min
         ctx.note("hardware watchdog armed (15s runtime timeout)")
 
 
-def printer_lan_ips(ctx: Context) -> list[str]:
-    """Return the printers' LAN addresses from ankerctl's config (addresses only, never keys)."""
-    pw = pwd.getpwnam(ctx.service_user)
-    config = Path(pw.pw_dir) / ".config" / "ankerctl" / "default.json"
+_RFC1918 = tuple(
+    ipaddress.IPv4Network(net)
+    for net in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+)
+_PRINTER_CONFIG_MAX_BYTES = 1 << 20
+
+
+def _read_service_user_file(path: Path, limit: int) -> bytes | None:
+    """Read a file the service user controls, safely as root.
+
+    No symlinks (O_NOFOLLOW), regular files only (a FIFO or device would hang or never end),
+    and at most ``limit`` bytes.  Returns None if any check fails.
+    """
     try:
-        data = json.loads(config.read_text())
-    except (OSError, ValueError):
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except OSError:
+        return None
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            return None
+        with os.fdopen(fd, "rb", closefd=False) as fh:
+            data = fh.read(limit + 1)
+        return None if len(data) > limit else data
+    finally:
+        os.close(fd)
+
+
+def printer_lan_ips(ctx: Context) -> list[str]:
+    """Return the printers' LAN addresses from ankerctl's config (addresses only, never keys).
+
+    The config is owned by the (less privileged) service user and root acts on it, so only
+    RFC 1918 unicast host addresses are accepted, in canonical form; anything else is skipped
+    with a warning.  A missing user, file or malformed JSON yields no addresses.
+    """
+    try:
+        pw = pwd.getpwnam(ctx.service_user)
+    except KeyError:
+        return []  # fresh host: the service user does not exist yet
+    config = Path(pw.pw_dir) / ".config" / "ankerctl" / "default.json"
+    raw_bytes = _read_service_user_file(config, _PRINTER_CONFIG_MAX_BYTES)
+    if raw_bytes is None:
         return []
-    # The file is owned by the (less privileged) service user and root acts on it, so accept
-    # only private, unicast IPv4 host addresses: never 0.0.0.0, loopback, multicast or public.
-    ips = []
-    for printer in data.get("printers") or []:
-        raw = str(printer.get("ip_addr") or "").strip()
-        try:
-            addr = ipaddress.IPv4Address(raw)
-        except ValueError:
+    try:
+        data = json.loads(raw_bytes.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        return []
+    printers = data.get("printers") if isinstance(data, dict) else None
+    ips: list[str] = []
+    for printer in printers if isinstance(printers, list) else []:
+        raw = printer.get("ip_addr") if isinstance(printer, dict) else None
+        if not raw:
             continue
-        if (
-            not addr.is_private
-            or addr.is_loopback
-            or addr.is_unspecified
-            or addr.is_multicast
-            or addr.is_link_local
-        ):
+        try:
+            addr = ipaddress.IPv4Address(str(raw).strip())
+        except ValueError:
+            warn(f"ignoring printer address {raw!r} in {config}: not an IPv4 address")
+            continue
+        net = next((n for n in _RFC1918 if addr in n), None)
+        if net is None or addr in (net.network_address, net.broadcast_address):
             warn(
-                f"ignoring printer address {raw!r} from {config}: not a private LAN host address"
+                f"ignoring printer address {raw!r} in {config}: not a private (RFC 1918) host"
             )
             continue
-        if raw not in ips:
-            ips.append(raw)
+        if str(addr) not in ips:
+            ips.append(str(addr))
     return ips
+
+
+def stale_pppp_rules(
+    added: str, keep: list[str], low: int, high: int
+) -> list[list[str]]:
+    """Rules this task created earlier that no longer match the current printers or range.
+
+    ``added`` is the output of ``ufw show added``.  Only rules carrying this task's comments
+    ("ankerctl pppp <ip>", "not tailscaled from <ip>") are considered, so nothing else is
+    touched.  Returns the ufw arguments (without "ufw" and the comment) for ``ufw delete``.
+    """
+    stale = []
+    for line in added.splitlines():
+        line = line.strip()
+        m = re.search(
+            r"\scomment '(ankerctl pppp|not tailscaled from) ([0-9.]+)'$", line
+        )
+        if not m or not line.startswith("ufw "):
+            continue
+        body = line[len("ufw ") : m.start()].strip()
+        current = m.group(2) in keep and (
+            m.group(1) != "ankerctl pppp" or f"port {low}:{high}" in body
+        )
+        if not current:
+            stale.append(shlex.split(body))
+    return stale
 
 
 def ephemeral_port_range() -> tuple[int, int]:
@@ -1058,6 +1120,12 @@ def t_firewall(ctx: Context) -> None:
     )
 
     ips = printer_lan_ips(ctx)
+    low, high = ephemeral_port_range()
+    # Prune this task's own earlier rules for printers that moved (DHCP) or were removed, or
+    # for a changed port range: a device later given an old address must not inherit access.
+    added = run(ctx, ["ufw", "show", "added"], capture=True, check=False)
+    for rule in stale_pppp_rules(added, ips, low, high):
+        run(ctx, ["ufw", "delete", *rule], check=False)
     if not ips:
         warn(
             "no printer address in ankerctl's config yet, so no PPPP rule was added; "
@@ -1067,7 +1135,6 @@ def t_firewall(ctx: Context) -> None:
     # UDP sockets can sit in that range too: tailscaled's fixed 41641 is denied explicitly ahead
     # of the allow; randomly bound system sockets cannot be pinned, which is why ankerctl should
     # bind PPPP to a dedicated range (T-02.5-10) that this rule can then name exactly.
-    low, high = ephemeral_port_range()
     for ip in ips:
         if low <= TAILSCALED_UDP_PORT <= high:
             run(
@@ -1089,7 +1156,7 @@ def t_firewall(ctx: Context) -> None:
                     "comment",
                     f"not tailscaled from {ip}",
                 ],
-                check=False,
+                check=True,  # fail closed: never allow without the deny
             )
         run(
             ctx,
@@ -1110,7 +1177,7 @@ def t_firewall(ctx: Context) -> None:
                 "comment",
                 f"ankerctl pppp {ip}",
             ],
-            check=False,
+            check=True,
         )
     ctx.note(
         "ufw rules added for 22/tcp, 443/tcp"

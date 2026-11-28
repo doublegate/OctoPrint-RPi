@@ -38,7 +38,9 @@ The first public release will be v1.12.0, alongside the fork's v1.12.0.
 - Reference fetcher (`scripts/fetch-ref-docs.sh`) for upstream sources (OctoPrint, Moonraker,
   Caddy, Raspberry Pi documentation, Mosquitto, ankerctl forks, Zensical).
 
-### Changed (for ankerctl 1.11.2)
+### Changed
+
+For ankerctl 1.11.2:
 
 - Provisioning firewall: ankerctl 1.11.2 gives every PPPP session its own OS-assigned port, so
   the old rule for destination UDP 32108 matched nothing. The `firewall` task now allows UDP
@@ -62,6 +64,6 @@ The first public release will be v1.12.0, alongside the fork's v1.12.0.
 
 - Fixed the Setup page's empty `HTTP Error 401:` with persistent, key-bound browser sessions (fork
   commits `a8910f2`, `2d176d6`) and the print-history SQLite race (`1856632`).
-- `UPLOAD_MAX_MB=50` as an interim cap (raised to 100 with 1.11.2); kernel memory controller enabled so the unit's limits are
-  enforced.
+- `UPLOAD_MAX_MB=50` as an interim cap (raised to 100 with 1.11.2); kernel memory controller
+  enabled so the unit's limits are enforced.
 - OctoPrint upgraded from 1.11.8 to 2.0.2 (kept disabled); its legacy global API key removed.

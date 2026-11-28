@@ -54,18 +54,31 @@ verification results.
 
 UFW allows inbound SSH, HTTPS, and UDP from each printer's address with source port 32108 to
 the kernel's ephemeral port range (`/proc/sys/net/ipv4/ip_local_port_range`, usually
-32768–60999). Two limits apply: tailscaled's fixed UDP 41641 lies inside that range, so the
-script denies it explicitly ahead of the allow; and other system sockets bound to random ports
-in the range are reachable by a host that spoofs a printer's address and port. Printer
-addresses from ankerctl's config are accepted only if they are private LAN addresses. Binding
-PPPP to a small dedicated range (T-02.5-10, v1.12.0) will let the rule name it exactly.
+32768–60999).
+
 Since ankerctl 1.11.2 every PPPP session and discovery probe uses its own OS-assigned local
 port, and the printer always answers from its UDP/32108. Connection tracking passes replies to
 directed sessions, but not replies to the discovery broadcast, and dropping them makes discovery
-and reconnection fail silently. The provisioning script reads the printer addresses from
-ankerctl's config, removes the old destination-port-32108 rule (it no longer matches) and any
-"any host, source port 32108" rule, and adds no PPPP rule at all until a printer is configured. Enabling UFW is opt-in (`--enable-firewall`) because doing it remotely can lock you
-out.
+and reconnection fail silently.
+
+The provisioning script's `firewall` task:
+
+- reads the printer addresses from ankerctl's config and accepts only RFC 1918 host addresses
+  (the file belongs to the service user, while the task runs as root), opening it without
+  following symlinks and only if it is a regular file;
+- denies tailscaled's fixed UDP 41641, which lies inside the range, ahead of each allow, and
+  fails closed if the deny cannot be added;
+- removes its own earlier rules for printers that moved (DHCP) or were removed, and for a
+  changed port range, so a device later given an old address inherits nothing;
+- removes the pre-1.11.2 destination-port-32108 rule and any "any host, source port 32108" rule;
+- adds no PPPP rule at all until a printer is configured.
+
+One limit remains: other system sockets bound to random ports inside the range are reachable by
+a host that spoofs a printer's address and port. Binding PPPP to a small dedicated range
+(T-02.5-10, v1.12.0) will let the rule name it exactly. Give printers DHCP reservations, and
+re-run the task after a printer's address changes.
+
+Enabling UFW is opt-in (`--enable-firewall`) because doing it remotely can lock you out.
 
 ## The printer on the LAN
 
