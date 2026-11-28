@@ -52,9 +52,15 @@ verification results.
 
 ## Firewall
 
-UFW allows inbound SSH and HTTPS and the PPPP UDP traffic the printer sends back to the Pi
-(PPPP uses UDP/32108 on the LAN; dropping those replies makes video and file transfer fail
-silently). Enabling UFW is opt-in (`--enable-firewall`) because doing it remotely can lock you
+UFW allows inbound SSH, HTTPS, and UDP from each printer's address with source port 32108 to
+the kernel's ephemeral port range (`/proc/sys/net/ipv4/ip_local_port_range`, usually
+32768–60999), so a spoofed source port cannot reach any fixed local UDP service.
+Since ankerctl 1.11.2 every PPPP session and discovery probe uses its own OS-assigned local
+port, and the printer always answers from its UDP/32108. Connection tracking passes replies to
+directed sessions, but not replies to the discovery broadcast, and dropping them makes discovery
+and reconnection fail silently. The provisioning script reads the printer addresses from
+ankerctl's config, removes the old destination-port-32108 rule (it no longer matches) and any
+"any host, source port 32108" rule, and adds no PPPP rule at all until a printer is configured. Enabling UFW is opt-in (`--enable-firewall`) because doing it remotely can lock you
 out.
 
 ## The printer on the LAN

@@ -39,7 +39,7 @@ flowchart LR
 | Any request → ankerctl writes | `ANKERCTL_API_KEY` required for every write; browser sessions bound to an HMAC fingerprint of the key. |
 | Secrets at rest | `/etc/ankerctl.env` is `root:root 0600`; the config holds the printer keys and is `0600`. |
 | Secrets in logs | Caddy's access log redacts the `apikey` parameter and the `X-Api-Key` header; the journal is in RAM. |
-| Resource exhaustion | Upload cap (50 MB until v1.11.2), `MemoryHigh`/`MemoryMax` on the service, hardware watchdog. |
+| Resource exhaustion | Streaming upload path (1.11.2) with a 100 MB cap, `MemoryHigh`/`MemoryMax` on the service, hardware watchdog. |
 
 ## Assumptions
 

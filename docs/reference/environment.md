@@ -13,7 +13,7 @@ writes it; secrets are generated once and kept on re-runs. Names only below; nev
 | `ANKERCTL_API_KEY` | *generated secret* | required for every write and for slicers; changing it logs out every browser and needs the slicer updated |
 | `ANKERCTL_DEV_MODE` | `false` | enables the Debug tab and debug endpoints; keep off |
 | `PRINTER_INDEX` | `0` | default printer when several are configured |
-| `UPLOAD_MAX_MB` | `50` | largest accepted upload; capped below the default 512 until the v1.11.2 fix |
+| `UPLOAD_MAX_MB` | `100` | largest accepted upload; measured on a Pi 3B with 1.11.2 (peak ~1.5x the file), below ankerctl's default of 512 |
 | `UPLOAD_RATE_MBPS` | default | transfer rate to the printer (5, 10, 25, 50, 100) |
 | `PRINT_HISTORY_RETENTION_DAYS` | default (90) | history retention |
 | `PRINT_HISTORY_MAX_ENTRIES` | default (500) | history row cap |

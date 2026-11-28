@@ -79,6 +79,7 @@ from __future__ import annotations
 
 import argparse
 import grp
+import json
 import os
 import pwd
 import re
@@ -637,7 +638,10 @@ ANKERCTL_DEV_MODE=false
 # ANKERCTL_LOG_DIR=/var/log/ankerctl
 
 # --- Upload -----------------------------------------------------------------
-UPLOAD_MAX_MB=512
+# Measured on a Pi 3B with ankerctl 1.11.2: an upload peaks at about 1.5x its size, so
+# 100 MB peaks near 175 MB and leaves room for a timelapse ffmpeg under MemoryMax.
+# (ankerctl's own default, 512, predates the streaming upload path.)
+UPLOAD_MAX_MB=100
 # Valid choices are 5, 10, 25, 50, 100 (Mbit/s).  The Pi 3B's Ethernet shares
 # the USB 2.0 bus, so 25 is a realistic ceiling for sustained transfer.
 UPLOAD_RATE_MBPS=25
@@ -733,8 +737,8 @@ KillSignal=SIGINT
 
 # --- Memory (Pi 3B, 1 GB) ----------------------------------------------------
 # The limit covers ankerctl's children too, including ffmpeg for timelapse assembly
-# (150-300 MB measured) and the camera. An upload peaks near 7x its size until the v1.11.2
-# fix, which is why UPLOAD_MAX_MB is capped. MemoryHigh is a soft limit: above it the kernel
+# (150-300 MB measured) and the camera. Since 1.11.2 an upload peaks near 1.5x its size
+# (about 7x before), and UPLOAD_MAX_MB keeps it bounded. MemoryHigh is a soft limit: above it the kernel
 # throttles and reclaims instead of killing. MemoryMax is the hard stop for a runaway, sized
 # so an upload overlapping a timelapse assembly still fits, and the OS, Caddy and Tailscale
 # keep about 230 MB.
@@ -968,14 +972,43 @@ ShutdownWatchdogSec=2min
         ctx.note("hardware watchdog armed (15s runtime timeout)")
 
 
-@task("firewall", "Allow SSH, HTTPS, and the PPPP UDP port under ufw")
+def printer_lan_ips(ctx: Context) -> list[str]:
+    """Return the printers' LAN addresses from ankerctl's config (addresses only, never keys)."""
+    pw = pwd.getpwnam(ctx.service_user)
+    config = Path(pw.pw_dir) / ".config" / "ankerctl" / "default.json"
+    try:
+        data = json.loads(config.read_text())
+    except (OSError, ValueError):
+        return []
+    ips = []
+    for printer in data.get("printers") or []:
+        ip = str(printer.get("ip_addr") or "").strip()
+        if re.fullmatch(r"\d{1,3}(\.\d{1,3}){3}", ip) and ip not in ips:
+            ips.append(ip)
+    return ips
+
+
+def ephemeral_port_range() -> tuple[int, int]:
+    """Return the kernel's local (ephemeral) UDP port range, the default if unreadable."""
+    try:
+        low, high = (
+            int(v)
+            for v in Path("/proc/sys/net/ipv4/ip_local_port_range").read_text().split()
+        )
+    except (OSError, ValueError):
+        return 32768, 60999
+    return low, high
+
+
+@task("firewall", "Allow SSH, HTTPS, and PPPP replies from the printers under ufw")
 def t_firewall(ctx: Context) -> None:
     """Configure ufw so PPPP replies are not silently dropped.
 
-    A stateful firewall drops the printer's inbound PunchPkt and LAN-search
-    replies unless UDP/32108 is explicitly allowed, because both the broadcast
-    socket and the session socket bind that fixed local port.  This is a common
-    cause of PPPP sitting yellow forever with no error.
+    Since ankerctl 1.11.2 (upstream Django1982 PR #110) every PPPP session and discovery probe
+    uses its own OS-assigned local UDP port, so a rule for destination port 32108 no longer
+    matches anything.  The printer always answers *from* its UDP/32108: replies to directed
+    sessions are passed by connection tracking, but replies to the discovery broadcast are not.
+    Allow UDP from each printer's address with source port 32108; nothing else is opened.
 
     Enabling ufw is deliberately opt-in: turning it on over SSH without an
     allow rule for 22 is the classic way to lock yourself out of a headless box.
@@ -988,24 +1021,60 @@ def t_firewall(ctx: Context) -> None:
 
     run(ctx, ["ufw", "allow", "in", "22/tcp", "comment", "ssh"], check=False)
     run(ctx, ["ufw", "allow", "in", "443/tcp", "comment", "caddy https"], check=False)
+
+    port = str(PPPP_LAN_PORT)
+    # Rules from earlier versions: the pre-1.11.2 destination-port rule matches nothing now,
+    # and an "any host, source port 32108" rule is spoofable. Remove both if present.
     run(
         ctx,
-        [
-            "ufw",
-            "allow",
-            "in",
-            "proto",
-            "udp",
-            "to",
-            "any",
-            "port",
-            str(PPPP_LAN_PORT),
-            "comment",
-            "ankerctl pppp",
-        ],
+        ["ufw", "delete", "allow", "in", "proto", "udp", "to", "any", "port", port],
         check=False,
     )
-    ctx.note(f"ufw rules added for 22/tcp, 443/tcp, {PPPP_LAN_PORT}/udp")
+    run(
+        ctx,
+        ["ufw", "delete", "allow", "in", "proto", "udp", "from", "any", "port", port],
+        check=False,
+    )
+
+    ips = printer_lan_ips(ctx)
+    if not ips:
+        warn(
+            "no printer address in ankerctl's config yet, so no PPPP rule was added; "
+            "re-run this task after `ankerctl config` (discovery replies are dropped until then)"
+        )
+    # Only the kernel's ephemeral range: ankerctl's per-session PPPP sockets live there, so a
+    # spoofed source port 32108 cannot reach any fixed local UDP service.
+    low, high = ephemeral_port_range()
+    for ip in ips:
+        run(
+            ctx,
+            [
+                "ufw",
+                "allow",
+                "in",
+                "proto",
+                "udp",
+                "from",
+                ip,
+                "port",
+                port,
+                "to",
+                "any",
+                "port",
+                f"{low}:{high}",
+                "comment",
+                f"ankerctl pppp {ip}",
+            ],
+            check=False,
+        )
+    ctx.note(
+        "ufw rules added for 22/tcp, 443/tcp"
+        + (
+            f", UDP from {', '.join(ips)} port {port} to {low}:{high}"
+            if ips
+            else "; no PPPP rule"
+        )
+    )
 
     if ctx.enable_firewall:
         if confirm(ctx, "Enable ufw now? (SSH on 22/tcp is already allowed)"):

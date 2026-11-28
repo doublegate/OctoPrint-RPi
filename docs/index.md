@@ -79,7 +79,7 @@ talks to the printer directly over **PPPP** on the LAN (video, file transfer) an
 | Area | Status |
 |---|---|
 | Deployment on the Pi | <span class="status status--done">running</span> provisioned, hardened, watchdog, memory limits enforced |
-| Slicer uploads (OrcaSlicer) | <span class="status status--done">working</span> through Caddy with an API key; uploads capped at 50 MB until v1.11.2 |
+| Slicer uploads (OrcaSlicer) | <span class="status status--done">working</span> through Caddy with an API key; uploads stream since 1.11.2, cap 100 MB |
 | Authentication fix | <span class="status status--done">shipped</span> fork commits `a8910f2`, `2d176d6`: year-long sessions bound to the API key |
 | Audit of the fork | <span class="status status--done">done</span> 122 findings plus 14 fork adoptions, all mapped to releases ([summary](reviews/agy-audit/index.md)) |
 | Security fixes | <span class="status status--private">in private</span> coordinated disclosure, target v1.12.0 ([policy](https://github.com/doublegate/OctoPrint-RPi/blob/main/SECURITY.md)) |

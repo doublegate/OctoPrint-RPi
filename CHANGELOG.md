@@ -38,6 +38,18 @@ The first public release will be v1.12.0, alongside the fork's v1.12.0.
 - Reference fetcher (`scripts/fetch-ref-docs.sh`) for upstream sources (OctoPrint, Moonraker,
   Caddy, Raspberry Pi documentation, Mosquitto, ankerctl forks, Zensical).
 
+### Changed (for ankerctl 1.11.2)
+
+- Provisioning firewall: ankerctl 1.11.2 gives every PPPP session its own OS-assigned port, so
+  the old rule for destination UDP 32108 matched nothing. The `firewall` task now allows UDP
+  from each printer's address (read from ankerctl's config) with source port 32108 to the
+  kernel's ephemeral range only, removes the old rule and any open "source port 32108" rule,
+  and adds no PPPP rule until a printer is configured.
+- `UPLOAD_MAX_MB` is rendered as 100 (was 512 in the script while the Pi ran an interim 50),
+  sized from measurements of the streaming upload path on a Pi 3B (peak ~1.5x the file).
+- Docs: measured upload memory, the new firewall rule, the cap, troubleshooting; phase 1 ticked
+  off; follow-up T-05.2-05 for the buffer retained after a failed transfer.
+
 ### Security
 
 - Provisioning script: the captures directory inside the service user's home is now created as
@@ -50,6 +62,6 @@ The first public release will be v1.12.0, alongside the fork's v1.12.0.
 
 - Fixed the Setup page's empty `HTTP Error 401:` with persistent, key-bound browser sessions (fork
   commits `a8910f2`, `2d176d6`) and the print-history SQLite race (`1856632`).
-- `UPLOAD_MAX_MB=50` until v1.11.2; kernel memory controller enabled so the unit's limits are
+- `UPLOAD_MAX_MB=50` as an interim cap (raised to 100 with 1.11.2); kernel memory controller enabled so the unit's limits are
   enforced.
 - OctoPrint upgraded from 1.11.8 to 2.0.2 (kept disabled); its legacy global API key removed.

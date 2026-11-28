@@ -16,15 +16,27 @@ the Caddy configuration that allows it.
 The slicer machine must be on the tailnet. `<pi-lan-ip>:4470` does not work, because
 ankerctl listens only on `127.0.0.1`, and Caddy serves only the `ts.net` name.
 
-## Upload size cap (interim, 2026-11-28)
+## Upload size cap
 
-`UPLOAD_MAX_MB=50` is set in `/etc/ankerctl.env` (was 512; backup
-`/etc/ankerctl.env.bak-20261128`). The audit's BUG-02/PERF-01/PERF-02 found that the upload path
-needs about 6.9× the file size in memory (a 50 MiB upload peaked at about 400 MiB RSS), and the
-Pi 3B has about 670 MB available, so larger uploads could get ankerctl OOM-killed. Flask enforces
-the cap through `MAX_CONTENT_LENGTH` before the body is processed. Verified: a 51 MB upload with
-a valid key returns **413**; ankerctl stayed at 39 MB RSS. OrcaSlicer reports an upload error for
-files over 50 MB. Raise or remove the cap after the fix ships in v1.11.2.
+**Before 1.11.2 (interim, 2026-11-28):** `UPLOAD_MAX_MB=50` (was 512). The audit's
+BUG-02/PERF-01/PERF-02 found the upload path needed about 7× the file size in memory, enough to
+get ankerctl OOM-killed on a Pi 3B. Flask enforces the cap through `MAX_CONTENT_LENGTH` before the
+body is processed; a 51 MB upload returned **413** with ankerctl unaffected.
+
+**Since 1.11.2:** uploads stream (one buffer of the final size, block-wise G-code scanning, lazy
+32 KiB chunks). Measured on the reference Pi 3B, `ankerctl.service` cgroup, read, patch and
+archive path (printer offline, so the transfer itself is not included; it uses constant memory):
+
+| Upload | cgroup peak | Increase | Ratio |
+|---|---|---|---|
+| 20 MiB | 25 → 67 MB | +42 MB | 2.0× (includes request start-up) |
+| 45 MiB | 67 → 138 MB | +71 MB | 1.5× |
+
+On the workstation the same path measured 7.41× → 1.03× at 50 MiB (`benchmarks/bench_upload_path.py`
+in the fork). The cap is now **100 MB**, rendered by the provisioning script: a 100 MB upload peaks
+near 175 MB, which leaves room for a timelapse `ffmpeg` (150–300 MB) under `MemoryMax=640M`.
+After a failed transfer the buffer of that one upload stays referenced until the next request
+(bounded, not cumulative; tracked as T-05.2-05).
 
 ## Why Caddy needs an exemption
 

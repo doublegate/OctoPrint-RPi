@@ -75,7 +75,7 @@ flowchart LR
 | Area | Status |
 |---|---|
 | Deployment on the Pi | running: provisioned, hardened, memory limits enforced, watchdog on |
-| Slicer uploads | working; capped at 50 MB until v1.11.2 fixes the upload path |
+| Slicer uploads | working; 1.11.2 streams uploads (peak ~1.5x the file on the Pi), cap 100 MB |
 | Authentication fix | shipped in the fork (`a8910f2`, `2d176d6`) |
 | Audit of the fork | done; [summary](docs/reviews/agy-audit/index.md), [traceability](to-dos/traceability.md) |
 | Security fixes | private track, coordinated with upstream; target v1.12.0 ([policy](SECURITY.md)) |

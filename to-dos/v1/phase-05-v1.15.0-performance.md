@@ -46,6 +46,10 @@ measured before and after, against the audit's baselines.
       and defer heavy imports in the CLI.
 - [ ] **T-05.2-04** PERF-12: throttle front-end polling when the tab is hidden; non-allocating
       `escapeHtml`.
+- [ ] **T-05.2-05** Release the upload buffer when a transfer fails. Measured on the Pi with
+      1.11.2: after a 45 MiB upload that could not reach the printer, the service kept ~45 MB
+      until the next request (the exception path still references the buffer). Bounded, not a
+      leak. *Accept:* `memory.stat` anon returns to baseline right after a failed upload.
 
 ## Sprint 5.3: storage
 
