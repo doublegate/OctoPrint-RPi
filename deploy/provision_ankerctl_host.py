@@ -119,6 +119,9 @@ FLASK_BIND_PORT = 4470
 #: OS-assigned (ephemeral) ports and the printer replies from this port, so the firewall
 #: allows UDP from each printer with *source* port 32108 (see t_firewall).
 PPPP_LAN_PORT = 32108
+
+#: UPLOAD_MAX_MB rendered into /etc/ankerctl.env; Caddy's body cap follows it.
+UPLOAD_MAX_MB_RENDERED = 100
 TAILSCALED_UDP_PORT = (
     41641  # tailscaled's default WireGuard port (inside the ephemeral range)
 )
@@ -966,7 +969,7 @@ ANKERCTL_DEV_MODE=false
 # Measured on a Pi 3B with ankerctl 1.11.2: an upload peaks at about 1.5x its size, so
 # 100 MB peaks near 175 MB and leaves room for a timelapse ffmpeg under MemoryMax.
 # (ankerctl's own default, 512, predates the streaming upload path.)
-UPLOAD_MAX_MB=100
+UPLOAD_MAX_MB={UPLOAD_MAX_MB_RENDERED}
 # Valid choices are 5, 10, 25, 50, 100 (Mbit/s).  The Pi 3B's Ethernet shares
 # the USB 2.0 bus, so 25 is a realistic ceiling for sustained transfer.
 UPLOAD_RATE_MBPS=25
@@ -1165,15 +1168,35 @@ def t_caddy(ctx: Context) -> None:
 #
 # Serves the ankerctl UI over HTTPS with basic auth.  The upstream listens on
 # loopback only, so this proxy is the sole path in.
+{{
+    servers {{
+        # A slow client must not hold a connection (and the backend thread behind it) open.
+        timeouts {{
+            read_header 10s
+            idle 2m
+        }}
+    }}
+}}
 
 {ctx.hostname} {{
 {tls_block}
 
     # Slicers (OrcaSlicer, PrusaSlicer: OctoPrint host type) send only X-Api-Key and
-    # cannot answer basic auth.  These two OctoPrint-API paths skip it; ankerctl itself
-    # rejects uploads to /api/files/local without a valid ANKERCTL_API_KEY, and
-    # /api/version returns only a version banner.
-    @protected not path /api/version /api/files/local
+    # cannot answer basic auth.  /api/version (a version banner) skips it; uploads to
+    # /api/files/local skip it only when they carry an X-Api-Key header, which ankerctl then
+    # validates.  Anonymous requests get basic auth here and never reach ankerctl.
+    @protected {{
+        not path /api/version
+        not {{
+            path /api/files/local
+            header X-Api-Key *
+        }}
+    }}
+
+    # Cap upload bodies at the proxy, slightly above UPLOAD_MAX_MB for multipart framing.
+    request_body /api/files/local {{
+        max_size {UPLOAD_MAX_MB_RENDERED + 5}MB
+    }}
 
     basic_auth @protected {{
         printer {hashed}

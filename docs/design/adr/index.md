@@ -13,3 +13,4 @@ it and links back.
 | [0005](0005-matched-version-numbers.md) | This repository and the ankerctl fork share version numbers | accepted |
 | [0006](0006-octoprint-connector-plugin.md) | Drive the M5 from OctoPrint through a 2.0 connector plugin that talks to ankerctl | accepted |
 | [0007](0007-python-313-and-trixie-in-v1.14.md) | Require Python 3.13 in v1.14.0 and rebuild the Pi on trixie then | accepted |
+| [0008](0008-header-gated-slicer-exemption.md) | Exempt uploads from Caddy's password only with an API-key header | accepted |
