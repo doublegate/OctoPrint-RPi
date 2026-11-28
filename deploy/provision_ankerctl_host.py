@@ -103,6 +103,7 @@ from typing import Callable
 #: Mode 0600 -- it holds FLASK_SECRET_KEY, ANKERCTL_API_KEY and optionally the
 #: MQTT broker password.
 ENV_FILE = Path("/etc/ankerctl.env")
+CADDY_PASSWORD_FILE = Path("/root/caddy-basic-auth-password.txt")
 
 #: systemd unit for ankerctl itself.
 ANKERCTL_UNIT = Path("/etc/systemd/system/ankerctl.service")
@@ -609,6 +610,7 @@ def t_ankerctl_env(ctx: Context) -> None:
                 existing[m.group(1)] = m.group(2)
 
     secret_key = existing.get("FLASK_SECRET_KEY") or secrets.token_urlsafe(32)
+    api_key_generated = not existing.get("ANKERCTL_API_KEY")
     api_key = existing.get("ANKERCTL_API_KEY") or secrets.token_urlsafe(24)
 
     captures = ctx.captures_dir or (
@@ -685,9 +687,15 @@ APPRISE_ENABLED=false
 #APPRISE_KEY=ankerctl
 """
     changed = write_file(ctx, ENV_FILE, content, mode=0o600, owner="root:root")
+    # Secrets are never printed: terminal output ends up in scrollback, session logs and
+    # pasted transcripts. Say where the key is and how to read it instead.
     if changed and not ctx.dry_run:
-        ok(f"API key for slicer configuration: {C.BOLD}{api_key}{C.OFF}")
-        ctx.note(f"ANKERCTL_API_KEY written to {ENV_FILE} (mode 0600)")
+        state = "generated a new" if api_key_generated else "kept the existing"
+        ok(f"{ENV_FILE} written (mode 0600); {state} ANKERCTL_API_KEY")
+        info(
+            f"read it for your slicer in your own terminal: sudo grep '^ANKERCTL_API_KEY=' {ENV_FILE}"
+        )
+        ctx.note(f"ANKERCTL_API_KEY in {ENV_FILE} ({state} key; never printed)")
 
     # Create the captures directory if it is local; a NAS mount must already be
     # mounted, and silently creating a directory on top of an absent mountpoint
@@ -886,13 +894,33 @@ def t_caddy(ctx: Context) -> None:
     if write_file(ctx, caddyfile_path, caddyfile):
         systemd_enable(ctx, "caddy.service")
         run(ctx, ["systemctl", "reload", "caddy"], check=False)
+        if ctx.dry_run and password is not None:
+            info(
+                f"would store a new basic-auth password in {CADDY_PASSWORD_FILE} (root, 0600)"
+            )
         if not ctx.dry_run:
             if password is not None:
-                ok(
-                    f"Caddy basic-auth credentials: user {C.BOLD}printer{C.OFF} "
-                    f"password {C.BOLD}{password}{C.OFF}"
+                # Only the bcrypt hash is kept in the Caddyfile, so the new password has to reach
+                # the operator once: via a root-only file, never the terminal. Remove an old file
+                # first, so write_file() does not keep its plaintext as a .bak copy.
+                CADDY_PASSWORD_FILE.unlink(missing_ok=True)
+                write_file(
+                    ctx,
+                    CADDY_PASSWORD_FILE,
+                    password + "\n",
+                    mode=0o600,
+                    owner="root:root",
                 )
-                warn("record that password now -- only the bcrypt hash is stored")
+                ok(
+                    f"Caddy basic-auth user {C.BOLD}printer{C.OFF}: new password stored in {CADDY_PASSWORD_FILE}"
+                )
+                warn(
+                    f"read it once (sudo cat {CADDY_PASSWORD_FILE}), save it in your password "
+                    f"manager, then delete the file (sudo rm {CADDY_PASSWORD_FILE})"
+                )
+                ctx.note(
+                    f"new Caddy password in {CADDY_PASSWORD_FILE}: read it once, then delete it"
+                )
             else:
                 ok("Caddy basic-auth password unchanged (existing hash reused)")
             ctx.note(f"Caddy serving https://{ctx.hostname}/ with basic auth")

@@ -51,9 +51,18 @@ sudo python3 provision_ankerctl_host.py \
     --hostname <pi-host>.<tailnet>.ts.net            # interactive, one confirmation per task
 ```
 
-It prints two things to record **once**: the Caddy basic-auth password and the ankerctl API key.
-Store both in your password manager. Re-running the script keeps them (it reuses the existing
-hash and secrets).
+The script never prints a secret. Read the two you need in your own terminal, not in a shared
+or recorded session, and store them in your password manager:
+
+```sh
+sudo grep '^ANKERCTL_API_KEY=' /etc/ankerctl.env   # for your slicer and the first browser sign-in
+sudo cat /root/caddy-basic-auth-password.txt       # only after a new password was generated
+```
+
+Once the password is in your password manager, delete the file:
+`sudo rm /root/caddy-basic-auth-password.txt`.
+
+Re-running the script keeps both (it reuses the existing key and the existing password hash).
 
 Enable the kernel memory controller so the service's memory limits are enforced (Raspberry Pi
 firmware boots with it off), then reboot:

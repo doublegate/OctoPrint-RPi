@@ -54,6 +54,11 @@ For ankerctl 1.11.2:
 
 ### Security
 
+- The provisioning script never prints secrets: it printed `ANKERCTL_API_KEY` whenever it
+  rewrote `/etc/ankerctl.env` and printed newly generated Caddy passwords. A new password now
+  goes to `/root/caddy-basic-auth-password.txt` (root, 0600) to be read once and deleted; an
+  AST test guards every output call.
+
 - Provisioning script: the captures directory inside the service user's home is now created as
   that user, and elsewhere root refuses symlinks and changes ownership without following them
   (previously a symlink planted by the service user could redirect a root `chown`).
