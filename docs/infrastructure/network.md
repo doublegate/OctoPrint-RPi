@@ -54,7 +54,11 @@ verification results.
 
 UFW allows inbound SSH, HTTPS, and UDP from each printer's address with source port 32108 to
 the kernel's ephemeral port range (`/proc/sys/net/ipv4/ip_local_port_range`, usually
-32768–60999), so a spoofed source port cannot reach any fixed local UDP service.
+32768–60999). Two limits apply: tailscaled's fixed UDP 41641 lies inside that range, so the
+script denies it explicitly ahead of the allow; and other system sockets bound to random ports
+in the range are reachable by a host that spoofs a printer's address and port. Printer
+addresses from ankerctl's config are accepted only if they are private LAN addresses. Binding
+PPPP to a small dedicated range (T-02.5-10, v1.12.0) will let the rule name it exactly.
 Since ankerctl 1.11.2 every PPPP session and discovery probe uses its own OS-assigned local
 port, and the printer always answers from its UDP/32108. Connection tracking passes replies to
 directed sessions, but not replies to the discovery broadcast, and dropping them makes discovery

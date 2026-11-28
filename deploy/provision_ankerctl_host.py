@@ -79,6 +79,7 @@ from __future__ import annotations
 
 import argparse
 import grp
+import ipaddress
 import json
 import os
 import pwd
@@ -114,6 +115,9 @@ FLASK_BIND_PORT = 4470
 #: broadcast socket and the session socket bind here, so a single inbound UDP
 #: allow rule covers discovery and the subsequent punch packets.
 PPPP_LAN_PORT = 32108
+TAILSCALED_UDP_PORT = (
+    41641  # tailscaled's default WireGuard port (inside the ephemeral range)
+)
 
 #: Backup helper + timer paths.
 BACKUP_SCRIPT = Path("/usr/local/sbin/ankerctl-backup.py")
@@ -980,11 +984,28 @@ def printer_lan_ips(ctx: Context) -> list[str]:
         data = json.loads(config.read_text())
     except (OSError, ValueError):
         return []
+    # The file is owned by the (less privileged) service user and root acts on it, so accept
+    # only private, unicast IPv4 host addresses: never 0.0.0.0, loopback, multicast or public.
     ips = []
     for printer in data.get("printers") or []:
-        ip = str(printer.get("ip_addr") or "").strip()
-        if re.fullmatch(r"\d{1,3}(\.\d{1,3}){3}", ip) and ip not in ips:
-            ips.append(ip)
+        raw = str(printer.get("ip_addr") or "").strip()
+        try:
+            addr = ipaddress.IPv4Address(raw)
+        except ValueError:
+            continue
+        if (
+            not addr.is_private
+            or addr.is_loopback
+            or addr.is_unspecified
+            or addr.is_multicast
+            or addr.is_link_local
+        ):
+            warn(
+                f"ignoring printer address {raw!r} from {config}: not a private LAN host address"
+            )
+            continue
+        if raw not in ips:
+            ips.append(raw)
     return ips
 
 
@@ -1042,10 +1063,34 @@ def t_firewall(ctx: Context) -> None:
             "no printer address in ankerctl's config yet, so no PPPP rule was added; "
             "re-run this task after `ankerctl config` (discovery replies are dropped until then)"
         )
-    # Only the kernel's ephemeral range: ankerctl's per-session PPPP sockets live there, so a
-    # spoofed source port 32108 cannot reach any fixed local UDP service.
+    # Only the kernel's ephemeral range, where ankerctl's per-session PPPP sockets live. Other
+    # UDP sockets can sit in that range too: tailscaled's fixed 41641 is denied explicitly ahead
+    # of the allow; randomly bound system sockets cannot be pinned, which is why ankerctl should
+    # bind PPPP to a dedicated range (T-02.5-10) that this rule can then name exactly.
     low, high = ephemeral_port_range()
     for ip in ips:
+        if low <= TAILSCALED_UDP_PORT <= high:
+            run(
+                ctx,
+                [
+                    "ufw",
+                    "insert",
+                    "1",
+                    "deny",
+                    "in",
+                    "proto",
+                    "udp",
+                    "from",
+                    ip,
+                    "to",
+                    "any",
+                    "port",
+                    str(TAILSCALED_UDP_PORT),
+                    "comment",
+                    f"not tailscaled from {ip}",
+                ],
+                check=False,
+            )
         run(
             ctx,
             [
