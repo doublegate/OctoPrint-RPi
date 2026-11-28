@@ -17,7 +17,7 @@ and import your account first.  What this script builds is everything *around* i
     * a systemd hardware watchdog so a wedged Pi reboots itself unattended
     * UFW rules that keep PPPP's UDP/32108 replies from being silently dropped
     * Tailscale for remote access without port-forwarding
-    * a scheduled encrypted-at-rest backup of ~/.config/ankerctl to a NAS path
+    * a scheduled backup of ~/.config/ankerctl to a NAS path (mode 0600, not encrypted)
     * removal of the OctoPrint remnants that cannot drive an M5 anyway
 
 DESIGN NOTES
@@ -84,6 +84,7 @@ import pwd
 import re
 import secrets
 import shutil
+import stat
 import subprocess
 import sys
 import time
@@ -203,6 +204,29 @@ def err(msg: str) -> None:
 
 def skip(msg: str) -> None:
     print(f"{C.DIM}[=] {msg}{C.OFF}")
+
+
+def ensure_service_dir(ctx: Context, path: Path) -> None:
+    """Create `path` as a directory owned by the service user, safely when running as root.
+
+    Inside the service user's home, the user controls every path component and could plant a
+    symlink, so the directory is created *as that user* and root never follows it. Elsewhere
+    (an operator-chosen NAS path), root creates it, refuses anything that is not a real
+    directory, and changes ownership without following symlinks.
+    """
+    pw = pwd.getpwnam(ctx.service_user)
+    try:
+        path.relative_to(pw.pw_dir)
+    except ValueError:
+        path.mkdir(parents=True, exist_ok=True)
+        st = os.lstat(path)
+        if stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode):
+            raise TaskError(
+                f"{path} is not a real directory; refusing to change its owner"
+            )
+        os.chown(path, pw.pw_uid, pw.pw_gid, follow_symlinks=False)
+        return
+    run(ctx, ["runuser", "-u", ctx.service_user, "--", "mkdir", "-p", "--", str(path)])
 
 
 class TaskError(RuntimeError):
@@ -666,8 +690,7 @@ APPRISE_ENABLED=false
                 "timelapse frames will fall back to the SD card"
             )
         else:
-            captures.mkdir(parents=True, exist_ok=True)
-            shutil.chown(captures, user=ctx.service_user)
+            ensure_service_dir(ctx, captures)
 
 
 @task("ankerctl-service", "Install the hardened ankerctl systemd unit")
@@ -1086,9 +1109,11 @@ def main() -> int:
     def _filter(info: tarfile.TarInfo):
         return None if "/captures/" in info.name else info
 
-    with tarfile.open(archive, "w:gz") as tar:
+    # Created 0600 from the first byte (never world-readable, even briefly); O_EXCL refuses
+    # to write through an existing file or symlink. The archive is NOT encrypted.
+    fd = os.open(archive, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "wb") as raw, tarfile.open(fileobj=raw, mode="w:gz") as tar:
         tar.add(SOURCE, arcname="ankerctl", filter=_filter)
-    os.chmod(archive, 0o600)
     print(f"wrote {{archive}}")
 
     cutoff = time.time() - RETAIN_DAYS * 86400

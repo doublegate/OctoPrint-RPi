@@ -27,7 +27,7 @@ turns a Raspberry Pi into a hardened ankerctl host. It builds everything **aroun
 | `watchdog` | enables the BCM2835 hardware watchdog through systemd |
 | `firewall` | adds UFW rules for SSH, HTTPS and PPPP replies; turns UFW on only with `--enable-firewall` |
 | `tailscale` | installs Tailscale (only with `--install-tailscale`) |
-| `backup` | nightly backup of `~/.config/ankerctl` (only with `--backup-dir`) |
+| `backup` | nightly backup of `~/.config/ankerctl` (only with `--backup-dir`): archives are created `0600` but **not encrypted**, so the destination must be trusted |
 | `verify` | reports service health and the remaining manual steps |
 
 ## Options

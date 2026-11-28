@@ -38,6 +38,14 @@ The first public release will be v1.12.0, alongside the fork's v1.12.0.
 - Reference fetcher (`scripts/fetch-ref-docs.sh`) for upstream sources (OctoPrint, Moonraker,
   Caddy, Raspberry Pi documentation, Mosquitto, ankerctl forks, Zensical).
 
+### Security
+
+- Provisioning script: the captures directory inside the service user's home is now created as
+  that user, and elsewhere root refuses symlinks and changes ownership without following them
+  (previously a symlink planted by the service user could redirect a root `chown`).
+- Provisioning script: backup archives are created with mode `0600` from the first byte and
+  never overwrite an existing file; the docs no longer describe them as encrypted.
+
 ### Changed on the reference Pi (2026-11-28)
 
 - Fixed the Setup page's empty `HTTP Error 401:` with persistent, key-bound browser sessions (fork
