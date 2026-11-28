@@ -984,24 +984,61 @@ _RFC1918 = tuple(
 _PRINTER_CONFIG_MAX_BYTES = 1 << 20
 
 
-def _read_service_user_file(path: Path, limit: int) -> bytes | None:
-    """Read a file the service user controls, safely as root.
+class UnsafeConfig(Exception):
+    """The service user's config exists but fails a safety or validity check."""
 
-    No symlinks (O_NOFOLLOW), regular files only (a FIFO or device would hang or never end),
-    and at most ``limit`` bytes.  Returns None if any check fails.
+
+def _read_service_user_file(
+    home: Path, parts: tuple[str, ...], uid: int, limit: int
+) -> bytes | None:
+    """Read ``home/parts...`` as root without trusting anything the service user controls.
+
+    The service user owns every component below its home, so each directory is opened
+    relative to its parent with ``O_NOFOLLOW | O_DIRECTORY`` (a symlinked ``.config`` or
+    ``ankerctl`` cannot redirect the read), and the file with ``O_NOFOLLOW | O_NONBLOCK``.
+    Every component must be owned by root or the service user, the file must be regular, and
+    at most ``limit`` bytes are read.  Returns None if the file does not exist; raises
+    UnsafeConfig for anything else that fails.
     """
+    fds = []
     try:
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-    except OSError:
-        return None
-    try:
-        if not stat.S_ISREG(os.fstat(fd).st_mode):
+        try:
+            fds.append(
+                os.open(home, os.O_RDONLY | os.O_DIRECTORY)
+            )  # path from passwd (root's)
+            for name in parts[:-1]:
+                fds.append(
+                    os.open(
+                        name,
+                        os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+                        dir_fd=fds[-1],
+                    )
+                )
+            fds.append(
+                os.open(
+                    parts[-1],
+                    os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
+                    dir_fd=fds[-1],
+                )
+            )
+        except FileNotFoundError:
             return None
-        with os.fdopen(fd, "rb", closefd=False) as fh:
+        except OSError as exc:  # ELOOP (symlink), ENOTDIR, EACCES, ...
+            raise UnsafeConfig(f"cannot open safely: {exc.strerror}") from exc
+        for fd in fds[1:]:
+            owner = os.fstat(fd).st_uid
+            if owner not in (0, uid):
+                raise UnsafeConfig(f"a path component is owned by uid {owner}")
+        if not stat.S_ISREG(os.fstat(fds[-1]).st_mode):
+            raise UnsafeConfig("not a regular file")
+        with os.fdopen(fds[-1], "rb", closefd=False) as fh:
             data = fh.read(limit + 1)
-        return None if len(data) > limit else data
+        if len(data) > limit:
+            raise UnsafeConfig(f"larger than {limit} bytes")
+        return data
     finally:
-        os.close(fd)
+        for fd in fds:
+            os.close(fd)
 
 
 def printer_lan_ips(ctx: Context) -> list[str]:
@@ -1015,19 +1052,26 @@ def printer_lan_ips(ctx: Context) -> list[str]:
         pw = pwd.getpwnam(ctx.service_user)
     except KeyError:
         return []  # fresh host: the service user does not exist yet
-    config = Path(pw.pw_dir) / ".config" / "ankerctl" / "default.json"
-    raw_bytes = _read_service_user_file(config, _PRINTER_CONFIG_MAX_BYTES)
-    if raw_bytes is None:
-        return []
+    parts = (".config", "ankerctl", "default.json")
+    config = Path(pw.pw_dir).joinpath(*parts)
     try:
+        raw_bytes = _read_service_user_file(
+            Path(pw.pw_dir), parts, pw.pw_uid, _PRINTER_CONFIG_MAX_BYTES
+        )
+        if raw_bytes is None:
+            return []  # not configured yet
         data = json.loads(raw_bytes.decode("utf-8"))
-    except (UnicodeDecodeError, ValueError):
+    except (UnsafeConfig, UnicodeDecodeError, ValueError) as exc:
+        warn(f"ignoring {config}: {exc}; no PPPP firewall rule will be added")
         return []
     printers = data.get("printers") if isinstance(data, dict) else None
     ips: list[str] = []
     for printer in printers if isinstance(printers, list) else []:
         raw = printer.get("ip_addr") if isinstance(printer, dict) else None
         if not raw:
+            continue
+        if not isinstance(raw, str) or len(raw) > 64:
+            warn(f"ignoring a malformed printer address in {config}")
             continue
         try:
             addr = ipaddress.IPv4Address(str(raw).strip())
@@ -1062,13 +1106,15 @@ def stale_pppp_rules(
         )
         if not m or not line.startswith("ufw "):
             continue
-        body = line[len("ufw ") : m.start()].strip()
+        args = shlex.split(line[len("ufw ") : m.start()])
+        ranges = {args[i + 1] for i, a in enumerate(args[:-1]) if a == "port"}
         current = m.group(2) in keep and (
-            m.group(1) != "ankerctl pppp" or f"port {low}:{high}" in body
+            m.group(1) != "ankerctl pppp" or f"{low}:{high}" in ranges
         )
         if not current:
-            stale.append(shlex.split(body))
-    return stale
+            stale.append(args)
+    # Delete allow rules before deny rules: never leave an allow without its deny.
+    return sorted(stale, key=lambda a: a[0] != "allow")
 
 
 def ephemeral_port_range() -> tuple[int, int]:

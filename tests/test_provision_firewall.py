@@ -32,7 +32,9 @@ def home(tmp_path, prov, monkeypatch):
     cfg_dir = tmp_path / ".config" / "ankerctl"
     cfg_dir.mkdir(parents=True)
     monkeypatch.setattr(
-        prov.pwd, "getpwnam", lambda user: types.SimpleNamespace(pw_dir=str(tmp_path))
+        prov.pwd,
+        "getpwnam",
+        lambda user: types.SimpleNamespace(pw_dir=str(tmp_path), pw_uid=os.getuid()),
     )
     return cfg_dir
 
@@ -60,10 +62,10 @@ def test_accepts_only_rfc1918_hosts_canonically(prov, home):
     _write(
         home,
         [
-            {"ip_addr": "192.168.4.43"},
+            {"ip_addr": "192.168.1.10"},
             {"ip_addr": "10.0.0.7"},
             {"ip_addr": "172.16.5.1"},
-            {"ip_addr": "192.168.4.43"},  # duplicate
+            {"ip_addr": "192.168.1.10"},  # duplicate
             {"ip_addr": "0.0.0.0"},
             {"ip_addr": "255.255.255.255"},
             {"ip_addr": "127.0.0.1"},
@@ -79,7 +81,7 @@ def test_accepts_only_rfc1918_hosts_canonically(prov, home):
             {},
         ],
     )
-    assert prov.printer_lan_ips(_ctx()) == ["192.168.4.43", "10.0.0.7", "172.16.5.1"]
+    assert prov.printer_lan_ips(_ctx()) == ["192.168.1.10", "10.0.0.7", "172.16.5.1"]
 
 
 @pytest.mark.parametrize(
@@ -103,6 +105,18 @@ def test_missing_service_user_yields_nothing(prov, monkeypatch):
         raise KeyError(user)
 
     monkeypatch.setattr(prov.pwd, "getpwnam", missing)
+    assert prov.printer_lan_ips(_ctx()) == []
+
+
+def test_refuses_symlinked_parent_directory(prov, home, tmp_path):
+    elsewhere = tmp_path / "elsewhere" / "ankerctl"
+    elsewhere.mkdir(parents=True)
+    (elsewhere / "default.json").write_text(
+        json.dumps({"printers": [{"ip_addr": "192.168.1.5"}]})
+    )
+    (home / "default.json").unlink(missing_ok=True)
+    home.rmdir()
+    home.symlink_to(elsewhere)  # ~/.config/ankerctl -> elsewhere
     assert prov.printer_lan_ips(_ctx()) == []
 
 
@@ -130,22 +144,21 @@ def test_refuses_oversized_config(prov, home, monkeypatch):
 ADDED = """Added user rules (see 'ufw status' for running firewall):
 ufw allow 22/tcp comment 'ssh'
 ufw allow 443/tcp comment 'caddy https'
-ufw deny from 192.168.4.43 to any port 41641 proto udp comment 'not tailscaled from 192.168.4.43'
-ufw allow from 192.168.4.43 port 32108 to any port 32768:60999 proto udp comment 'ankerctl pppp 192.168.4.43'
-ufw deny from 192.168.4.50 to any port 41641 proto udp comment 'not tailscaled from 192.168.4.50'
-ufw allow from 192.168.4.50 port 32108 to any port 32768:60999 proto udp comment 'ankerctl pppp 192.168.4.50'
-ufw allow from 192.168.4.60 to any port 8080 proto tcp comment 'someone else'
+ufw deny from 192.168.1.10 to any port 41641 proto udp comment 'not tailscaled from 192.168.1.10'
+ufw allow from 192.168.1.10 port 32108 to any port 32768:60999 proto udp comment 'ankerctl pppp 192.168.1.10'
+ufw deny from 192.168.1.20 to any port 41641 proto udp comment 'not tailscaled from 192.168.1.20'
+ufw allow from 192.168.1.20 port 32108 to any port 32768:60999 proto udp comment 'ankerctl pppp 192.168.1.20'
+ufw allow from 192.168.1.30 to any port 8080 proto tcp comment 'someone else'
 """
 
 
 def test_prunes_rules_for_printers_no_longer_configured(prov):
-    stale = prov.stale_pppp_rules(ADDED, ["192.168.4.43"], 32768, 60999)
+    stale = prov.stale_pppp_rules(ADDED, ["192.168.1.10"], 32768, 60999)
     assert stale == [
-        ["deny", "from", "192.168.4.50", "to", "any", "port", "41641", "proto", "udp"],
         [
             "allow",
             "from",
-            "192.168.4.50",
+            "192.168.1.20",
             "port",
             "32108",
             "to",
@@ -155,11 +168,20 @@ def test_prunes_rules_for_printers_no_longer_configured(prov):
             "proto",
             "udp",
         ],
+        ["deny", "from", "192.168.1.20", "to", "any", "port", "41641", "proto", "udp"],
     ]
 
 
 def test_prunes_allow_rules_for_a_changed_port_range(prov):
-    stale = prov.stale_pppp_rules(ADDED, ["192.168.4.43", "192.168.4.50"], 32768, 61000)
+    stale = prov.stale_pppp_rules(ADDED, ["192.168.1.10", "192.168.1.20"], 32768, 61000)
+    assert [r[0] for r in stale] == ["allow", "allow"]
+
+
+def test_port_range_match_is_exact(prov):
+    near_miss = ADDED.replace("32768:60999", "32768:6099")
+    stale = prov.stale_pppp_rules(
+        near_miss, ["192.168.1.10", "192.168.1.20"], 32768, 60999
+    )
     assert [r[0] for r in stale] == ["allow", "allow"]
 
 
@@ -190,20 +212,20 @@ def _record(prov, monkeypatch, fail_on=None, added=""):
 
 
 def test_rule_order_deny_before_allow(prov, home, monkeypatch):
-    _write(home, [{"ip_addr": "192.168.4.43"}])
+    _write(home, [{"ip_addr": "192.168.1.10"}])
     calls = _record(prov, monkeypatch)
     prov.t_firewall(_ctx())
-    pppp = [c for c in calls if "192.168.4.43" in c]
+    pppp = [c for c in calls if "192.168.1.10" in c]
     assert pppp[0][:4] == ["ufw", "insert", "1", "deny"] and "41641" in pppp[0]
     assert pppp[1][:2] == ["ufw", "allow"] and "32768:60999" in pppp[1]
 
 
 def test_deny_failure_fails_closed(prov, home, monkeypatch):
-    _write(home, [{"ip_addr": "192.168.4.43"}])
+    _write(home, [{"ip_addr": "192.168.1.10"}])
     calls = _record(prov, monkeypatch, fail_on="deny")
     with pytest.raises(prov.TaskError):
         prov.t_firewall(_ctx())
-    assert not any(c[:2] == ["ufw", "allow"] and "192.168.4.43" in c for c in calls)
+    assert not any(c[:2] == ["ufw", "allow"] and "192.168.1.10" in c for c in calls)
 
 
 def test_no_printer_means_no_pppp_rule(prov, home, monkeypatch):
@@ -213,8 +235,8 @@ def test_no_printer_means_no_pppp_rule(prov, home, monkeypatch):
 
 
 def test_task_prunes_stale_rules(prov, home, monkeypatch):
-    _write(home, [{"ip_addr": "192.168.4.43"}])
+    _write(home, [{"ip_addr": "192.168.1.10"}])
     calls = _record(prov, monkeypatch, added=ADDED)
     prov.t_firewall(_ctx())
-    deletes = [c for c in calls if c[:2] == ["ufw", "delete"] and "192.168.4.50" in c]
+    deletes = [c for c in calls if c[:2] == ["ufw", "delete"] and "192.168.1.20" in c]
     assert len(deletes) == 2

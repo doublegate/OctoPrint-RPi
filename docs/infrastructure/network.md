@@ -64,8 +64,9 @@ and reconnection fail silently.
 The provisioning script's `firewall` task:
 
 - reads the printer addresses from ankerctl's config and accepts only RFC 1918 host addresses
-  (the file belongs to the service user, while the task runs as root), opening it without
-  following symlinks and only if it is a regular file;
+  (the file belongs to the service user, while the task runs as root), walking each directory
+  without following symlinks, checking ownership, and reading only a regular file of at most
+  1 MiB;
 - denies tailscaled's fixed UDP 41641, which lies inside the range, ahead of each allow, and
   fails closed if the deny cannot be added;
 - removes its own earlier rules for printers that moved (DHCP) or were removed, and for a
