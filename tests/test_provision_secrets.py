@@ -10,7 +10,28 @@ from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "deploy" / "provision_ankerctl_host.py"
 OUTPUT_CALLS = {"ok", "info", "warn", "skip", "note", "print", "fail"}
-SECRET_NAMES = {"api_key", "password", "secret_key", "token", "secret", "flask_secret"}
+SECRET_PARTS = ("api_key", "password", "secret", "token", "passwd")
+SECRET_KEYS = {
+    "ANKERCTL_API_KEY",
+    "FLASK_SECRET_KEY",
+    "HA_MQTT_PASSWORD",
+    "APPRISE_KEY",
+}
+
+
+def _is_secret(node: ast.AST) -> bool:
+    """A variable, attribute or mapping key that names a secret (substring match)."""
+    if isinstance(node, ast.Name):
+        name = node.id.lower()
+    elif isinstance(node, ast.Attribute):
+        name = node.attr.lower()
+    elif isinstance(node, ast.Subscript) and isinstance(node.slice, ast.Constant):
+        return str(node.slice.value) in SECRET_KEYS
+    else:
+        return False
+    return any(part in name for part in SECRET_PARTS) and not name.endswith(
+        ("_file", "_path", "_generated")
+    )
 
 
 def _call_name(node: ast.Call) -> str:
@@ -30,8 +51,8 @@ def test_no_output_call_interpolates_a_secret():
             continue
         for arg in [*node.args, *(k.value for k in node.keywords)]:
             for inner in ast.walk(arg):
-                if isinstance(inner, ast.Name) and inner.id in SECRET_NAMES:
+                if _is_secret(inner):
                     offenders.append(
-                        f"line {node.lineno}: {_call_name(node)}(... {inner.id} ...)"
+                        f"line {node.lineno}: {_call_name(node)}(... {ast.unparse(inner)} ...)"
                     )
     assert not offenders, "secrets reach output:\n" + "\n".join(offenders)

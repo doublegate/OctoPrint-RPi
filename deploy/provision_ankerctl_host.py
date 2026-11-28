@@ -693,7 +693,7 @@ APPRISE_ENABLED=false
         state = "generated a new" if api_key_generated else "kept the existing"
         ok(f"{ENV_FILE} written (mode 0600); {state} ANKERCTL_API_KEY")
         info(
-            f"read it for your slicer in your own terminal: sudo grep ^ANKERCTL_API_KEY= {ENV_FILE}"
+            f"read it for your slicer in your own terminal: sudo grep '^ANKERCTL_API_KEY=' {ENV_FILE}"
         )
         ctx.note(f"ANKERCTL_API_KEY in {ENV_FILE} ({state} key; never printed)")
 
@@ -894,10 +894,16 @@ def t_caddy(ctx: Context) -> None:
     if write_file(ctx, caddyfile_path, caddyfile):
         systemd_enable(ctx, "caddy.service")
         run(ctx, ["systemctl", "reload", "caddy"], check=False)
+        if ctx.dry_run and password is not None:
+            info(
+                f"would store a new basic-auth password in {CADDY_PASSWORD_FILE} (root, 0600)"
+            )
         if not ctx.dry_run:
             if password is not None:
                 # Only the bcrypt hash is kept in the Caddyfile, so the new password has to reach
-                # the operator once: via a root-only file, never the terminal.
+                # the operator once: via a root-only file, never the terminal. Remove an old file
+                # first, so write_file() does not keep its plaintext as a .bak copy.
+                CADDY_PASSWORD_FILE.unlink(missing_ok=True)
                 write_file(
                     ctx,
                     CADDY_PASSWORD_FILE,
@@ -911,6 +917,9 @@ def t_caddy(ctx: Context) -> None:
                 warn(
                     f"read it once (sudo cat {CADDY_PASSWORD_FILE}), save it in your password "
                     f"manager, then delete the file (sudo rm {CADDY_PASSWORD_FILE})"
+                )
+                ctx.note(
+                    f"new Caddy password in {CADDY_PASSWORD_FILE}: read it once, then delete it"
                 )
             else:
                 ok("Caddy basic-auth password unchanged (existing hash reused)")

@@ -55,10 +55,12 @@ The script never prints a secret. Read the two you need in your own terminal, no
 or recorded session, and store them in your password manager:
 
 ```sh
-sudo grep ^ANKERCTL_API_KEY= /etc/ankerctl.env     # for your slicer and the first browser sign-in
+sudo grep '^ANKERCTL_API_KEY=' /etc/ankerctl.env   # for your slicer and the first browser sign-in
 sudo cat /root/caddy-basic-auth-password.txt       # only after a new password was generated
-sudo rm /root/caddy-basic-auth-password.txt        # then delete it
 ```
+
+Once the password is in your password manager, delete the file:
+`sudo rm /root/caddy-basic-auth-password.txt`.
 
 Re-running the script keeps both (it reuses the existing key and the existing password hash).
 
