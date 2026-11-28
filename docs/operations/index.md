@@ -1,0 +1,24 @@
+# Operations
+
+Runbooks for keeping the Pi healthy. Every change to the host goes through the
+[provisioning script](../infrastructure/provisioning.md) first.
+
+| Page | Use it when |
+|---|---|
+| [Authentication and sessions](authentication-and-sessions.md) | a browser needs the API key again, or you rotate the key |
+| [Caddy and slicer access](caddy-and-slicer-access.md) | setting up a slicer, or changing what Caddy exempts |
+| [Logging and redaction](logging.md) | reading logs, or checking that no secret was logged |
+| [Backup and restore](backup-and-restore.md) | before an upgrade, or after losing the SD card |
+| [Upgrades and rollback](upgrades.md) | updating ankerctl, OctoPrint, the OS or this repository's scripts |
+| [Troubleshooting](troubleshooting.md) | something is not working |
+
+## Everyday commands
+
+```sh
+ssh <pi-host>                                   # your ~/.ssh/config alias for the Pi
+systemctl status ankerctl caddy tailscaled       # health
+journalctl -u ankerctl -f                        # ankerctl's log, live
+journalctl -u caddy --since -1h -o cat           # Caddy's access log (JSON, secrets redacted)
+sudo systemctl restart ankerctl                  # restart (clean shutdown via SIGINT)
+systemctl show ankerctl -p MemoryCurrent -p MemoryHigh -p MemoryMax
+```

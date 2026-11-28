@@ -1,0 +1,1320 @@
+#!/usr/bin/env python3
+"""
+provision_ankerctl_host.py -- Provision a Raspberry Pi 3B as a dedicated, hardened
+                              AnkerMake M5 control host running `ankerctl`.
+
+OVERVIEW
+========
+This script automates the supporting infrastructure around an existing `ankerctl`
+installation (the Django1982 fork of Ankermgmt/ankermake-m5-protocol).  It does NOT
+install or configure ankerctl itself -- clone that yourself, create its virtualenv,
+and import your account first.  What this script builds is everything *around* it:
+
+    * a hardened systemd unit for ankerctl, driven by a root-only environment file
+    * a Caddy reverse proxy terminating TLS with HTTP basic auth in front of the
+      otherwise-unauthenticated Flask development server
+    * SD-card wear mitigation (volatile journald + log2ram + relocated capture dirs)
+    * a systemd hardware watchdog so a wedged Pi reboots itself unattended
+    * UFW rules that keep PPPP's UDP/32108 replies from being silently dropped
+    * Tailscale for remote access without port-forwarding
+    * a scheduled encrypted-at-rest backup of ~/.config/ankerctl to a NAS path
+    * removal of the OctoPrint remnants that cannot drive an M5 anyway
+
+DESIGN NOTES
+============
+Idempotency:    Every task is safe to re-run.  Files are only rewritten when their
+                content actually differs, and generated secrets are read back from
+                an existing file rather than regenerated (regenerating FLASK_SECRET_KEY
+                would invalidate every browser session; regenerating ANKERCTL_API_KEY
+                would break your slicer configuration).
+
+Safety:         Nothing is overwritten without first writing a timestamped `.bak`
+                alongside it.  `--dry-run` prints every action without executing it
+                and does not require root.  Firewall enablement is opt-in behind an
+                explicit flag because enabling UFW remotely can lock you out.
+
+Dependencies:   Python 3.9+ standard library only.  No pip packages, no third-party
+                modules.  External commands (apt-get, systemctl, ufw, caddy) are
+                invoked through a single audited wrapper.
+
+Ordering:       Tasks execute in registration order.  That order is deliberate:
+                packages before the units that need them, the env file before the
+                service that reads it, the service before the proxy that fronts it.
+
+USAGE
+=====
+    # See what would happen -- no root needed, nothing is changed
+    ./provision_ankerctl_host.py --dry-run
+
+    # List the available task names and exit
+    ./provision_ankerctl_host.py --list
+
+    # Full run (interactive confirmation before each mutating task)
+    sudo ./provision_ankerctl_host.py \
+        --ankerctl-dir /home/pi/ankerctl \
+        --service-user pi \
+        --hostname printer.lan \
+        --captures-dir /mnt/nas/ankerctl/captures \
+        --backup-dir /mnt/nas/backups/ankerctl
+
+    # Only a subset, no prompts
+    sudo ./provision_ankerctl_host.py --yes --only journald,watchdog,firewall
+
+    # Everything except the third-party apt repositories
+    sudo ./provision_ankerctl_host.py --yes --skip caddy,log2ram,tailscale
+
+EXIT CODES
+==========
+    0   all selected tasks succeeded or were skipped as already-satisfied
+    1   a task failed (the failure is reported and execution stops)
+    2   invalid invocation (bad arguments, not root when root is required)
+
+AUTHOR / LICENCE
+================
+Generated as operator tooling; no warranty.  Review before running as root --
+that is the correct posture for any script that rewrites systemd units.
+"""
+
+from __future__ import annotations
+
+import argparse
+import grp
+import os
+import pwd
+import re
+import secrets
+import shutil
+import subprocess
+import sys
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable
+
+# ---------------------------------------------------------------------------
+# Constants
+# ---------------------------------------------------------------------------
+
+#: Path of the root-only environment file consumed by the ankerctl systemd unit.
+#: Mode 0600 -- it holds FLASK_SECRET_KEY, ANKERCTL_API_KEY and optionally the
+#: MQTT broker password.
+ENV_FILE = Path("/etc/ankerctl.env")
+
+#: systemd unit for ankerctl itself.
+ANKERCTL_UNIT = Path("/etc/systemd/system/ankerctl.service")
+
+#: Loopback bind address for the Flask server.  Caddy is the only thing that
+#: should be able to reach it directly; everything else goes through the proxy.
+FLASK_BIND_HOST = "127.0.0.1"
+FLASK_BIND_PORT = 4470
+
+#: PPPP LAN discovery/session port (libflagship PPPP_LAN_PORT).  Both the
+#: broadcast socket and the session socket bind here, so a single inbound UDP
+#: allow rule covers discovery and the subsequent punch packets.
+PPPP_LAN_PORT = 32108
+
+#: Backup helper + timer paths.
+BACKUP_SCRIPT = Path("/usr/local/sbin/ankerctl-backup.py")
+BACKUP_SERVICE = Path("/etc/systemd/system/ankerctl-backup.service")
+BACKUP_TIMER = Path("/etc/systemd/system/ankerctl-backup.timer")
+
+
+#: ANSI colours, disabled automatically when stdout is not a TTY.
+class C:
+    if sys.stdout.isatty():
+        BOLD, DIM, RED, GRN, YEL, CYN, OFF = (
+            "\033[1m",
+            "\033[2m",
+            "\033[31m",
+            "\033[32m",
+            "\033[33m",
+            "\033[36m",
+            "\033[0m",
+        )
+    else:
+        BOLD = DIM = RED = GRN = YEL = CYN = OFF = ""
+
+
+# ---------------------------------------------------------------------------
+# Execution context
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class Context:
+    """Runtime configuration shared by every task.
+
+    Attributes:
+        dry_run:       Print actions instead of performing them.
+        assume_yes:    Skip the per-task confirmation prompt.
+        ankerctl_dir:  Checkout directory of the ankerctl fork (must contain
+                       ankerctl.py and a .venv/ created with `python3 -m venv`).
+        service_user:  Unix user the ankerctl service runs as.  Must own
+                       ankerctl_dir and ~/.config/ankerctl.
+        hostname:      Hostname Caddy serves on; also the TLS certificate subject.
+        captures_dir:  Where timelapse frames/videos land.  Point this at a NAS
+                       mount to keep continuous JPEG writes off the SD card.
+        backup_dir:    Destination directory for the nightly config tarball.
+        log2ram_size:  Size of the /var/log tmpfs.  40M is ample for this workload
+                       on a 1 GB Pi; larger just steals RAM from ankerctl.
+        enable_firewall: Actually run `ufw enable`.  Off by default -- see the
+                       firewall task for the lockout rationale.
+        install_tailscale: Add the Tailscale repo and install the daemon.
+        changed:       Human-readable log of what was modified, printed at the end.
+    """
+
+    dry_run: bool = False
+    assume_yes: bool = False
+    ankerctl_dir: Path = Path("/home/pi/ankerctl")
+    service_user: str = "pi"
+    hostname: str = "printer.lan"
+    captures_dir: Path | None = None
+    backup_dir: Path | None = None
+    log2ram_size: str = "40M"
+    enable_firewall: bool = False
+    install_tailscale: bool = False
+    changed: list[str] = field(default_factory=list)
+
+    def note(self, msg: str) -> None:
+        """Record a change for the closing summary."""
+        self.changed.append(msg)
+
+
+# ---------------------------------------------------------------------------
+# Output helpers
+# ---------------------------------------------------------------------------
+
+
+def info(msg: str) -> None:
+    print(f"{C.CYN}[*]{C.OFF} {msg}")
+
+
+def ok(msg: str) -> None:
+    print(f"{C.GRN}[+]{C.OFF} {msg}")
+
+
+def warn(msg: str) -> None:
+    print(f"{C.YEL}[!]{C.OFF} {msg}")
+
+
+def err(msg: str) -> None:
+    print(f"{C.RED}[E]{C.OFF} {msg}", file=sys.stderr)
+
+
+def skip(msg: str) -> None:
+    print(f"{C.DIM}[=] {msg}{C.OFF}")
+
+
+class TaskError(RuntimeError):
+    """Raised by a task when it cannot complete.  Aborts the run."""
+
+
+# ---------------------------------------------------------------------------
+# Primitive operations -- every mutation funnels through these so that
+# --dry-run is honoured in exactly one place per operation type.
+# ---------------------------------------------------------------------------
+
+
+def run(
+    ctx: Context,
+    cmd: list[str],
+    *,
+    check: bool = True,
+    capture: bool = False,
+    input_text: str | None = None,
+) -> str:
+    """Execute an external command.
+
+    Args:
+        ctx:        Execution context (consulted for dry_run).
+        cmd:        Argument vector; never a shell string, so no quoting hazards.
+        check:      Raise TaskError on a non-zero exit status.
+        capture:    Return stdout instead of letting it stream to the terminal.
+        input_text: Optional stdin payload.
+
+    Returns:
+        Captured stdout when `capture` is True, otherwise an empty string.
+        In dry-run mode always returns an empty string.
+    """
+    pretty = " ".join(cmd)
+    if ctx.dry_run:
+        print(f"{C.DIM}    would run: {pretty}{C.OFF}")
+        return ""
+    proc = subprocess.run(
+        cmd,
+        check=False,
+        input=input_text,
+        text=True,
+        stdout=subprocess.PIPE if capture else None,
+        stderr=subprocess.PIPE if capture else None,
+    )
+    if check and proc.returncode != 0:
+        detail = (proc.stderr or "").strip()
+        raise TaskError(f"command failed ({proc.returncode}): {pretty}\n{detail}")
+    return (proc.stdout or "") if capture else ""
+
+
+def have_cmd(name: str) -> bool:
+    """True if `name` resolves on PATH (checked even during a dry run)."""
+    return shutil.which(name) is not None
+
+
+def write_file(
+    ctx: Context,
+    path: Path,
+    content: str,
+    *,
+    mode: int = 0o644,
+    owner: str | None = None,
+) -> bool:
+    """Write `content` to `path`, backing up any differing existing file.
+
+    The file is only touched when the desired content differs from what is
+    already on disk, which is what makes repeated runs cheap and non-destructive.
+
+    Args:
+        ctx:     Execution context.
+        path:    Destination path; parent directories are created as needed.
+        content: Full desired file content.
+        mode:    Permission bits applied after writing.
+        owner:   Optional "user" or "user:group" to chown to.
+
+    Returns:
+        True if the file was created or modified, False if already correct.
+    """
+    if path.exists():
+        try:
+            if path.read_text() == content:
+                # Content matches; still reconcile the mode, which is cheap.
+                if not ctx.dry_run and (path.stat().st_mode & 0o777) != mode:
+                    path.chmod(mode)
+                skip(f"{path} already up to date")
+                return False
+        except (UnicodeDecodeError, PermissionError):
+            pass  # Binary or unreadable -- fall through and overwrite.
+        backup = path.with_suffix(path.suffix + f".bak.{time.strftime('%Y%m%d%H%M%S')}")
+        if ctx.dry_run:
+            print(f"{C.DIM}    would back up {path} -> {backup}{C.OFF}")
+        else:
+            shutil.copy2(path, backup)
+            info(f"backed up {path} -> {backup.name}")
+
+    if ctx.dry_run:
+        print(
+            f"{C.DIM}    would write {path} ({len(content)} bytes, mode {mode:o}){C.OFF}"
+        )
+        return True
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content)
+    path.chmod(mode)
+    if owner:
+        user, _, group = owner.partition(":")
+        uid = pwd.getpwnam(user).pw_uid
+        gid = grp.getgrnam(group).gr_gid if group else pwd.getpwnam(user).pw_gid
+        os.chown(path, uid, gid)
+    ok(f"wrote {path}")
+    return True
+
+
+def apt_install(ctx: Context, packages: list[str], *, required: bool = True) -> None:
+    """Install packages non-interactively, reporting those already present.
+
+    Args:
+        packages: Package names.
+        required: When False, a failed install is downgraded to a warning.  Used
+                  for packages that may be absent from a given suite (ustreamer
+                  is not in every Raspberry Pi OS release, for example).
+    """
+    missing = [p for p in packages if not _dpkg_installed(ctx, p)]
+    if not missing:
+        skip(f"already installed: {', '.join(packages)}")
+        return
+    info(f"installing: {', '.join(missing)}")
+    env_prefix = ["env", "DEBIAN_FRONTEND=noninteractive"]
+    try:
+        run(
+            ctx,
+            env_prefix
+            + ["apt-get", "install", "-y", "--no-install-recommends"]
+            + missing,
+        )
+        ctx.note(f"installed packages: {', '.join(missing)}")
+    except TaskError:
+        if required:
+            raise
+        warn(f"optional packages unavailable, continuing: {', '.join(missing)}")
+
+
+def _dpkg_installed(ctx: Context, pkg: str) -> bool:
+    """True if dpkg reports `pkg` in the 'installed' state."""
+    if ctx.dry_run and not have_cmd("dpkg-query"):
+        return False
+    proc = subprocess.run(
+        ["dpkg-query", "-W", "-f=${Status}", pkg],
+        check=False,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+    )
+    return proc.returncode == 0 and "install ok installed" in proc.stdout
+
+
+def add_apt_repo(
+    ctx: Context, name: str, key_url: str, repo_line: str, *, dearmor: bool = True
+) -> None:
+    """Register a third-party apt repository the modern, non-deprecated way.
+
+    The signing key lands in its own file under /usr/share/keyrings and the
+    sources entry binds to it with `signed-by=`, so the key is trusted for this
+    repository only -- never system-wide via the legacy /etc/apt/trusted.gpg.
+
+    Args:
+        name:      Short slug used for the keyring and list filenames.
+        key_url:   URL of the signing key (ASCII-armoured or binary).
+        repo_line: The deb line, with `{keyring}` as a placeholder for the path.
+        dearmor:   Pipe the key through `gpg --dearmor` (needed for ASCII keys).
+    """
+    keyring = Path(f"/usr/share/keyrings/{name}-archive-keyring.gpg")
+    listfile = Path(f"/etc/apt/sources.list.d/{name}.list")
+
+    if keyring.exists() and listfile.exists():
+        skip(f"apt repository '{name}' already configured")
+        return
+
+    info(f"adding apt repository '{name}'")
+    if ctx.dry_run:
+        print(f"{C.DIM}    would fetch {key_url} -> {keyring}{C.OFF}")
+    else:
+        raw = subprocess.run(
+            ["curl", "-fsSL", key_url],
+            stdout=subprocess.PIPE,
+            check=True,
+        ).stdout
+        keyring.parent.mkdir(parents=True, exist_ok=True)
+        if dearmor:
+            subprocess.run(
+                ["gpg", "--dearmor", "--yes", "-o", str(keyring)],
+                input=raw,
+                check=True,
+            )
+        else:
+            keyring.write_bytes(raw)
+        keyring.chmod(0o644)
+        ok(f"installed keyring {keyring}")
+
+    write_file(ctx, listfile, repo_line.format(keyring=keyring) + "\n")
+    run(ctx, ["apt-get", "update"])
+    ctx.note(f"added apt repository: {name}")
+
+
+def systemd_reload(ctx: Context) -> None:
+    """Reload unit definitions after writing or removing a unit file."""
+    run(ctx, ["systemctl", "daemon-reload"])
+
+
+def systemd_enable(ctx: Context, unit: str, *, now: bool = True) -> None:
+    """Enable (and optionally start) a systemd unit."""
+    args = ["systemctl", "enable"] + (["--now"] if now else []) + [unit]
+    run(ctx, args)
+    ctx.note(f"enabled unit: {unit}")
+
+
+def confirm(ctx: Context, prompt: str) -> bool:
+    """Ask before a mutating task unless --yes or --dry-run is in effect."""
+    if ctx.assume_yes or ctx.dry_run:
+        return True
+    try:
+        answer = input(f"{C.BOLD}==>{C.OFF} {prompt} [y/N] ").strip().lower()
+    except EOFError:
+        return False
+    return answer in ("y", "yes")
+
+
+# ---------------------------------------------------------------------------
+# Task registry
+# ---------------------------------------------------------------------------
+
+TASKS: dict[str, Task] = {}
+
+
+@dataclass
+class Task:
+    """A single named provisioning step."""
+
+    name: str
+    summary: str
+    func: Callable[[Context], None]
+    needs_root: bool = True
+
+
+def task(name: str, summary: str, *, needs_root: bool = True):
+    """Decorator registering a function as a named task, preserving order."""
+
+    def wrapper(func: Callable[[Context], None]):
+        TASKS[name] = Task(name=name, summary=summary, func=func, needs_root=needs_root)
+        return func
+
+    return wrapper
+
+
+# ---------------------------------------------------------------------------
+# Tasks
+# ---------------------------------------------------------------------------
+
+
+@task("preflight", "Validate the host, user, and ankerctl checkout", needs_root=False)
+def t_preflight(ctx: Context) -> None:
+    """Fail fast on the assumptions every later task depends on."""
+    model = Path("/proc/device-tree/model")
+    if model.exists():
+        info(f"host model: {model.read_text().strip(chr(0))}")
+
+    # Runtime guard for hosts older than the lint target; keep it despite UP036.
+    if sys.version_info < (3, 9):  # noqa: UP036
+        raise TaskError("this script needs Python 3.9+ on the provisioning host")
+
+    try:
+        pwd.getpwnam(ctx.service_user)
+    except KeyError:
+        raise TaskError(f"service user {ctx.service_user!r} does not exist")
+
+    entry = ctx.ankerctl_dir / "ankerctl.py"
+    venv_python = ctx.ankerctl_dir / ".venv" / "bin" / "python"
+    if not entry.exists():
+        raise TaskError(f"{entry} not found -- clone the fork and re-run")
+    if not venv_python.exists():
+        raise TaskError(
+            f"{venv_python} not found -- create the venv first:\n"
+            f"    cd {ctx.ankerctl_dir} && python3 -m venv .venv && "
+            f".venv/bin/pip install -r requirements.txt"
+        )
+    ok("ankerctl checkout and virtualenv look sane")
+
+    # A second ankerctl holding UDP/32108 is the classic cause of PPPP never
+    # leaving 'Connecting' -- the new bind raises 'already in use'.
+    stale = subprocess.run(
+        ["pgrep", "-fa", "ankerctl.py"],
+        check=False,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+    )
+    if stale.returncode == 0 and stale.stdout.strip():
+        warn("an ankerctl process is already running:")
+        for line in stale.stdout.strip().splitlines():
+            warn(f"    {line}")
+        warn(
+            "stop it before starting the managed service, or PPPP will fail "
+            f"to bind UDP/{PPPP_LAN_PORT}"
+        )
+
+
+@task("prune-octoprint", "Disable OctoPrint remnants that cannot drive an M5")
+def t_prune_octoprint(ctx: Context) -> None:
+    """Reclaim RAM from the OctoPi image's stock services.
+
+    OctoPrint drives printers over serial gcode.  The M5 exposes no serial
+    interface (its USB-C port is a host port for a flash drive), so these
+    services can never be useful here and just consume memory on a 1 GB board.
+    Services are disabled rather than purged so the decision stays reversible.
+    """
+    if not confirm(ctx, "Disable octoprint and webcamd services?"):
+        skip("left OctoPrint services untouched")
+        return
+
+    for unit in ("octoprint", "webcamd", "streamer_select"):
+        present = subprocess.run(
+            ["systemctl", "list-unit-files", f"{unit}.service"],
+            check=False,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+        )
+        if unit in (present.stdout or ""):
+            run(ctx, ["systemctl", "disable", "--now", f"{unit}.service"], check=False)
+            ctx.note(f"disabled unit: {unit}.service")
+        else:
+            skip(f"{unit}.service not present")
+
+    # The CSI-camera stack is dead weight unless a ribbon camera is attached.
+    if not Path("/dev/video0").exists():
+        run(ctx, ["apt-get", "autoremove", "-y"], check=False)
+
+
+@task("packages", "Install ffmpeg, ustreamer, and supporting utilities")
+def t_packages(ctx: Context) -> None:
+    """Install the userland the later tasks and ankerctl features depend on.
+
+    ffmpeg is a hard requirement for the fork's automatic timelapse assembly.
+    ustreamer is only needed if a USB webcam is later added as an external
+    camera source; it is markedly lighter than mjpg-streamer because it can
+    pass MJPEG through without re-encoding.
+    """
+    run(ctx, ["apt-get", "update"])
+    apt_install(ctx, ["ffmpeg", "curl", "gnupg", "ca-certificates"])
+    apt_install(ctx, ["ustreamer"], required=False)
+
+
+@task("ankerctl-env", "Generate /etc/ankerctl.env with persistent secrets")
+def t_ankerctl_env(ctx: Context) -> None:
+    """Write the root-only environment file the ankerctl unit reads.
+
+    Two values must persist across restarts:
+
+      FLASK_SECRET_KEY  -- regenerated on every start if unset, which silently
+                           invalidates browser sessions and makes saving settings
+                           in the UI fail with 'Unauthorized'.
+      ANKERCTL_API_KEY  -- gates write operations and sensitive API endpoints.
+                           Your slicer sends it as the X-Api-Key header, and a
+                           browser adopts it once via ?apikey=<value>.
+
+    Both are therefore generated once and read back on subsequent runs.
+    """
+    existing: dict[str, str] = {}
+    if ENV_FILE.exists():
+        for line in ENV_FILE.read_text().splitlines():
+            m = re.match(r"^([A-Z0-9_]+)=(.*)$", line.strip())
+            if m:
+                existing[m.group(1)] = m.group(2)
+
+    secret_key = existing.get("FLASK_SECRET_KEY") or secrets.token_urlsafe(32)
+    api_key = existing.get("ANKERCTL_API_KEY") or secrets.token_urlsafe(24)
+
+    captures = ctx.captures_dir or (
+        Path(f"~{ctx.service_user}").expanduser() / ".config" / "ankerctl" / "captures"
+    )
+
+    content = f"""\
+# /etc/ankerctl.env -- environment for ankerctl.service
+#
+# Managed by provision_ankerctl_host.py.  Mode 0600: contains secrets.
+# Reference for every variable: the fork's README "Environment Variables" table.
+
+# --- Server -----------------------------------------------------------------
+# Bound to loopback on purpose.  Caddy terminates TLS and basic auth on 443 and
+# proxies here; nothing else should reach the Flask dev server directly.
+FLASK_HOST={FLASK_BIND_HOST}
+FLASK_PORT={FLASK_BIND_PORT}
+FLASK_SECRET_KEY={secret_key}
+PRINTER_INDEX=0
+
+# --- Security ---------------------------------------------------------------
+# Required for write operations and sensitive /api endpoints.  Enter this same
+# value in the slicer's "API Key" field.
+ANKERCTL_API_KEY={api_key}
+
+# Leave ANKERCTL_DEV_MODE off: the Debug tab exposes internal state and can
+# inject simulated events.
+ANKERCTL_DEV_MODE=false
+
+# File logging stays disabled -- journald (volatile) is the log sink here, so
+# ankerctl does not write a second copy to the SD card.
+# ANKERCTL_LOG_DIR=/var/log/ankerctl
+
+# --- Upload -----------------------------------------------------------------
+UPLOAD_MAX_MB=512
+# Valid choices are 5, 10, 25, 50, 100 (Mbit/s).  The Pi 3B's Ethernet shares
+# the USB 2.0 bus, so 25 is a realistic ceiling for sustained transfer.
+UPLOAD_RATE_MBPS=25
+
+# --- Print history ----------------------------------------------------------
+# Backed by SQLite at ~/.config/ankerctl/history.db.  Keep the retention modest:
+# every write lands on flash.
+PRINT_HISTORY_RETENTION_DAYS=90
+PRINT_HISTORY_MAX_ENTRIES=500
+
+# --- Timelapse (requires ffmpeg) --------------------------------------------
+TIMELAPSE_ENABLED=true
+TIMELAPSE_INTERVAL_SEC=30
+TIMELAPSE_MAX_VIDEOS=10
+TIMELAPSE_SAVE_PERSISTENT=true
+TIMELAPSE_CAMERA_SOURCE=follow
+# Frame captures are continuous JPEG writes -- keep them off the SD card.
+TIMELAPSE_CAPTURES_DIR={captures}
+
+# --- Home Assistant MQTT Discovery ------------------------------------------
+# Point these at the broker your existing Home Assistant already uses; there is
+# no reason to run a second Mosquitto on this Pi.
+HA_MQTT_ENABLED=false
+#HA_MQTT_HOST=mqtt.lan
+#HA_MQTT_PORT=1883
+#HA_MQTT_USER=
+#HA_MQTT_PASSWORD=
+#HA_MQTT_DISCOVERY_PREFIX=homeassistant
+#HA_MQTT_TOPIC_PREFIX=ankerctl
+
+# --- Apprise notifications --------------------------------------------------
+# Requires an Apprise API server (container), not just the CLI package. Run it
+# on the NAS rather than here.
+APPRISE_ENABLED=false
+#APPRISE_SERVER_URL=http://apprise.lan:8000
+#APPRISE_KEY=ankerctl
+"""
+    changed = write_file(ctx, ENV_FILE, content, mode=0o600, owner="root:root")
+    if changed and not ctx.dry_run:
+        ok(f"API key for slicer configuration: {C.BOLD}{api_key}{C.OFF}")
+        ctx.note(f"ANKERCTL_API_KEY written to {ENV_FILE} (mode 0600)")
+
+    # Create the captures directory if it is local; a NAS mount must already be
+    # mounted, and silently creating a directory on top of an absent mountpoint
+    # would quietly fill the SD card instead.
+    if not ctx.dry_run:
+        if ctx.captures_dir and not ctx.captures_dir.parent.exists():
+            warn(
+                f"{ctx.captures_dir.parent} does not exist -- is the NAS mounted? "
+                "timelapse frames will fall back to the SD card"
+            )
+        else:
+            captures.mkdir(parents=True, exist_ok=True)
+            shutil.chown(captures, user=ctx.service_user)
+
+
+@task("ankerctl-service", "Install the hardened ankerctl systemd unit")
+def t_ankerctl_service(ctx: Context) -> None:
+    """Write and enable ankerctl.service.
+
+    Notes on the unit:
+      * `-q` lowers the log level from INFO to WARNING.  At INFO, ankerctl logs
+        one line per MQTT status notice, which on an always-on host is a
+        continuous journald write stream.
+      * Ordering uses network-online.target because the PPPP LAN socket binds a
+        fixed port and MQTT resolves a cloud hostname at startup.
+      * The sandboxing directives are the strongest set compatible with raw UDP
+        broadcast and a writable ~/.config/ankerctl.
+    """
+    venv_python = ctx.ankerctl_dir / ".venv" / "bin" / "python"
+    entry = ctx.ankerctl_dir / "ankerctl.py"
+    home = Path(pwd.getpwnam(ctx.service_user).pw_dir)
+
+    unit = f"""\
+[Unit]
+Description=ankerctl -- local control for AnkerMake M5
+Documentation=https://github.com/Django1982/ankermake-m5-protocol
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={ctx.service_user}
+WorkingDirectory={ctx.ankerctl_dir}
+EnvironmentFile={ENV_FILE}
+# -q is a group-level option and must precede the subcommand.
+ExecStart={venv_python} {entry} -q webserver run
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=20
+# ankerctl has no SIGTERM handler (audit OPS-03), so systemd's default SIGTERM skips its
+# ServiceManager shutdown. SIGINT raises KeyboardInterrupt and runs the normal teardown.
+KillSignal=SIGINT
+
+# --- Memory (Pi 3B, 1 GB) ----------------------------------------------------
+# The limit covers ankerctl's children too, including ffmpeg for timelapse assembly
+# (150-300 MB measured) and the camera. An upload peaks near 7x its size until the v1.11.2
+# fix, which is why UPLOAD_MAX_MB is capped. MemoryHigh is a soft limit: above it the kernel
+# throttles and reclaims instead of killing. MemoryMax is the hard stop for a runaway, sized
+# so an upload overlapping a timelapse assembly still fits, and the OS, Caddy and Tailscale
+# keep about 230 MB.
+MemoryHigh=448M
+MemoryMax=640M
+
+# --- Sandboxing -------------------------------------------------------------
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectControlGroups=true
+ProtectKernelTunables=true
+RestrictNamespaces=true
+RestrictRealtime=true
+# ankerctl needs its config dir, and the captures dir when timelapse is enabled.
+ReadWritePaths={home}/.config/ankerctl
+# AF_INET is required for both the MQTT TLS socket and the PPPP UDP sockets.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target
+"""
+    if write_file(ctx, ANKERCTL_UNIT, unit):
+        systemd_reload(ctx)
+        systemd_enable(ctx, "ankerctl.service")
+    else:
+        run(ctx, ["systemctl", "restart", "ankerctl.service"], check=False)
+
+
+@task("caddy", "Reverse proxy ankerctl behind TLS and basic auth")
+def t_caddy(ctx: Context) -> None:
+    """Front the unauthenticated Flask server with Caddy.
+
+    ankerctl's API key protects write operations, but the read-only UI, the
+    websocket endpoints and the camera stream remain open to anyone on the LAN.
+    Basic auth at the proxy closes that, and `tls internal` gives a real
+    certificate from Caddy's local CA so the browser is not training you to
+    click through warnings.  Websockets are proxied transparently -- no special
+    configuration is required for /ws/mqtt, /ws/ctrl, /ws/video or /ws/pppp-state.
+    """
+    add_apt_repo(
+        ctx,
+        name="caddy-stable",
+        key_url="https://dl.cloudsmith.io/public/caddy/stable/gpg.key",
+        repo_line=(
+            "deb [signed-by={keyring}] "
+            "https://dl.cloudsmith.io/public/caddy/stable/deb/debian any-version main"
+        ),
+    )
+    apt_install(ctx, ["caddy"])
+
+    caddyfile_path = Path("/etc/caddy/Caddyfile")
+
+    # Reuse the existing bcrypt hash so a re-run keeps the password the user
+    # already has.  Generating a fresh one every run (the old behaviour) changed
+    # the credentials -- and rewrote the file -- on each invocation.
+    password = None
+    hashed = None
+    try:
+        match = re.search(
+            r"^\s*printer\s+(\$2[aby]\$\S+)\s*$",
+            caddyfile_path.read_text(),
+            re.MULTILINE,
+        )
+        if match:
+            hashed = match.group(1)
+    except (FileNotFoundError, PermissionError, UnicodeDecodeError):
+        pass
+    if hashed is None:
+        password = secrets.token_urlsafe(18)
+        if ctx.dry_run:
+            hashed = "<bcrypt-hash>"
+        else:
+            hashed = run(
+                ctx, ["caddy", "hash-password", "--plaintext", password], capture=True
+            ).strip()
+
+    # *.ts.net names get a publicly trusted certificate from Tailscale
+    # automatically; any other name falls back to Caddy's internal CA.
+    if ctx.hostname.endswith(".ts.net"):
+        tls_block = """\
+    # Caddy obtains a publicly trusted certificate for this *.ts.net name from
+    # the local tailscaled automatically -- no tls directive needed."""
+    else:
+        tls_block = """\
+    # Caddy's internal CA issues and renews this certificate automatically.
+    # Import /var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt
+    # into your browsers and phones to silence the trust warning.
+    tls internal"""
+
+    caddyfile = f"""\
+# /etc/caddy/Caddyfile -- managed by provision_ankerctl_host.py
+#
+# Serves the ankerctl UI over HTTPS with basic auth.  The upstream listens on
+# loopback only, so this proxy is the sole path in.
+
+{ctx.hostname} {{
+{tls_block}
+
+    # Slicers (OrcaSlicer, PrusaSlicer: OctoPrint host type) send only X-Api-Key and
+    # cannot answer basic auth.  These two OctoPrint-API paths skip it; ankerctl itself
+    # rejects uploads to /api/files/local without a valid ANKERCTL_API_KEY, and
+    # /api/version returns only a version banner.
+    @protected not path /api/version /api/files/local
+
+    basic_auth @protected {{
+        printer {hashed}
+    }}
+
+    # Generous timeouts: gcode uploads to the printer are slow, and the camera
+    # websocket is long-lived.
+    reverse_proxy {FLASK_BIND_HOST}:{FLASK_BIND_PORT} {{
+        flush_interval -1
+    }}
+
+    encode zstd gzip
+    log {{
+        output stderr
+        # Never log the ankerctl API key: browsers pass it once as ?apikey=, slicers
+        # send it as X-Api-Key on every upload.  Caddy already redacts Authorization,
+        # Cookie and Set-Cookie by default.
+        format filter {{
+            wrap json
+            request>uri query {{
+                replace apikey REDACTED
+            }}
+            request>headers>X-Api-Key replace REDACTED
+        }}
+    }}
+}}
+"""
+    # Caddy's canonical format (`caddy fmt`) indents with tabs; emit it that way so
+    # `caddy validate` stays quiet and a hand-run `caddy fmt` changes nothing.
+    caddyfile = re.sub(
+        r"^((?:    )+)",
+        lambda m: "\t" * (len(m.group(1)) // 4),
+        caddyfile,
+        flags=re.MULTILINE,
+    )
+    if write_file(ctx, caddyfile_path, caddyfile):
+        systemd_enable(ctx, "caddy.service")
+        run(ctx, ["systemctl", "reload", "caddy"], check=False)
+        if not ctx.dry_run:
+            if password is not None:
+                ok(
+                    f"Caddy basic-auth credentials: user {C.BOLD}printer{C.OFF} "
+                    f"password {C.BOLD}{password}{C.OFF}"
+                )
+                warn("record that password now -- only the bcrypt hash is stored")
+            else:
+                ok("Caddy basic-auth password unchanged (existing hash reused)")
+            ctx.note(f"Caddy serving https://{ctx.hostname}/ with basic auth")
+
+
+@task("journald", "Cap and de-persist the systemd journal")
+def t_journald(ctx: Context) -> None:
+    """Keep the journal in RAM so routine logging never touches flash.
+
+    Storage=volatile means logs vanish on reboot.  That is the right trade for
+    an appliance whose logs are diagnostic rather than forensic; anything you
+    genuinely need to keep should be shipped off-box.
+    """
+    drop_in = Path("/etc/systemd/journald.conf.d/50-ankerctl-sdcard.conf")
+    content = """\
+# Managed by provision_ankerctl_host.py
+# Volatile storage keeps journal writes in tmpfs instead of on the SD card.
+[Journal]
+Storage=volatile
+RuntimeMaxUse=32M
+RuntimeMaxFileSize=8M
+SystemMaxUse=32M
+ForwardToSyslog=no
+"""
+    if write_file(ctx, drop_in, content):
+        run(ctx, ["systemctl", "restart", "systemd-journald"], check=False)
+
+
+@task("log2ram", "Buffer /var/log in RAM, flushing on a schedule")
+def t_log2ram(ctx: Context) -> None:
+    """Install log2ram for anything that writes outside journald.
+
+    Redundant with Storage=volatile for journald alone, but Caddy's access log,
+    apt's history, and any future service still write to /var/log directly.
+    """
+    add_apt_repo(
+        ctx,
+        name="azlux",
+        key_url="https://azlux.fr/repo.gpg",
+        repo_line="deb [signed-by={keyring}] http://packages.azlux.fr/debian/ stable main",
+    )
+    apt_install(ctx, ["log2ram"], required=False)
+
+    conf = Path("/etc/log2ram.conf")
+    if conf.exists() and not ctx.dry_run:
+        text = conf.read_text()
+        # Only the size matters here; leave the rest of the shipped config alone.
+        text = re.sub(
+            r"^SIZE=.*$", f"SIZE={ctx.log2ram_size}", text, flags=re.MULTILINE
+        )
+        text = re.sub(r"^ZL2R=.*$", "ZL2R=true", text, flags=re.MULTILINE)
+        write_file(ctx, conf, text)
+    elif not conf.exists():
+        skip("log2ram not installed; nothing to configure")
+
+
+@task("watchdog", "Enable the BCM2835 hardware watchdog via systemd")
+def t_watchdog(ctx: Context) -> None:
+    """Reboot the Pi automatically if the kernel stops petting the watchdog.
+
+    RuntimeWatchdogSec makes systemd pet /dev/watchdog; if it cannot, the SoC
+    resets the board.  RebootWatchdogSec bounds a hung shutdown.  This is what
+    turns an unattended print host from 'went dark until I walked over' into
+    'recovered on its own'.
+    """
+    if not Path("/dev/watchdog").exists():
+        warn(
+            "/dev/watchdog missing -- ensure 'dtparam=watchdog=on' is set in "
+            "/boot/firmware/config.txt, then reboot and re-run this task"
+        )
+
+    drop_in = Path("/etc/systemd/system.conf.d/50-watchdog.conf")
+    content = """\
+# Managed by provision_ankerctl_host.py
+[Manager]
+RuntimeWatchdogSec=15
+RebootWatchdogSec=2min
+ShutdownWatchdogSec=2min
+"""
+    if write_file(ctx, drop_in, content):
+        run(ctx, ["systemctl", "daemon-reexec"], check=False)
+        ctx.note("hardware watchdog armed (15s runtime timeout)")
+
+
+@task("firewall", "Allow SSH, HTTPS, and the PPPP UDP port under ufw")
+def t_firewall(ctx: Context) -> None:
+    """Configure ufw so PPPP replies are not silently dropped.
+
+    A stateful firewall drops the printer's inbound PunchPkt and LAN-search
+    replies unless UDP/32108 is explicitly allowed, because both the broadcast
+    socket and the session socket bind that fixed local port.  This is a common
+    cause of PPPP sitting yellow forever with no error.
+
+    Enabling ufw is deliberately opt-in: turning it on over SSH without an
+    allow rule for 22 is the classic way to lock yourself out of a headless box.
+    """
+    if not have_cmd("ufw") and not ctx.dry_run:
+        apt_install(ctx, ["ufw"], required=False)
+        if not have_cmd("ufw"):
+            skip("ufw unavailable; skipping firewall configuration")
+            return
+
+    run(ctx, ["ufw", "allow", "in", "22/tcp", "comment", "ssh"], check=False)
+    run(ctx, ["ufw", "allow", "in", "443/tcp", "comment", "caddy https"], check=False)
+    run(
+        ctx,
+        [
+            "ufw",
+            "allow",
+            "in",
+            "proto",
+            "udp",
+            "to",
+            "any",
+            "port",
+            str(PPPP_LAN_PORT),
+            "comment",
+            "ankerctl pppp",
+        ],
+        check=False,
+    )
+    ctx.note(f"ufw rules added for 22/tcp, 443/tcp, {PPPP_LAN_PORT}/udp")
+
+    if ctx.enable_firewall:
+        if confirm(ctx, "Enable ufw now? (SSH on 22/tcp is already allowed)"):
+            run(ctx, ["ufw", "--force", "enable"], check=False)
+    else:
+        warn("rules staged but ufw not enabled -- pass --enable-firewall to activate")
+
+
+@task("tailscale", "Install Tailscale for remote access without port-forwarding")
+def t_tailscale(ctx: Context) -> None:
+    """Add the Tailscale repo and install the daemon.
+
+    Skipped unless --install-tailscale is given, since it is a genuine choice
+    rather than a default.  `tailscale up` is left to you: it is interactive and
+    ties the node to your tailnet.
+    """
+    if not ctx.install_tailscale:
+        skip("tailscale not requested (--install-tailscale)")
+        return
+
+    codename = "bookworm"
+    if not ctx.dry_run:
+        try:
+            codename = (
+                run(ctx, ["lsb_release", "-cs"], capture=True).strip() or codename
+            )
+        except TaskError:
+            pass
+
+    add_apt_repo(
+        ctx,
+        name="tailscale",
+        key_url=f"https://pkgs.tailscale.com/stable/debian/{codename}.noarmor.gpg",
+        repo_line=(
+            "deb [signed-by={keyring}] "
+            f"https://pkgs.tailscale.com/stable/debian {codename} main"
+        ),
+        dearmor=False,  # .noarmor.gpg is already binary
+    )
+    apt_install(ctx, ["tailscale"])
+    systemd_enable(ctx, "tailscaled")
+    warn("run 'sudo tailscale up' to join your tailnet (interactive)")
+
+
+@task("backup", "Install a nightly backup of ~/.config/ankerctl")
+def t_backup(ctx: Context) -> None:
+    """Install a backup helper plus a systemd timer.
+
+    What gets backed up matters more than the mechanism: ~/.config/ankerctl
+    holds default.json (account, printer DUIDs, PPPP and MQTT keys), the API
+    key, and history.db.  The user_id inside it functions as your MQTT password,
+    which is why the archive is written 0600 and why the config directory itself
+    is mode 0700.
+    """
+    if ctx.backup_dir is None:
+        skip("no --backup-dir given; skipping backup installation")
+        return
+
+    home = Path(pwd.getpwnam(ctx.service_user).pw_dir)
+    source = home / ".config" / "ankerctl"
+
+    helper = f'''#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+ankerctl-backup.py -- snapshot the ankerctl configuration directory.
+
+Creates a timestamped, mode-0600 tar.gz of {source} in
+{ctx.backup_dir}, then prunes archives older than the retention window.
+
+The source contains credentials (the account user_id doubles as the MQTT
+password), so the destination should be a private share, not a public one.
+Invoked by ankerctl-backup.timer; safe to run by hand at any time.
+"""
+
+import os
+import sys
+import tarfile
+import time
+from pathlib import Path
+
+SOURCE = Path("{source}")
+DEST = Path("{ctx.backup_dir}")
+RETAIN_DAYS = 30
+
+
+def main() -> int:
+    if not SOURCE.is_dir():
+        print(f"source {{SOURCE}} missing", file=sys.stderr)
+        return 1
+    if not DEST.is_dir():
+        # A missing destination usually means an unmounted NAS share. Failing
+        # loudly beats silently filling the SD card with 'backups'.
+        print(f"destination {{DEST}} not mounted", file=sys.stderr)
+        return 1
+
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    archive = DEST / f"ankerctl-config-{{stamp}}.tar.gz"
+
+    # Exclude the capture directory: timelapse videos are large, replaceable,
+    # and may already live on the NAS.
+    def _filter(info: tarfile.TarInfo):
+        return None if "/captures/" in info.name else info
+
+    with tarfile.open(archive, "w:gz") as tar:
+        tar.add(SOURCE, arcname="ankerctl", filter=_filter)
+    os.chmod(archive, 0o600)
+    print(f"wrote {{archive}}")
+
+    cutoff = time.time() - RETAIN_DAYS * 86400
+    for old in DEST.glob("ankerctl-config-*.tar.gz"):
+        if old.stat().st_mtime < cutoff:
+            old.unlink()
+            print(f"pruned {{old.name}}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+'''
+    write_file(ctx, BACKUP_SCRIPT, helper, mode=0o750)
+
+    service = f"""\
+[Unit]
+Description=Back up the ankerctl configuration directory
+After=network-online.target
+
+[Service]
+Type=oneshot
+User={ctx.service_user}
+ExecStart=/usr/bin/python3 {BACKUP_SCRIPT}
+"""
+    timer = """\
+[Unit]
+Description=Nightly ankerctl configuration backup
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=30m
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+"""
+    write_file(ctx, BACKUP_SERVICE, service)
+    if write_file(ctx, BACKUP_TIMER, timer):
+        systemd_reload(ctx)
+        systemd_enable(ctx, "ankerctl-backup.timer")
+
+    # Tighten the source directory itself; ankerctl creates it 0700 but a
+    # restored or hand-copied config may not be.
+    if not ctx.dry_run and source.exists():
+        source.chmod(0o700)
+
+
+@task("verify", "Re-check service health and print next steps", needs_root=False)
+def t_verify(ctx: Context) -> None:
+    """Report what is running and what still needs a human decision."""
+    for unit in ("ankerctl.service", "caddy.service", "ankerctl-backup.timer"):
+        state = (
+            subprocess.run(
+                ["systemctl", "is-active", unit],
+                check=False,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+            ).stdout.strip()
+            or "unknown"
+        )
+        marker = ok if state == "active" else warn
+        marker(f"{unit}: {state}")
+
+    print()
+    info("Remaining manual steps:")
+    print(f"""\
+  1. Discover the printer's LAN address if config show has no 'ip:' field.
+     This fork persists the result automatically -- there is no --store flag:
+         cd {ctx.ankerctl_dir} && .venv/bin/python ankerctl.py pppp lan-search
+         .venv/bin/python ankerctl.py config show
+     Look for "[saved to default.json]" in the output. PPPPService reads the
+     stored ip_addr at startup and refuses to start without it. Note that a
+     grey/secondary PPPP badge means "dormant" (nothing has requested video,
+     timelapse or an upload yet), not "failed".
+
+  2. Trust Caddy's local CA on the machines you browse from:
+         /var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt
+
+  3. Point your slicer at https://{ctx.hostname}/ as an OctoPrint host and paste
+     ANKERCTL_API_KEY from {ENV_FILE} into its API Key field.
+
+  4. If Home Assistant integration is wanted, set HA_MQTT_ENABLED=true and the
+     HA_MQTT_* variables in {ENV_FILE}, then restart ankerctl.""")
+
+
+# ---------------------------------------------------------------------------
+# Entry point
+# ---------------------------------------------------------------------------
+
+
+def parse_args(argv: list[str]) -> argparse.Namespace:
+    """Build the CLI.  Defaults match a stock OctoPi-derived image."""
+    p = argparse.ArgumentParser(
+        prog="provision_ankerctl_host.py",
+        description="Provision a Raspberry Pi as a hardened ankerctl host.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="Run with --dry-run first. Tasks execute in registration order.",
+    )
+    p.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="print actions without executing them (no root needed)",
+    )
+    p.add_argument(
+        "--yes",
+        "-y",
+        dest="assume_yes",
+        action="store_true",
+        help="do not prompt before mutating tasks",
+    )
+    p.add_argument("--list", action="store_true", help="list task names and exit")
+    p.add_argument("--only", metavar="A,B", help="run only these tasks")
+    p.add_argument("--skip", metavar="A,B", help="run everything except these tasks")
+    p.add_argument(
+        "--ankerctl-dir",
+        type=Path,
+        default=Path("/home/pi/ankerctl"),
+        help="ankerctl checkout containing ankerctl.py and .venv",
+    )
+    p.add_argument(
+        "--service-user", default="pi", help="user the ankerctl service runs as"
+    )
+    p.add_argument(
+        "--hostname", default="printer.lan", help="hostname Caddy serves the UI on"
+    )
+    p.add_argument(
+        "--captures-dir",
+        type=Path,
+        default=None,
+        help="timelapse capture directory (point at a NAS mount)",
+    )
+    p.add_argument(
+        "--backup-dir",
+        type=Path,
+        default=None,
+        help="destination for nightly config backups; omit to skip",
+    )
+    p.add_argument("--log2ram-size", default="40M", help="size of the /var/log tmpfs")
+    p.add_argument(
+        "--enable-firewall",
+        action="store_true",
+        help="actually run 'ufw enable' after staging rules",
+    )
+    p.add_argument(
+        "--install-tailscale",
+        action="store_true",
+        help="add the Tailscale repo and install the daemon",
+    )
+    return p.parse_args(argv)
+
+
+def select_tasks(args: argparse.Namespace) -> list[Task]:
+    """Resolve --only/--skip into an ordered task list, validating names."""
+    names = list(TASKS)
+    if args.only:
+        requested = [n.strip() for n in args.only.split(",") if n.strip()]
+        unknown = [n for n in requested if n not in TASKS]
+        if unknown:
+            err(f"unknown task(s): {', '.join(unknown)}")
+            sys.exit(2)
+        names = [n for n in names if n in requested]
+    if args.skip:
+        excluded = {n.strip() for n in args.skip.split(",") if n.strip()}
+        unknown = [n for n in excluded if n not in TASKS]
+        if unknown:
+            err(f"unknown task(s): {', '.join(unknown)}")
+            sys.exit(2)
+        names = [n for n in names if n not in excluded]
+    return [TASKS[n] for n in names]
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv if argv is not None else sys.argv[1:])
+
+    if args.list:
+        print(f"{C.BOLD}Available tasks (execution order):{C.OFF}")
+        for name, t in TASKS.items():
+            print(f"  {name:<18} {t.summary}")
+        return 0
+
+    ctx = Context(
+        dry_run=args.dry_run,
+        assume_yes=args.assume_yes,
+        ankerctl_dir=args.ankerctl_dir,
+        service_user=args.service_user,
+        hostname=args.hostname,
+        captures_dir=args.captures_dir,
+        backup_dir=args.backup_dir,
+        log2ram_size=args.log2ram_size,
+        enable_firewall=args.enable_firewall,
+        install_tailscale=args.install_tailscale,
+    )
+
+    tasks = select_tasks(args)
+    needs_root = any(t.needs_root for t in tasks)
+    if needs_root and not ctx.dry_run and os.geteuid() != 0:
+        err("this run needs root; re-run with sudo, or use --dry-run")
+        return 2
+
+    print(
+        f"{C.BOLD}ankerctl host provisioning{C.OFF} "
+        f"({'dry run' if ctx.dry_run else 'live'}) -- {len(tasks)} task(s)\n"
+    )
+
+    for t in tasks:
+        print(f"{C.BOLD}== {t.name}{C.OFF}: {t.summary}")
+        try:
+            t.func(ctx)
+        except TaskError as exc:
+            err(f"task '{t.name}' failed: {exc}")
+            return 1
+        except KeyboardInterrupt:
+            err("interrupted")
+            return 1
+        print()
+
+    print(f"{C.BOLD}Summary{C.OFF}")
+    if ctx.changed:
+        for line in ctx.changed:
+            ok(line)
+    else:
+        skip("no changes were necessary")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

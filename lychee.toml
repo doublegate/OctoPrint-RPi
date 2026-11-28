@@ -1,0 +1,11 @@
+# Link checking (lychee, pinned in CI). Internal links on every run; external links weekly.
+exclude_path = ["ref-docs/external", "private", "site", "node_modules"]
+exclude = [
+  '^https?://<',                       # placeholders such as https://<pi-host>.<tailnet>.ts.net
+  '^https?://(localhost|127\.0\.0\.1)', # loopback examples
+  '\.ts\.net',                          # tailnet hosts are private
+  '^https://doublegate\.github\.io/OctoPrint-RPi', # the site itself (published after first deploy)
+  '^https://github\.com/doublegate/OctoPrint-RPi', # this repository (created at first release)
+]
+max_retries = 3
+accept = [200, 206, 429]

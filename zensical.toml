@@ -1,0 +1,166 @@
+# Documentation site for OctoPrint-RPi, built with Zensical (https://zensical.org) and deployed
+# to GitHub Pages by .github/workflows/docs.yml. Local preview: `uvx zensical serve`;
+# strict build: `uvx zensical build --clean --strict`.
+
+[project]
+site_name = "OctoPrint-RPi"
+site_description = "Run, harden and extend ankerctl for AnkerMake M5 printers on a Raspberry Pi: deployment, operations, cloud independence, OctoPrint compatibility and the roadmap to v3.0.0."
+site_author = "DoubleGate"
+site_url = "https://doublegate.github.io/OctoPrint-RPi/"
+repo_url = "https://github.com/doublegate/OctoPrint-RPi"
+repo_name = "doublegate/OctoPrint-RPi"
+edit_uri = "edit/main/docs/"
+copyright = "Copyright &copy; 2026 DoubleGate. Licensed under GPL-3.0-or-later. Not affiliated with OctoPrint, Raspberry Pi Ltd or Anker."
+docs_dir = "docs"
+site_dir = "site"
+strict = true
+use_directory_urls = false
+extra_css = ["stylesheets/octoprint-rpi.css"]
+
+nav = [
+  { "Home" = "index.md" },
+  { "Getting started" = [
+    "getting-started/index.md",
+    { "Hardware and prerequisites" = "getting-started/hardware.md" },
+    { "Install on the Pi" = "getting-started/install.md" },
+    { "Connect a slicer" = "getting-started/connect-slicer.md" },
+  ] },
+  { "Architecture" = [
+    "architecture/index.md",
+    { "Components" = "architecture/components.md" },
+    { "Request and data flows" = "architecture/data-flows.md" },
+    { "Security model" = "architecture/security-model.md" },
+  ] },
+  { "Infrastructure" = [
+    "infrastructure/index.md",
+    { "The Pi host" = "infrastructure/pi-host.md" },
+    { "Network and access" = "infrastructure/network.md" },
+    { "Provisioning script" = "infrastructure/provisioning.md" },
+  ] },
+  { "Operations" = [
+    "operations/index.md",
+    { "Authentication and sessions" = "operations/authentication-and-sessions.md" },
+    { "Caddy and slicer access" = "operations/caddy-and-slicer-access.md" },
+    { "Logging and redaction" = "operations/logging.md" },
+    { "Backup and restore" = "operations/backup-and-restore.md" },
+    { "Upgrades and rollback" = "operations/upgrades.md" },
+    { "Troubleshooting" = "operations/troubleshooting.md" },
+  ] },
+  { "Design" = [
+    "design/index.md",
+    { "Cloud independence" = "design/cloud-independence.md" },
+    { "OctoPrint-compatible API" = "design/octoprint-api.md" },
+    { "OctoPrint bridge" = "design/octoprint-bridge.md" },
+    { "Desktop apps" = "design/desktop-apps.md" },
+    { "PPPP Wi-Fi signal" = "design/wifi-signal.md" },
+    { "UI/UX overhaul" = "design/ui-overhaul.md" },
+    { "Modernization baseline" = "design/modernization-baseline.md" },
+    { "Decision records" = [
+      "design/adr/index.md",
+      "design/adr/0001-pi-stays-the-server.md",
+      "design/adr/0002-coordinated-disclosure.md",
+      "design/adr/0003-rebuild-pi-on-trixie.md",
+      "design/adr/0004-caddy-exemption-for-slicers.md",
+      "design/adr/0005-matched-version-numbers.md",
+      "design/adr/0006-octoprint-connector-plugin.md",
+    ] },
+  ] },
+  { "Roadmap" = "roadmap.md" },
+  { "Reference" = [
+    "reference/index.md",
+    { "Environment variables" = "reference/environment.md" },
+    { "Endpoints and ports" = "reference/endpoints.md" },
+    { "Files on the Pi" = "reference/files.md" },
+    { "Glossary" = "reference/glossary.md" },
+  ] },
+  { "Reviews" = [
+    { "Audit summary" = "reviews/agy-audit/index.md" },
+    { "Fork survey" = "reviews/fork-survey/index.md" },
+  ] },
+  { "Changelog" = "changelog.md" },
+]
+
+[project.theme]
+language = "en"
+logo = "assets/branding/octoprint-rpi-mark-128.png"
+favicon = "assets/branding/favicon-32.png"
+font.text = "Inter"
+font.code = "JetBrains Mono"
+features = [
+  "announce.dismiss",
+  "content.action.edit",
+  "content.action.view",
+  "content.code.annotate",
+  "content.code.copy",
+  "content.tabs.link",
+  "content.tooltips",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.instant",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.tabs",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+  "toc.follow",
+]
+
+# Brand palette: graphite #0E1419 ground, circuit-board green #1F9D63 primary, hot-nozzle amber
+# #FF8C1A accent. The values live in docs/stylesheets/octoprint-rpi.css; "custom" hands them over.
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to light mode"
+
+[project.extra]
+social = [
+  { icon = "fontawesome/brands/github", link = "https://github.com/doublegate/OctoPrint-RPi", name = "OctoPrint-RPi on GitHub" },
+  { icon = "fontawesome/brands/github-alt", link = "https://github.com/doublegate/ankermake-m5-protocol", name = "The ankerctl fork" },
+]
+
+# Setting markdown_extensions replaces Zensical's defaults, so the whole set is listed. Heading
+# anchors use GitHub-style slugs so in-page links written for GitHub keep working on the site.
+[project.markdown_extensions]
+abbr = {}
+admonition = {}
+attr_list = {}
+def_list = {}
+footnotes = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+toc.slugify.object = "pymdownx.slugs.slugify"
+toc.slugify.kwds.case = "lower"
+"pymdownx.betterem" = {}
+"pymdownx.details" = {}
+"pymdownx.emoji".emoji_index = "zensical.extensions.emoji.twemoji"
+"pymdownx.emoji".emoji_generator = "zensical.extensions.emoji.to_svg"
+"pymdownx.highlight".anchor_linenums = true
+"pymdownx.highlight".line_spans = "__span"
+"pymdownx.highlight".pygments_lang_class = true
+"pymdownx.inlinehilite" = {}
+"pymdownx.keys" = {}
+"pymdownx.mark" = {}
+"pymdownx.tilde" = {}
+# CHANGELOG.md is pulled into docs/changelog.md from the repository root; a missing file fails
+# the build.
+"pymdownx.snippets".base_path = ["."]
+"pymdownx.snippets".check_paths = true
+"pymdownx.snippets".restrict_base_path = true
+"pymdownx.superfences".custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+"pymdownx.tabbed".alternate_style = true
+"pymdownx.tasklist".custom_checkbox = true

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem (privately)
+    url: https://github.com/doublegate/OctoPrint-RPi/security/advisories/new
+    about: Never in a public issue. See SECURITY.md.
+  - name: ankerctl itself (the fork)
+    url: https://github.com/doublegate/ankermake-m5-protocol/issues
+    about: Bugs and features in ankerctl's code belong in the fork's tracker.
+  - name: Documentation
+    url: https://doublegate.github.io/OctoPrint-RPi/
+    about: Getting started, operations and troubleshooting.

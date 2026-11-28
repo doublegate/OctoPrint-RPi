@@ -1,0 +1,47 @@
+# Changelog
+
+All notable changes to this repository are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/). Version numbers match the
+[ankerctl fork](https://github.com/doublegate/ankermake-m5-protocol): each release is a matched
+pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
+
+## [Unreleased]
+
+The first public release will be v1.12.0, alongside the fork's v1.12.0.
+
+### Added
+
+- Provisioning script (`deploy/provision_ankerctl_host.py`) for a hardened ankerctl host on a
+  Raspberry Pi: sandboxed systemd unit with `KillSignal=SIGINT`, `MemoryHigh=448M` and
+  `MemoryMax=640M`; Caddy with TLS, basic auth, a two-path exemption for slicers and access-log
+  redaction of the API key; volatile journal, log2ram, hardware watchdog, UFW, Tailscale. It
+  reuses the existing Caddy password hash, renders `caddy fmt`-clean output and is ruff-clean
+  (Python 3.9 target).
+- Documentation site (Zensical) with getting-started, architecture, infrastructure, operations,
+  design (feature specs and six decision records), reference and roadmap sections; custom theme
+  (graphite, circuit-board green, hot-nozzle amber; Inter and JetBrains Mono).
+- Generated graphics (`scripts/build-graphics.py`): icon ladder and favicons from a hand-drawn
+  SVG mark, banners and a social preview from AI-generated source art, illustrations, a Graphviz
+  deployment diagram and two charts.
+- Roadmap and plans (`to-dos/`): two release trains, v1.11.1 → v2.0.0 → v3.0.0, 22 phases, with
+  a generated traceability table mapping all 136 review findings to tickets
+  (`scripts/gen_traceability.py`, with a `--check` mode for CI).
+- Review summaries: the multi-viewpoint audit (summary only until v1.12.0; see `SECURITY.md`) and
+  the sibling-fork survey.
+- `SECURITY.md` with the coordinated-disclosure policy, `CONTRIBUTING.md`,
+  `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), GPL-3.0 license.
+- GitHub setup: CI (Markdown lint, link check, ruff, shellcheck, actionlint, gitleaks,
+  traceability and graphics checks), Zensical deployment to GitHub Pages, Dependabot, issue and
+  pull-request templates, the Antigravity (`agy`) pull-request reviewer pinned to Gemini 4 Neon,
+  and `scripts/gh-repo-setup.sh` for the repository's description, topics and settings.
+- Reference fetcher (`scripts/fetch-ref-docs.sh`) for upstream sources (OctoPrint, Moonraker,
+  Caddy, Raspberry Pi documentation, Mosquitto, ankerctl forks, Zensical).
+
+### Changed on the reference Pi (2026-11-28)
+
+- Fixed the Setup page's empty `HTTP Error 401:` with persistent, key-bound browser sessions (fork
+  commits `a8910f2`, `2d176d6`) and the print-history SQLite race (`1856632`).
+- `UPLOAD_MAX_MB=50` until v1.11.2; kernel memory controller enabled so the unit's limits are
+  enforced.
+- OctoPrint upgraded from 1.11.8 to 2.0.2 (kept disabled); its legacy global API key removed.

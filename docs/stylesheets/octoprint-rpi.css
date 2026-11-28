@@ -1,0 +1,126 @@
+/* OctoPrint-RPi documentation theme.
+   Palette (shared with assets/ and the generated diagrams):
+     graphite ground  #0E1419   circuit-board green #1F9D63   hot-nozzle amber #FF8C1A
+   Light mode uses darker green and amber so text on white stays above WCAG AA (4.5:1):
+     green #136F45 (6.3:1 on white), amber #B45309 (5.0:1 on white). */
+
+:root > * {
+  --or-graphite: #0e1419;
+  --or-graphite-2: #151d26;
+  --or-graphite-3: #1c2733;
+  --or-green: #1f9d63;
+  --or-green-bright: #2bc27e;
+  --or-green-deep: #136f45;
+  --or-amber: #ff8c1a;
+  --or-amber-deep: #b45309;
+  --or-steel: #c9d4de;
+
+  /* Light scheme: graphite header, deep green links, deep amber accents. */
+  --md-primary-fg-color: var(--or-graphite);
+  --md-primary-fg-color--light: var(--or-graphite-3);
+  --md-primary-fg-color--dark: #070a0d;
+  --md-primary-bg-color: #eef3f1;
+  --md-primary-bg-color--light: #c9d4de;
+  --md-accent-fg-color: var(--or-amber-deep);
+  --md-accent-fg-color--transparent: rgba(180, 83, 9, 0.1);
+  --md-typeset-a-color: var(--or-green-deep);
+}
+
+[data-md-color-scheme="slate"] {
+  --md-hue: 210;
+  --md-default-bg-color: var(--or-graphite);
+  --md-default-bg-color--light: var(--or-graphite-2);
+  --md-code-bg-color: var(--or-graphite-2);
+  --md-footer-bg-color: #070a0d;
+  --md-footer-bg-color--dark: #040608;
+  --md-primary-fg-color: #070a0d;
+  --md-accent-fg-color: var(--or-amber);
+  --md-accent-fg-color--transparent: rgba(255, 140, 26, 0.12);
+  --md-typeset-a-color: var(--or-green-bright);
+}
+
+/* An amber filament line under the header and the tab bar ties the graphite bar to the mark. */
+.md-header {
+  border-bottom: 2px solid var(--or-amber);
+}
+
+.md-tabs {
+  border-bottom: 1px solid rgba(255, 140, 26, 0.35);
+}
+
+/* Restrained technical typography. */
+.md-typeset h1 {
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.md-typeset h2 {
+  font-weight: 600;
+  border-bottom: 1px solid var(--md-default-fg-color--lightest);
+  padding-bottom: 0.2em;
+}
+
+.md-typeset h3 {
+  font-weight: 600;
+}
+
+.md-typeset table:not([class]) {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.74rem;
+}
+
+.md-typeset table:not([class]) th {
+  background-color: var(--md-default-fg-color--lightest);
+}
+
+.md-typeset__table {
+  max-width: 100%;
+}
+
+.md-typeset code {
+  overflow-wrap: anywhere;
+}
+
+/* Wide diagrams scroll instead of shrinking to illegibility. */
+.md-typeset .mermaid,
+.md-typeset .diagram {
+  overflow-x: auto;
+}
+
+/* Generated SVG/PNG diagrams and charts: rounded, centered, with a quiet frame. */
+.md-typeset img.diagram,
+.md-typeset img.chart {
+  display: block;
+  margin: 1rem auto;
+  border-radius: 8px;
+  border: 1px solid var(--md-default-fg-color--lightest);
+}
+
+/* Hero banner on the home page. */
+.md-typeset .hero img {
+  width: 100%;
+  border-radius: 10px;
+}
+
+/* Status badges used in design and roadmap pages. */
+.md-typeset .status {
+  display: inline-block;
+  padding: 0 0.5em;
+  border-radius: 0.6em;
+  font-size: 0.68rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+.md-typeset .status--done { background: var(--or-green); color: #fff; }
+.md-typeset .status--planned { background: var(--md-default-fg-color--lightest); }
+.md-typeset .status--private { background: var(--or-amber-deep); color: #fff; }
+
+/* Feature grid on the home page. */
+.md-typeset .grid.cards > ul > li {
+  border-top: 3px solid var(--or-green);
+}
+
+.md-typeset .grid.cards > ul > li:hover {
+  border-top-color: var(--or-amber);
+}

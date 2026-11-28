@@ -1,0 +1,51 @@
+# --- Never commit: private and machine-local material -------------------------------
+# Held-back security details (unfixed findings), original unsanitized reports.
+/private/
+# Real site values (tailnet name, LAN IPs, usernames); copy from site.local.env.example.
+site.local.env
+*.local.env
+# Session state for Claude Code and other agents.
+CLAUDE.local.md
+AGENTS.local.md
+.claude/settings.local.json
+# One-off relocation helper from the first session.
+/.relocate/
+
+# --- Secrets, just in case ------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+login.json
+*.login.json
+
+# --- Build output -----------------------------------------------------------------------
+# Zensical site build and cache.
+/site/
+/.cache/
+
+# --- Python ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+
+# --- Large regenerable benchmark fixtures -------------------------------------------
+*.gcode
+
+# --- Editors and OS -------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
+.vscode/
+*.sync-conflict-*
+
+# --- Third-party reference clones (re-fetch with scripts/fetch-ref-docs.sh) ---------------
+/ref-docs/external/
+/.playwright-mcp/

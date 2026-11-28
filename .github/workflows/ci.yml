@@ -1,0 +1,129 @@
+# Repository checks. Every tool is pinned: an unpinned install adopts each new release and can
+# turn unchanged code red with no commit to blame.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Weekly, to catch external links that rot without a commit.
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RUFF_VERSION: "0.17.6"
+  MARKDOWNLINT_CLI2_VERSION: "0.24.2"
+  ACTIONLINT_VERSION: "1.7.12"
+
+jobs:
+  python:
+    name: Python (ruff)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install "ruff==${RUFF_VERSION}"
+      # The provisioning script runs on the Pi's system Python, so it is linted for 3.9.
+      - run: ruff check --target-version py39 deploy/provision_ankerctl_host.py
+      - run: ruff format --check --target-version py39 deploy/provision_ankerctl_host.py
+      - run: ruff check scripts
+      - run: ruff format --check scripts
+
+  shell:
+    name: Shell (shellcheck)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: shellcheck --version
+      - name: This project's scripts (all severities)
+        run: shellcheck scripts/fetch-ref-docs.sh scripts/gh-repo-setup.sh
+      # Vendored verbatim from the antigravity-pr-review template; fixes belong upstream there.
+      - name: Vendored agy reviewer scripts (errors only)
+        run: shellcheck -S error scripts/agy-review.sh scripts/agy-review-selftest.sh scripts/_agy_print.sh scripts/_agy_comment_body.sh
+
+  workflows:
+    name: Workflows (actionlint)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install actionlint
+        run: |
+          curl -fsSL "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" \
+            | tar -xz actionlint
+      - run: ./actionlint -color
+
+  markdown:
+    name: Markdown (markdownlint)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: npx --yes "markdownlint-cli2@${MARKDOWNLINT_CLI2_VERSION}"
+
+  links:
+    name: Links (lychee)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          # Internal links on every run; external links too on the weekly schedule.
+          args: >-
+            --config lychee.toml
+            ${{ github.event_name != 'schedule' && '--offline' || '' }}
+            --no-progress
+            './**/*.md'
+          fail: true
+
+  plans:
+    name: Plans and graphics
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Traceability table matches the phase files
+        run: python3 scripts/gen_traceability.py --check
+      - name: Generated graphics are present
+        run: python3 scripts/build-graphics.py --check
+
+  secrets:
+    name: Secrets (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

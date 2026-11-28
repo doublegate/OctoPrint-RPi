@@ -1,0 +1,41 @@
+name: Bug report
+description: Something in the deployment, provisioning script, templates or docs is wrong.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security problems go to a private report, not here (see SECURITY.md).
+        Never paste API keys, passwords, tailnet names or IP addresses; use placeholders.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Run provision_ankerctl_host.py --only caddy ...\n2. ..."
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: v1.12.0 or a commit SHA
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Pi model, OS release, Python version, ankerctl version, OctoPrint version if relevant.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant `journalctl -u ankerctl` / `-u caddy` lines, with secrets removed.
+      render: text

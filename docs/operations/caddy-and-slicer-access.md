@@ -1,0 +1,99 @@
+# Slicer access through Caddy
+
+How OrcaSlicer (or any slicer using the OctoPrint host type) reaches ankerctl on the Pi, and
+the Caddy configuration that allows it.
+
+## Connection settings
+
+| OrcaSlicer field | Value |
+|---|---|
+| Host Type | `Octo/Klipper` |
+| Hostname, IP or URL | `https://<pi-host>.<tailnet>.ts.net` |
+| Port | none (HTTPS, 443) |
+| API Key | `ANKERCTL_API_KEY` (see `docs/operations/authentication-and-sessions.md`) |
+| HTTPS CA file | blank; the certificate is publicly trusted |
+
+The slicer machine must be on the tailnet. `<pi-lan-ip>:4470` does not work, because
+ankerctl listens only on `127.0.0.1`, and Caddy serves only the `ts.net` name.
+
+## Upload size cap (interim, 2026-11-28)
+
+`UPLOAD_MAX_MB=50` is set in `/etc/ankerctl.env` (was 512; backup
+`/etc/ankerctl.env.bak-20261128`). The audit's BUG-02/PERF-01/PERF-02 found that the upload path
+needs about 6.9× the file size in memory (a 50 MiB upload peaked at about 400 MiB RSS), and the
+Pi 3B has about 670 MB available, so larger uploads could get ankerctl OOM-killed. Flask enforces
+the cap through `MAX_CONTENT_LENGTH` before the body is processed. Verified: a 51 MB upload with
+a valid key returns **413**; ankerctl stayed at 39 MB RSS. OrcaSlicer reports an upload error for
+files over 50 MB. Raise or remove the cap after the fix ships in v1.11.2.
+
+## Why Caddy needs an exemption
+
+Caddy fronts ankerctl with `basic_auth` (user `printer`). OrcaSlicer's OctoPrint client sends
+only an `X-Api-Key` header (`OctoPrint::set_auth`) and has no basic-auth field, so Caddy
+rejected every slicer request before it reached ankerctl.
+
+## Caddyfile change (live 2026-11-28)
+
+In `/etc/caddy/Caddyfile`, `basic_auth` now applies to everything except the two
+OctoPrint-API paths a slicer uses:
+
+```caddyfile
+@protected not path /api/version /api/files/local
+
+basic_auth @protected {
+	printer <bcrypt hash>
+}
+```
+
+The exemption is safe because ankerctl guards both paths itself:
+
+- `GET /api/version` returns only a version banner (`OctoPrint 1.9.0`).
+- `POST /api/files/local` requires a valid API key (401 otherwise). GET returns 405.
+
+The previous file is at `/etc/caddy/Caddyfile.bak.20261128`. An older one, from initial
+provisioning, is at `/etc/caddy/Caddyfile.bak.20260912164550`.
+
+## Verification (from the workstation, 2026-11-28)
+
+| Request | Result |
+|---|---|
+| `GET /`, `POST /api/ankerctl/config/login`, no credentials | 401 from Caddy |
+| `GET /api/version` | 200, version banner |
+| `POST /api/files/local`, no key or a wrong key | 401 from ankerctl |
+| `POST /api/files/local`, valid key, no file | 400: auth passed, nothing reached the printer |
+| `GET /api/version/../` with `--path-as-is` | 401 |
+
+Log redaction, verified after the reload (backup of the previous file:
+`/etc/caddy/Caddyfile.bak.20261128b`). A marker key sent as `?apikey=` was logged as
+`apikey=REDACTED`, and sent as `X-Api-Key` it was logged as `REDACTED`. The marker appeared 0
+times in `journalctl -u caddy`. Key copies logged before the filter remain in the volatile
+journal until reboot or `sudo journalctl --rotate && sudo journalctl --vacuum-time=1s`.
+
+## Maintenance
+
+- Edit the Caddyfile and validate it as `pi`:
+  `caddy validate --adapter caddyfile --config <file>`. Then install it with
+  `sudo install -m 644 -o root -g root <file> /etc/caddy/Caddyfile && sudo systemctl reload caddy`.
+  A reload keeps the old config if the new one fails.
+- `/home/pi/provision_ankerctl_host.py` (task `caddy`) generates this Caddyfile. As of
+  2026-11-28 it:
+  - writes the slicer exemption;
+  - **reuses the existing bcrypt hash**. Before, every run generated a new password and
+    rewrote the file;
+  - omits `tls internal` for `*.ts.net` hostnames, which get Tailscale certificates.
+
+  - adds an access-log filter that writes `REDACTED` for the `apikey` query parameter and the
+    `X-Api-Key` header. Caddy already redacts `Authorization`, `Cookie` and `Set-Cookie`,
+    but logged `X-Api-Key` in plain text;
+  - emits tab-indented output, so `caddy validate` raises no warnings and `caddy fmt`
+    changes nothing.
+
+  The script passes `ruff check` and `ruff format --check` (target Python 3.9, its stated
+  minimum). Its `--dry-run` output (`--skip ankerctl-env`, which needs root) is identical to the
+  pre-cleanup version apart from the Caddyfile size. `~/Caddyfile.new` is rendered by the
+  script itself, so the installed file and a re-run agree byte for byte. Earlier versions:
+  `/home/pi/provision_ankerctl_host.py.bak-2026-11-28` (original),
+  `.bak-2026-11-28b` (exemption and hash reuse), `.bak-2026-11-28c` (log filter, before the cleanup). Run it as
+  `sudo python3 provision_ankerctl_host.py --only caddy --hostname <pi-host>.<tailnet>.ts.net`
+  (add `--dry-run` to preview).
+- Rollback: `sudo cp -p /etc/caddy/Caddyfile.bak.20261128 /etc/caddy/Caddyfile && sudo systemctl reload caddy`.

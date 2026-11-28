@@ -1,0 +1,96 @@
+# OctoPrint-RPi
+
+<div class="hero" markdown>
+![OctoPrint-RPi: run ankerctl on a Raspberry Pi](assets/branding/banner-1500x500.png)
+</div>
+
+**OctoPrint-RPi** documents and automates running
+[ankerctl](https://github.com/doublegate/ankermake-m5-protocol), local control software for
+**AnkerMake M5** 3D printers, on a **Raspberry Pi 3B**. ankerctl gives the printer a web UI,
+slicer uploads, camera and timelapse, Home Assistant integration and more. This repository is
+everything around it:
+
+- a **provisioning script** that turns a Pi into a hardened, self-healing printer host;
+- **operations runbooks** for authentication, the reverse proxy, logging, backups and upgrades;
+- **design specs** for the work ahead: getting off the AnkerMake cloud, an OctoPrint-compatible
+  API, desktop apps and a full UI/UX overhaul;
+- a **roadmap** from the fork's v1.11.1 to v2.0.0 and v3.0.0, with every finding of a
+  multi-viewpoint audit mapped to the release that fixes it.
+
+!!! note "Not affiliated"
+    Despite the name, this project is not part of OctoPrint and is not endorsed by OctoPrint,
+    Raspberry Pi Ltd or Anker. "OctoPrint" here means **OctoPrint compatibility**: ankerctl
+    answers the OctoPrint API calls that slicers use, and the roadmap extends that.
+
+## Why
+
+<div class="grid cards" markdown>
+
+-   :material-shield-lock-outline: **Run it safely on small hardware**
+
+    ---
+
+    A 1 GB Pi 3B behind Caddy and Tailscale, with an API key, persistent sessions bound to
+    that key, log redaction, memory limits and a hardware watchdog.
+
+    [:octicons-arrow-right-24: Architecture](architecture/index.md)
+
+-   :material-cloud-off-outline: **Get off the AnkerMake cloud**
+
+    ---
+
+    Anker has stopped making 3D printers. Back up what the cloud issued, then move the printer
+    to a local MQTT broker before the cloud goes away.
+
+    [:octicons-arrow-right-24: Cloud independence](design/cloud-independence.md)
+
+-   :material-api: **Work with OctoPrint tools**
+
+    ---
+
+    Slicers already upload through ankerctl's OctoPrint-style endpoints. The plan completes
+    the OctoPrint REST API, then adds a Moonraker layer for Mainsail and Fluidd.
+
+    [:octicons-arrow-right-24: OctoPrint-compatible API](design/octoprint-api.md)
+
+-   :material-monitor-dashboard: **Control it from the desktop**
+
+    ---
+
+    A macOS menu-bar app and a Linux tray app, thin clients of the Pi, growing into full
+    desktop apps.
+
+    [:octicons-arrow-right-24: Desktop apps](design/desktop-apps.md)
+
+</div>
+
+## How it fits together
+
+![Deployment topology: clients reach Caddy on the Pi over Tailscale; Caddy proxies to ankerctl on loopback; ankerctl talks to the printer over PPPP on the LAN and MQTT through the AnkerMake cloud.](assets/diagrams/deployment.svg){ .diagram }
+
+Every client reaches the Pi over **Tailscale**. **Caddy** terminates TLS with Tailscale's
+certificate, asks for a password (except on the two paths slicers need), redacts secrets from
+its access log, and proxies to **ankerctl**, which listens only on `127.0.0.1:4470`. ankerctl
+talks to the printer directly over **PPPP** on the LAN (video, file transfer) and through the
+**AnkerMake cloud's MQTT broker** (status and control), until the local broker replaces it.
+
+## Where things stand
+
+| Area | Status |
+|---|---|
+| Deployment on the Pi | <span class="status status--done">running</span> provisioned, hardened, watchdog, memory limits enforced |
+| Slicer uploads (OrcaSlicer) | <span class="status status--done">working</span> through Caddy with an API key; uploads capped at 50 MB until v1.11.2 |
+| Authentication fix | <span class="status status--done">shipped</span> fork commits `a8910f2`, `2d176d6`: year-long sessions bound to the API key |
+| Audit of the fork | <span class="status status--done">done</span> 122 findings plus 14 fork adoptions, all mapped to releases ([summary](reviews/agy-audit/index.md)) |
+| Security fixes | <span class="status status--private">in private</span> coordinated disclosure, target v1.12.0 ([policy](https://github.com/doublegate/OctoPrint-RPi/blob/main/SECURITY.md)) |
+| Cloud independence, OctoPrint API, desktop apps | <span class="status status--planned">planned</span> v1.13.0 to v1.20.0 |
+| UI/UX overhaul | <span class="status status--planned">planned</span> v2.x, default in v3.0.0 |
+
+See the [roadmap](roadmap.md) for the full release train.
+
+## Start here
+
+- New install: [Getting started](getting-started/index.md).
+- Running it: [Operations](operations/index.md).
+- Something broke: [Troubleshooting](operations/troubleshooting.md).
+- What is coming: [Roadmap](roadmap.md) and [Design](design/index.md).

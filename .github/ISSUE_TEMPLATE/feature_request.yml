@@ -1,0 +1,20 @@
+name: Feature request
+description: Suggest an improvement to the deployment, docs or roadmap.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to do, and what gets in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+  - type: input
+    id: roadmap
+    attributes:
+      label: Related roadmap item
+      description: A phase or ticket from to-dos/ (for example T-08.1-02), if one fits.

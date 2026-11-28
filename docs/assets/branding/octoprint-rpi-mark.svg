@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="t d">
+  <title id="t">OctoPrint-RPi mark</title>
+  <desc id="d">A 3D-printer hot end above a circuit-board chip, joined by a drop of amber filament.</desc>
+  <!-- Transparent background. Palette: graphite #0E1419, board green #1F9D63, nozzle amber #FF8C1A. -->
+  <defs>
+    <linearGradient id="amber" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFB25C"/>
+      <stop offset="1" stop-color="#FF8C1A"/>
+    </linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2BC27E"/>
+      <stop offset="1" stop-color="#1F9D63"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Heat sink fins -->
+  <g fill="#C9D4DE">
+    <rect x="92" y="14" width="72" height="9" rx="3"/>
+    <rect x="92" y="28" width="72" height="9" rx="3"/>
+    <rect x="92" y="42" width="72" height="9" rx="3"/>
+  </g>
+  <!-- Heat break -->
+  <rect x="120" y="51" width="16" height="12" fill="#8FA1B3"/>
+  <!-- Heater block -->
+  <rect x="96" y="63" width="64" height="34" rx="6" fill="url(#amber)"/>
+  <circle cx="145" cy="80" r="6" fill="#0E1419" opacity="0.55"/>
+  <!-- Nozzle cone -->
+  <path d="M110 97 H146 L134 117 H122 Z" fill="#C9D4DE"/>
+  <!-- Filament drop -->
+  <path d="M128 121 C128 121 118 135 118 142 A10 10 0 0 0 138 142 C138 135 128 121 128 121 Z" fill="url(#amber)"/>
+
+  <!-- Chip pins -->
+  <g fill="#8FA1B3">
+    <rect x="80" y="170" width="6" height="12" rx="1.5"/><rect x="80" y="190" width="6" height="12" rx="1.5"/><rect x="80" y="210" width="6" height="12" rx="1.5"/>
+    <rect x="170" y="170" width="6" height="12" rx="1.5"/><rect x="170" y="190" width="6" height="12" rx="1.5"/><rect x="170" y="210" width="6" height="12" rx="1.5"/>
+    <rect x="104" y="158" width="12" height="6" rx="1.5"/><rect x="122" y="158" width="12" height="6" rx="1.5"/><rect x="140" y="158" width="12" height="6" rx="1.5"/>
+    <rect x="104" y="228" width="12" height="6" rx="1.5"/><rect x="122" y="228" width="12" height="6" rx="1.5"/><rect x="140" y="228" width="12" height="6" rx="1.5"/>
+  </g>
+  <!-- Chip body -->
+  <rect x="86" y="164" width="84" height="64" rx="8" fill="url(#green)"/>
+  <!-- Trace from the drop into the chip -->
+  <path d="M128 152 V176 H112 V196" fill="none" stroke="#FF8C1A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="112" cy="200" r="6" fill="#FF8C1A"/>
+  <circle cx="148" cy="190" r="4" fill="#0E1419" opacity="0.35"/>
+  <circle cx="148" cy="208" r="4" fill="#0E1419" opacity="0.35"/>
+</svg>

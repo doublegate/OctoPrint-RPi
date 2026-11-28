@@ -1,0 +1,77 @@
+# Phase 4: v1.14.0, modernization
+
+**Release:** v1.14.0 (minor; adds support, removes nothing; dropping old versions waits for v2.0.0)
+**Goal:** bring every dependency, tool and base image to its newest compatible version, add
+support for current Python, and get the Pi's software ready for the trixie rebuild in phase 7.
+**Entry criteria:** v1.13.0 released.
+
+## Sources
+
+- **Measured baseline:** [`docs/design/modernization-baseline.md`](../../docs/design/modernization-baseline.md)
+  (Python 3.11–3.14 install and test results, outdated packages, vendored front-end libraries,
+  Actions pins, the Pi's environment).
+- **Original report** (maintainer-only): `private/reviews/agy-audit/original/report-as-written.md`
+  (SEC-15 dependency findings, OPS-15/21/22).
+- **Security** (maintainer-only until fixed): `private/reviews/agy-audit/viewpoints/security.md`
+  (SEC-15: advisories, pre-release Bootstrap, container hardening) and
+  `private/reviews/agy-audit/evidence/security/` (`osv.txt`, `pip_audit.txt`).
+- `private/reviews/agy-audit/viewpoints/operations.md` (maintainer-only): OPS-15 (Docker
+  base mismatch, `.dockerignore`), OPS-21 (CI matrix, stale pins, Dependabot), OPS-22 (paho
+  callback API v1, certificate pinning).
+- `private/reviews/agy-audit/viewpoints/architecture.md` (maintainer-only): ARCH-01
+  (`transwarp` code generation broken, generated code edited by hand).
+- `private/reviews/agy-audit/viewpoints/quality.md` (maintainer-only): QUAL-09 (paho warnings),
+  QUAL-10 (linter configs).
+- [`fork-survey`](../../docs/reviews/fork-survey/index.md): FORK-10 (upstream dependency and
+  Actions bumps, Django1982 PRs #111, #112).
+
+## Sprint 4.1: Python dependencies
+
+- [ ] **T-04.1-01** SEC-15 (dependency part) + FORK-10: upgrade every pinned package to its newest
+      compatible release (baseline: click, paho-mqtt, platformdirs, pycryptodomex, setuptools,
+      tqdm, Werkzeug, pip, pytest). Read the changelog for each; full suite green.
+- [ ] **T-04.1-02** OPS-22 + QUAL-09 + BUG-24 (paho part): migrate to paho-mqtt's callback API
+      v2 everywhere; no deprecation warnings in the test run.
+- [ ] **T-04.1-03** ARCH-01: pin `transwarp` to a released version (0.12.0 today, 1.0.2 latest),
+      fix the code-generation pipeline, regenerate `libflagship` and confirm the output matches
+      the committed files, or reconcile the hand edits into the templates.
+- [ ] **T-04.1-04** Replace or vendor-pin unmaintained packages (`tinyec`, `crcmod`) after
+      checking for maintained equivalents; keep the protocol test vectors byte-identical.
+- [ ] **T-04.1-05** Add a lock file (`uv lock` or `pip-tools`) so CI, Docker and the Pi install
+      the same versions.
+
+## Sprint 4.2: Python versions and CI
+
+- [ ] **T-04.2-01** OPS-21: CI matrix covers Python 3.11 (current Pi), 3.12, 3.13 (trixie) and
+      3.14; the pinned pytest matches `requirements-dev.txt`.
+- [ ] **T-04.2-02** An **armv7** CI job (QEMU or an ARM runner) installs and tests on Python 3.13,
+      the trixie target, so wheel gaps show up before the Pi rebuild.
+- [ ] **T-04.2-03** QUAL-10: one linter and formatter configuration (ruff), enforced in CI, with
+      a recorded baseline so new code is clean.
+- [ ] **T-04.2-04** Pin every GitHub Action to a commit SHA (with the version in a comment);
+      Dependabot for `pip`, `github-actions` and `docker`.
+
+## Sprint 4.3: front end and containers
+
+- [ ] **T-04.3-01** SEC-15 (front-end part): Bootstrap 5.3.0-alpha3 → current 5.3.x stable,
+      Bootstrap Icons → current, Chart.js → current 4.x; identify and pin versions of `jmuxer`
+      and `cash`; record checksums in a vendor manifest.
+- [ ] **T-04.3-02** OPS-15: Docker build and runtime on the same current Debian base (trixie),
+      `.dockerignore`, non-root user, config mount ownership.
+- [ ] **T-04.3-03** SEC-15 (container part): image hardening and a vulnerability scan in CI.
+
+## Sprint 4.4: Pi readiness for trixie (OctoPrint-RPi)
+
+- [ ] **T-04.4-01** Make `deploy/provision_ankerctl_host.py` trixie-ready: package names, Caddy
+      repository, Python 3.13 venv, systemd and journald settings. Test with `--dry-run` in a
+      trixie container.
+- [ ] **T-04.4-02** Check piwheels coverage for the locked dependency set on trixie/armv7
+      (`pycryptodomex`, `MarkupSafe` and the rest); measure any source builds.
+- [ ] **T-04.4-03** Write the rebuild runbook (`docs/operations/rebuild-on-trixie.md`): new SD
+      card, provisioning, restore from the phase 3 export, verification, rollback by swapping
+      the old card back. The rebuild itself is phase 7.
+
+## Sprint 4.5: release v1.14.0
+
+- [ ] Release ceremony from [`../README.md`](../README.md#release-ceremony-every-release-sprint).
+- [ ] Publish the SEC-15 write-up.

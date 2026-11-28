@@ -1,0 +1,25 @@
+# Markdown lint (markdownlint-cli2, pinned in CI).
+config:
+  default: true
+  MD013: false          # long technical tables and URLs are fine
+  MD033:                # inline HTML used for the README header and site cards
+    allowed_elements: [div, img, span, br, picture, source, a, details, summary]
+  MD041: false          # docs/changelog.md is a snippet include, not a heading
+  MD024:
+    siblings_only: true # repeated "Added"/"Changed" headings across CHANGELOG versions
+  MD046: false          # admonition bodies are indented, not fenced
+  MD030: false          # Zensical card grids use '-   ' list markers; plain lists use '- '
+  MD060: false          # table pipe-spacing style (compact |---| separators are used throughout)
+  MD010:
+    ignore_code_languages: [caddyfile, makefile]  # Caddyfiles are tab-indented (caddy fmt)
+globs:
+  - "**/*.md"
+ignores:
+  - "ref-docs/external/**"
+  - "private/**"
+  - "site/**"
+  - "node_modules/**"
+  - ".github/AGY-REVIEWER.md"   # vendored verbatim from the reviewer template
+  - "docs/reviews/fork-survey/**"   # agy-authored report, kept as written
+  - "CODE_OF_CONDUCT.md"        # Contributor Covenant text, kept verbatim
+  - "CLAUDE.local.md"           # git-ignored session notes

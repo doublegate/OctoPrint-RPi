@@ -1,0 +1,43 @@
+// Deployment topology of the reference installation. Rendered by scripts/build-graphics.py to
+// docs/assets/diagrams/deployment.svg. Placeholders stand in for site-specific values.
+digraph deployment {
+  graph [rankdir=LR, bgcolor="transparent", fontname="Fira Sans", fontsize=11, pad=0.3,
+         nodesep=0.35, ranksep=0.7, splines=true, compound=true];
+  node  [fontname="Fira Sans", fontsize=11, shape=box, style="rounded,filled",
+         fillcolor="#151D26", color="#3A4756", fontcolor="#E6EDF3", penwidth=1.2];
+  edge  [fontname="Fira Sans", fontsize=9, color="#8A98A8", fontcolor="#8A98A8", penwidth=1.2];
+
+  subgraph cluster_clients {
+    label="Clients (tailnet members)"; fontcolor="#8A98A8"; color="#3A4756"; style="rounded,dashed";
+    browser  [label="Browser\nweb UI"];
+    slicer   [label="OrcaSlicer\n(OctoPrint host type)"];
+    desktop  [label="Desktop apps\n(phase 10)", style="rounded,filled,dashed"];
+  }
+
+  subgraph cluster_pi {
+    label="Raspberry Pi 3B  ·  <pi-host>.<tailnet>.ts.net"; fontcolor="#2BC27E"; color="#1F9D63";
+    style="rounded"; penwidth=1.6;
+    tailscaled [label="tailscaled\nWireGuard mesh"];
+    caddy      [label="Caddy :443\nTLS (Tailscale cert)\nbasic_auth, log redaction", fillcolor="#1C2733", color="#FF8C1A"];
+    ankerctl   [label="ankerctl\n127.0.0.1:4470\nsystemd, API key, sessions", fillcolor="#123B29", color="#1F9D63"];
+    files      [label="~/.config/ankerctl\nconfig, history.db,\nfilament.db, captures", shape=folder, fillcolor="#151D26"];
+    env        [label="/etc/ankerctl.env\n(root, 0600)", shape=note, fillcolor="#151D26"];
+    broker     [label="Mosquitto\n(phase 8, optional)", style="rounded,filled,dashed"];
+  }
+
+  printer [label="AnkerMake M5\n<printer-lan-ip>", fillcolor="#2A1C0E", color="#FF8C1A"];
+  cloud   [label="AnkerMake cloud\nlogin, MQTT broker,\nfirmware", shape=box3d, fillcolor="#1C2733", color="#5B6B7C"];
+
+  browser -> tailscaled [label="HTTPS"];
+  slicer  -> tailscaled [label="HTTPS + X-Api-Key"];
+  desktop -> tailscaled [style=dashed];
+  tailscaled -> caddy;
+  caddy -> ankerctl [label="HTTP (loopback)"];
+  ankerctl -> files;
+  env -> ankerctl [style=dotted, label="EnvironmentFile"];
+  ankerctl -> printer [label="PPPP (UDP, LAN)\nvideo, file transfer", color="#FF8C1A", fontcolor="#FF8C1A"];
+  ankerctl -> cloud [label="MQTT over TLS\nstatus and control", color="#5B6B7C"];
+  printer -> cloud [label="MQTT over TLS", color="#5B6B7C"];
+  printer -> broker [style=dashed, label="after phase 8", color="#1F9D63", fontcolor="#2BC27E"];
+  ankerctl -> broker [style=dashed, color="#1F9D63"];
+}
