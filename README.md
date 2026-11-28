@@ -7,7 +7,7 @@
 [![Docs](https://github.com/doublegate/OctoPrint-RPi/actions/workflows/docs.yml/badge.svg)](https://doublegate.github.io/OctoPrint-RPi/)
 [![CI](https://github.com/doublegate/OctoPrint-RPi/actions/workflows/ci.yml/badge.svg)](https://github.com/doublegate/OctoPrint-RPi/actions/workflows/ci.yml)
 [![agy review](https://img.shields.io/badge/PR%20review-Antigravity%20(agy)-1F9D63)](.github/AGY-REVIEWER.md)
-[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-FF8C1A)](LICENSE)
+[![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-FF8C1A)](LICENSE)
 ![Raspberry Pi 3B](https://img.shields.io/badge/hardware-Raspberry%20Pi%203B-0E1419)
 ![AnkerMake M5](https://img.shields.io/badge/printer-AnkerMake%20M5-0E1419)
 ![OctoPrint 2.0](https://img.shields.io/badge/OctoPrint-2.0%20connector%20(planned)-5B6B7C)
@@ -145,7 +145,7 @@ privately, as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
-[GPL-3.0-or-later](LICENSE), matching the ankerctl fork.
+[GPL-3.0-only](LICENSE), matching the ankerctl fork.
 
 ## Acknowledgments
 

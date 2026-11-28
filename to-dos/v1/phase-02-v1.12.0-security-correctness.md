@@ -180,7 +180,7 @@ vulnerability reporting is enabled** on the repository (checked 2026-11-28).
 - [ ] **T-02.7-03** For the non-security fixes worth upstreaming (phase 1's critical fixes
       first, then BUG- and fork adoptions that apply upstream), open **Issues with linked pull
       requests**, as upstream's README asks.
-- [ ] **T-02.7-04** Agree a disclosure date with upstream (default: 90 days from the report,
+- [ ] **T-02.7-04** Agree a disclosure date with upstream (30 days from the report,
       or upstream's fixed release, whichever comes first) and record it in `SECURITY.md`.
 - [ ] **T-02.7-05** Track each report's status in `private/reviews/disclosure-log.md`
       (maintainer-only).

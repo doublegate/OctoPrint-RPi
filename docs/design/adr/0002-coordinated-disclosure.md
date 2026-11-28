@@ -21,7 +21,7 @@ as issues with pull requests.
 3. **Report to upstream first**, through private vulnerability reports with the fixes attached;
    ordinary bugs go to upstream as issues with pull requests.
 4. **Release in coordination**: merge the private fixes, publish advisories in both repositories
-   and the full audit when upstream has a fix or the agreed date (default 90 days) passes.
+   and the full audit when upstream has a fix or the disclosure deadline passes: **30 days after the report** (maintainer decision, 2026-11-28; shorter than the common 90 because the fixes are delivered with the report).
 
 ## Consequences
 

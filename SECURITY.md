@@ -34,7 +34,7 @@ per finding (see [`to-dos/traceability.md`](to-dos/traceability.md)).
 - The findings that also affect upstream will be reported to upstream through GitHub private
   vulnerability reporting, with the fixes attached, before anything is published.
 - The full report is published when v1.12.0 ships and upstream has the fixes, or when the
-  disclosure date agreed with upstream has passed (default: 90 days after the report).
+  disclosure date agreed with upstream has passed (30 days after the report).
 
 | Item | Status |
 |---|---|
