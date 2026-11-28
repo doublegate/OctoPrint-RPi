@@ -1170,8 +1170,10 @@ def t_firewall(ctx: Context) -> None:
     # Prune this task's own earlier rules for printers that moved (DHCP) or were removed, or
     # for a changed port range: a device later given an old address must not inherit access.
     added = run(ctx, ["ufw", "show", "added"], capture=True, check=False)
+    # These rules were just listed, so they exist: a failed delete is a real error. Fail closed,
+    # so a deny is never removed after its allow failed to go.
     for rule in stale_pppp_rules(added, ips, low, high):
-        run(ctx, ["ufw", "delete", *rule], check=False)
+        run(ctx, ["ufw", "delete", *rule], check=True)
     if not ips:
         warn(
             "no printer address in ankerctl's config yet, so no PPPP rule was added; "

@@ -240,3 +240,15 @@ def test_task_prunes_stale_rules(prov, home, monkeypatch):
     prov.t_firewall(_ctx())
     deletes = [c for c in calls if c[:2] == ["ufw", "delete"] and "192.168.1.20" in c]
     assert len(deletes) == 2
+
+
+def test_failed_stale_allow_delete_keeps_its_deny(prov, home, monkeypatch):
+    _write(home, [{"ip_addr": "192.168.1.10"}])
+    calls = _record(prov, monkeypatch, fail_on="delete", added=ADDED)
+    with pytest.raises(prov.TaskError):
+        prov.t_firewall(_ctx())
+    deletes = [c for c in calls if c[:2] == ["ufw", "delete"] and "192.168.1.20" in c]
+    assert deletes and deletes[0][2] == "allow"
+    assert not any(c[2] == "deny" for c in deletes), (
+        "deny deleted after its allow failed"
+    )
