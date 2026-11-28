@@ -147,6 +147,13 @@ broader work stays in its phase.
       before a print; keep pre-print state across MQTT reconnects.
 - [ ] **T-02.5-09** BUG-24 (CLI bugs part): `ankerctl.py` `UnboundLocalError` and `None` reads.
       The paho callback API is migrated in phase 4.
+- [ ] **T-02.5-10** Dedicated PPPP port range: since 1.11.2 every PPPP socket binds an
+      OS-assigned port, so the host firewall must open the whole ephemeral range to each printer
+      (source 32108), which also covers unrelated randomly bound UDP sockets. Add an optional
+      `PPPP_LOCAL_PORT_RANGE` (for example `32109-32140`) that `_configure_udp_socket` binds
+      within, keeping per-session ports, and have the provisioning script allow exactly that
+      range. *Accept:* concurrent sessions still get distinct ports; the firewall rule names only
+      the configured range; default behaviour unchanged when unset.
 
 ## Sprint 2.6: fork adoptions and small UX fixes
 

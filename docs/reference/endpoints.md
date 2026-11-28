@@ -10,7 +10,7 @@
 | 4470 | ankerctl | `127.0.0.1` | Caddy only |
 | 5000 | OctoPrint | `127.0.0.1` | nothing while disabled; Caddy on its own HTTPS port after phase 9 |
 | 2019 | Caddy admin API | `127.0.0.1` | local only |
-| UDP 32108 and ephemeral | ankerctl PPPP | LAN | the printer |
+| UDP, OS-assigned per session (1.11.2+) | ankerctl PPPP, to the printer's UDP 32108 | LAN | the printer |
 
 ## The slicer-facing API (OctoPrint-compatible)
 

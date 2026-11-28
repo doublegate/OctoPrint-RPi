@@ -52,10 +52,34 @@ verification results.
 
 ## Firewall
 
-UFW allows inbound SSH and HTTPS and the PPPP UDP traffic the printer sends back to the Pi
-(PPPP uses UDP/32108 on the LAN; dropping those replies makes video and file transfer fail
-silently). Enabling UFW is opt-in (`--enable-firewall`) because doing it remotely can lock you
-out.
+UFW allows inbound SSH, HTTPS, and UDP from each printer's address with source port 32108 to
+the kernel's ephemeral port range (`/proc/sys/net/ipv4/ip_local_port_range`, usually
+32768–60999).
+
+Since ankerctl 1.11.2 every PPPP session and discovery probe uses its own OS-assigned local
+port, and the printer always answers from its UDP/32108. Connection tracking passes replies to
+directed sessions, but not replies to the discovery broadcast, and dropping them makes discovery
+and reconnection fail silently.
+
+The provisioning script's `firewall` task:
+
+- reads the printer addresses from ankerctl's config and accepts only RFC 1918 host addresses
+  (the file belongs to the service user, while the task runs as root), walking each directory
+  without following symlinks, checking ownership, and reading only a regular file of at most
+  1 MiB;
+- denies tailscaled's fixed UDP 41641, which lies inside the range, ahead of each allow, and
+  fails closed if the deny cannot be added;
+- removes its own earlier rules for printers that moved (DHCP) or were removed, and for a
+  changed port range, so a device later given an old address inherits nothing;
+- removes the pre-1.11.2 destination-port-32108 rule and any "any host, source port 32108" rule;
+- adds no PPPP rule at all until a printer is configured.
+
+One limit remains: other system sockets bound to random ports inside the range are reachable by
+a host that spoofs a printer's address and port. Binding PPPP to a small dedicated range
+(T-02.5-10, v1.12.0) will let the rule name it exactly. Give printers DHCP reservations, and
+re-run the task after a printer's address changes.
+
+Enabling UFW is opt-in (`--enable-firewall`) because doing it remotely can lock you out.
 
 ## The printer on the LAN
 

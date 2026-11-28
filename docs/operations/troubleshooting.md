@@ -16,8 +16,8 @@ commit `a8910f2` the cookie lasts a year. Details:
 |---|---|---|
 | Test connection fails | wrong URL, or the machine is not on the tailnet | `curl https://<pi-host>.<tailnet>.ts.net/api/version` from that machine |
 | 401 on upload | wrong or missing API key in the slicer | the key matches `ANKERCTL_API_KEY` |
-| 413 on upload | file larger than the 50 MB cap | the cap protects the Pi until v1.11.2 |
-| Upload stalls for minutes | a very large file (the current upload path is slow) | split the job or wait for v1.11.2 |
+| 413 on upload | file larger than the 100 MB cap | `UPLOAD_MAX_MB` in `/etc/ankerctl.env` (see [Caddy and slicer access](caddy-and-slicer-access.md) before raising it) |
+| Upload takes a long time before failing | the printer is off or unreachable (the connection attempt times out) | power on the printer; `ankerctl pppp lan-search` |
 
 ## The web UI shows the printer offline
 

@@ -79,10 +79,13 @@ from __future__ import annotations
 
 import argparse
 import grp
+import ipaddress
+import json
 import os
 import pwd
 import re
 import secrets
+import shlex
 import shutil
 import stat
 import subprocess
@@ -109,10 +112,13 @@ ANKERCTL_UNIT = Path("/etc/systemd/system/ankerctl.service")
 FLASK_BIND_HOST = "127.0.0.1"
 FLASK_BIND_PORT = 4470
 
-#: PPPP LAN discovery/session port (libflagship PPPP_LAN_PORT).  Both the
-#: broadcast socket and the session socket bind here, so a single inbound UDP
-#: allow rule covers discovery and the subsequent punch packets.
+#: The printer's PPPP port. Since ankerctl 1.11.2 the Pi's own PPPP sockets use
+#: OS-assigned (ephemeral) ports and the printer replies from this port, so the firewall
+#: allows UDP from each printer with *source* port 32108 (see t_firewall).
 PPPP_LAN_PORT = 32108
+TAILSCALED_UDP_PORT = (
+    41641  # tailscaled's default WireGuard port (inside the ephemeral range)
+)
 
 #: Backup helper + timer paths.
 BACKUP_SCRIPT = Path("/usr/local/sbin/ankerctl-backup.py")
@@ -637,7 +643,10 @@ ANKERCTL_DEV_MODE=false
 # ANKERCTL_LOG_DIR=/var/log/ankerctl
 
 # --- Upload -----------------------------------------------------------------
-UPLOAD_MAX_MB=512
+# Measured on a Pi 3B with ankerctl 1.11.2: an upload peaks at about 1.5x its size, so
+# 100 MB peaks near 175 MB and leaves room for a timelapse ffmpeg under MemoryMax.
+# (ankerctl's own default, 512, predates the streaming upload path.)
+UPLOAD_MAX_MB=100
 # Valid choices are 5, 10, 25, 50, 100 (Mbit/s).  The Pi 3B's Ethernet shares
 # the USB 2.0 bus, so 25 is a realistic ceiling for sustained transfer.
 UPLOAD_RATE_MBPS=25
@@ -733,8 +742,8 @@ KillSignal=SIGINT
 
 # --- Memory (Pi 3B, 1 GB) ----------------------------------------------------
 # The limit covers ankerctl's children too, including ffmpeg for timelapse assembly
-# (150-300 MB measured) and the camera. An upload peaks near 7x its size until the v1.11.2
-# fix, which is why UPLOAD_MAX_MB is capped. MemoryHigh is a soft limit: above it the kernel
+# (150-300 MB measured) and the camera. Since 1.11.2 an upload peaks near 1.5x its size
+# (about 7x before), and UPLOAD_MAX_MB keeps it bounded. MemoryHigh is a soft limit: above it the kernel
 # throttles and reclaims instead of killing. MemoryMax is the hard stop for a runaway, sized
 # so an upload overlapping a timelapse assembly still fits, and the OS, Caddy and Tailscale
 # keep about 230 MB.
@@ -968,14 +977,167 @@ ShutdownWatchdogSec=2min
         ctx.note("hardware watchdog armed (15s runtime timeout)")
 
 
-@task("firewall", "Allow SSH, HTTPS, and the PPPP UDP port under ufw")
+_RFC1918 = tuple(
+    ipaddress.IPv4Network(net)
+    for net in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+)
+_PRINTER_CONFIG_MAX_BYTES = 1 << 20
+
+
+class UnsafeConfig(Exception):
+    """The service user's config exists but fails a safety or validity check."""
+
+
+def _read_service_user_file(
+    home: Path, parts: tuple[str, ...], uid: int, limit: int
+) -> bytes | None:
+    """Read ``home/parts...`` as root without trusting anything the service user controls.
+
+    The service user owns every component below its home, so each directory is opened
+    relative to its parent with ``O_NOFOLLOW | O_DIRECTORY`` (a symlinked ``.config`` or
+    ``ankerctl`` cannot redirect the read), and the file with ``O_NOFOLLOW | O_NONBLOCK``.
+    Every component must be owned by root or the service user, the file must be regular, and
+    at most ``limit`` bytes are read.  Returns None if the file does not exist; raises
+    UnsafeConfig for anything else that fails.
+    """
+    fds = []
+    try:
+        try:
+            fds.append(
+                os.open(home, os.O_RDONLY | os.O_DIRECTORY)
+            )  # path from passwd (root's)
+            for name in parts[:-1]:
+                fds.append(
+                    os.open(
+                        name,
+                        os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+                        dir_fd=fds[-1],
+                    )
+                )
+            fds.append(
+                os.open(
+                    parts[-1],
+                    os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
+                    dir_fd=fds[-1],
+                )
+            )
+        except FileNotFoundError:
+            return None
+        except OSError as exc:  # ELOOP (symlink), ENOTDIR, EACCES, ...
+            raise UnsafeConfig(f"cannot open safely: {exc.strerror}") from exc
+        for fd in fds[1:]:
+            owner = os.fstat(fd).st_uid
+            if owner not in (0, uid):
+                raise UnsafeConfig(f"a path component is owned by uid {owner}")
+        if not stat.S_ISREG(os.fstat(fds[-1]).st_mode):
+            raise UnsafeConfig("not a regular file")
+        with os.fdopen(fds[-1], "rb", closefd=False) as fh:
+            data = fh.read(limit + 1)
+        if len(data) > limit:
+            raise UnsafeConfig(f"larger than {limit} bytes")
+        return data
+    finally:
+        for fd in fds:
+            os.close(fd)
+
+
+def printer_lan_ips(ctx: Context) -> list[str]:
+    """Return the printers' LAN addresses from ankerctl's config (addresses only, never keys).
+
+    The config is owned by the (less privileged) service user and root acts on it, so only
+    RFC 1918 unicast host addresses are accepted, in canonical form; anything else is skipped
+    with a warning.  A missing user, file or malformed JSON yields no addresses.
+    """
+    try:
+        pw = pwd.getpwnam(ctx.service_user)
+    except KeyError:
+        return []  # fresh host: the service user does not exist yet
+    parts = (".config", "ankerctl", "default.json")
+    config = Path(pw.pw_dir).joinpath(*parts)
+    try:
+        raw_bytes = _read_service_user_file(
+            Path(pw.pw_dir), parts, pw.pw_uid, _PRINTER_CONFIG_MAX_BYTES
+        )
+        if raw_bytes is None:
+            return []  # not configured yet
+        data = json.loads(raw_bytes.decode("utf-8"))
+    except (UnsafeConfig, UnicodeDecodeError, ValueError) as exc:
+        warn(f"ignoring {config}: {exc}; no PPPP firewall rule will be added")
+        return []
+    printers = data.get("printers") if isinstance(data, dict) else None
+    ips: list[str] = []
+    for printer in printers if isinstance(printers, list) else []:
+        raw = printer.get("ip_addr") if isinstance(printer, dict) else None
+        if not raw:
+            continue
+        if not isinstance(raw, str) or len(raw) > 64:
+            warn(f"ignoring a malformed printer address in {config}")
+            continue
+        try:
+            addr = ipaddress.IPv4Address(str(raw).strip())
+        except ValueError:
+            warn(f"ignoring printer address {raw!r} in {config}: not an IPv4 address")
+            continue
+        net = next((n for n in _RFC1918 if addr in n), None)
+        if net is None or addr in (net.network_address, net.broadcast_address):
+            warn(
+                f"ignoring printer address {raw!r} in {config}: not a private (RFC 1918) host"
+            )
+            continue
+        if str(addr) not in ips:
+            ips.append(str(addr))
+    return ips
+
+
+def stale_pppp_rules(
+    added: str, keep: list[str], low: int, high: int
+) -> list[list[str]]:
+    """Rules this task created earlier that no longer match the current printers or range.
+
+    ``added`` is the output of ``ufw show added``.  Only rules carrying this task's comments
+    ("ankerctl pppp <ip>", "not tailscaled from <ip>") are considered, so nothing else is
+    touched.  Returns the ufw arguments (without "ufw" and the comment) for ``ufw delete``.
+    """
+    stale = []
+    for line in added.splitlines():
+        line = line.strip()
+        m = re.search(
+            r"\scomment '(ankerctl pppp|not tailscaled from) ([0-9.]+)'$", line
+        )
+        if not m or not line.startswith("ufw "):
+            continue
+        args = shlex.split(line[len("ufw ") : m.start()])
+        ranges = {args[i + 1] for i, a in enumerate(args[:-1]) if a == "port"}
+        current = m.group(2) in keep and (
+            m.group(1) != "ankerctl pppp" or f"{low}:{high}" in ranges
+        )
+        if not current:
+            stale.append(args)
+    # Delete allow rules before deny rules: never leave an allow without its deny.
+    return sorted(stale, key=lambda a: a[0] != "allow")
+
+
+def ephemeral_port_range() -> tuple[int, int]:
+    """Return the kernel's local (ephemeral) UDP port range, the default if unreadable."""
+    try:
+        low, high = (
+            int(v)
+            for v in Path("/proc/sys/net/ipv4/ip_local_port_range").read_text().split()
+        )
+    except (OSError, ValueError):
+        return 32768, 60999
+    return low, high
+
+
+@task("firewall", "Allow SSH, HTTPS, and PPPP replies from the printers under ufw")
 def t_firewall(ctx: Context) -> None:
     """Configure ufw so PPPP replies are not silently dropped.
 
-    A stateful firewall drops the printer's inbound PunchPkt and LAN-search
-    replies unless UDP/32108 is explicitly allowed, because both the broadcast
-    socket and the session socket bind that fixed local port.  This is a common
-    cause of PPPP sitting yellow forever with no error.
+    Since ankerctl 1.11.2 (upstream Django1982 PR #110) every PPPP session and discovery probe
+    uses its own OS-assigned local UDP port, so a rule for destination port 32108 no longer
+    matches anything.  The printer always answers *from* its UDP/32108: replies to directed
+    sessions are passed by connection tracking, but replies to the discovery broadcast are not.
+    Allow UDP from each printer's address with source port 32108; nothing else is opened.
 
     Enabling ufw is deliberately opt-in: turning it on over SSH without an
     allow rule for 22 is the classic way to lock yourself out of a headless box.
@@ -988,24 +1150,91 @@ def t_firewall(ctx: Context) -> None:
 
     run(ctx, ["ufw", "allow", "in", "22/tcp", "comment", "ssh"], check=False)
     run(ctx, ["ufw", "allow", "in", "443/tcp", "comment", "caddy https"], check=False)
+
+    port = str(PPPP_LAN_PORT)
+    # Rules from earlier versions: the pre-1.11.2 destination-port rule matches nothing now,
+    # and an "any host, source port 32108" rule is spoofable. Remove both if present.
     run(
         ctx,
-        [
-            "ufw",
-            "allow",
-            "in",
-            "proto",
-            "udp",
-            "to",
-            "any",
-            "port",
-            str(PPPP_LAN_PORT),
-            "comment",
-            "ankerctl pppp",
-        ],
+        ["ufw", "delete", "allow", "in", "proto", "udp", "to", "any", "port", port],
         check=False,
     )
-    ctx.note(f"ufw rules added for 22/tcp, 443/tcp, {PPPP_LAN_PORT}/udp")
+    run(
+        ctx,
+        ["ufw", "delete", "allow", "in", "proto", "udp", "from", "any", "port", port],
+        check=False,
+    )
+
+    ips = printer_lan_ips(ctx)
+    low, high = ephemeral_port_range()
+    # Prune this task's own earlier rules for printers that moved (DHCP) or were removed, or
+    # for a changed port range: a device later given an old address must not inherit access.
+    added = run(ctx, ["ufw", "show", "added"], capture=True, check=False)
+    # These rules were just listed, so they exist: a failed delete is a real error. Fail closed,
+    # so a deny is never removed after its allow failed to go.
+    for rule in stale_pppp_rules(added, ips, low, high):
+        run(ctx, ["ufw", "delete", *rule], check=True)
+    if not ips:
+        warn(
+            "no printer address in ankerctl's config yet, so no PPPP rule was added; "
+            "re-run this task after `ankerctl config` (discovery replies are dropped until then)"
+        )
+    # Only the kernel's ephemeral range, where ankerctl's per-session PPPP sockets live. Other
+    # UDP sockets can sit in that range too: tailscaled's fixed 41641 is denied explicitly ahead
+    # of the allow; randomly bound system sockets cannot be pinned, which is why ankerctl should
+    # bind PPPP to a dedicated range (T-02.5-10) that this rule can then name exactly.
+    for ip in ips:
+        if low <= TAILSCALED_UDP_PORT <= high:
+            run(
+                ctx,
+                [
+                    "ufw",
+                    "insert",
+                    "1",
+                    "deny",
+                    "in",
+                    "proto",
+                    "udp",
+                    "from",
+                    ip,
+                    "to",
+                    "any",
+                    "port",
+                    str(TAILSCALED_UDP_PORT),
+                    "comment",
+                    f"not tailscaled from {ip}",
+                ],
+                check=True,  # fail closed: never allow without the deny
+            )
+        run(
+            ctx,
+            [
+                "ufw",
+                "allow",
+                "in",
+                "proto",
+                "udp",
+                "from",
+                ip,
+                "port",
+                port,
+                "to",
+                "any",
+                "port",
+                f"{low}:{high}",
+                "comment",
+                f"ankerctl pppp {ip}",
+            ],
+            check=True,
+        )
+    ctx.note(
+        "ufw rules added for 22/tcp, 443/tcp"
+        + (
+            f", UDP from {', '.join(ips)} port {port} to {low}:{high}"
+            if ips
+            else "; no PPPP rule"
+        )
+    )
 
     if ctx.enable_firewall:
         if confirm(ctx, "Enable ufw now? (SSH on 22/tcp is already allowed)"):

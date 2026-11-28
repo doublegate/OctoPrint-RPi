@@ -25,7 +25,7 @@ basic_auth @protected { … }
 
 - Slicers connect with just the URL and the API key.
 - Those two paths rely on ankerctl's API-key check alone; the upload endpoint's limits matter
-  more (capped at 50 MB until the v1.11.2 fix).
+  more (streaming since 1.11.2, capped at 100 MB).
 - Any future exempt path needs its own ADR-level justification (phase 9 extends this list
   deliberately, path by path).
 - Verified 2026-11-28: protected paths 401 without the password; `/api/version` 200; uploads 401

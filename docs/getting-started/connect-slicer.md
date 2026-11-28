@@ -28,7 +28,7 @@ still refuses an upload without a valid key. The trade-off is recorded in
 
 ## Limits
 
-- **Upload size is capped at 50 MB** until v1.11.2 fixes the upload path's memory use. A
+- **Upload size is capped at 100 MB** (`UPLOAD_MAX_MB`), sized from measurements on a Pi 3B. A
   larger file gets an "upload too large" error (HTTP 413) rather than risking an out-of-memory
   restart.
 - The slicer machine must be on the tailnet; the Pi's LAN address does not serve the slicer
