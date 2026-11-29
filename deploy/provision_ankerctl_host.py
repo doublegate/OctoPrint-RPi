@@ -949,6 +949,10 @@ def t_ankerctl_env(ctx: Context) -> None:
 # proxies here; nothing else should reach the Flask dev server directly.
 FLASK_HOST={FLASK_BIND_HOST}
 FLASK_PORT={FLASK_BIND_PORT}
+# Caddy is the only way in, so its X-Forwarded-* headers are trusted (ankerctl 1.12+): the
+# session cookie becomes HTTPS-only and the wrong-key lockout sees each client, not Caddy.
+# Older ankerctl ignores it.
+ANKERCTL_TRUST_PROXY=true
 FLASK_SECRET_KEY={secret_key}
 PRINTER_INDEX=0
 

@@ -52,3 +52,14 @@ The kernel memory controller is off. Add `cgroup_enable=memory cgroup_memory=1` 
 
 Expected: the M5 has no USB serial printing, so OctoPrint cannot connect to it directly. The
 connector plugin in phase 9 is the fix ([OctoPrint bridge](../design/octoprint-bridge.md)).
+
+## Uploads or API calls fail with "Too many failed API key attempts"
+
+From ankerctl 1.12, a client that sends 10 wrong API keys within a minute is refused (HTTP 429
+with `Retry-After`) for the rest of that minute, even with the right key. Signed-in browsers
+are never refused. Usual causes: a slicer or Home Assistant still holding an old key after a
+rotation. Update that client's key, then wait a minute.
+
+If every client is refused at once, `ANKERCTL_TRUST_PROXY=true` is missing from
+`/etc/ankerctl.env`: without it ankerctl sees every request as coming from Caddy. It then turns
+the lockout off and logs a warning, so this should only happen on a hand-edited setup.
