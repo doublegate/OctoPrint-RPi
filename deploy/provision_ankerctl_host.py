@@ -1584,6 +1584,14 @@ def main(argv: list[str] | None = None) -> int:
         except TaskError as exc:
             err(f"task '{t.name}' failed: {exc}")
             return 1
+        except PermissionError as exc:
+            if not ctx.dry_run:
+                raise
+            # A dry run as a normal user cannot read root-only files such as /etc/ankerctl.env;
+            # preview the rest instead of stopping with a traceback.
+            skip(
+                f"cannot preview '{t.name}' without root ({exc.filename or exc}); run the dry run with sudo"
+            )
         except KeyboardInterrupt:
             err("interrupted")
             return 1
