@@ -89,7 +89,7 @@ On a Raspberry Pi with ankerctl already cloned and configured (see
 
 ```sh
 python3 deploy/provision_ankerctl_host.py --list
-python3 deploy/provision_ankerctl_host.py --dry-run --yes --skip ankerctl-env --hostname <pi-host>.<tailnet>.ts.net
+python3 deploy/provision_ankerctl_host.py --dry-run --yes --hostname <pi-host>.<tailnet>.ts.net
 sudo python3 deploy/provision_ankerctl_host.py --hostname <pi-host>.<tailnet>.ts.net
 ```
 

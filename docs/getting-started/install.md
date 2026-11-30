@@ -45,7 +45,7 @@ to the Pi, then preview and run it:
 
 ```sh
 python3 provision_ankerctl_host.py --list          # the tasks, in order
-python3 provision_ankerctl_host.py --dry-run --yes --skip ankerctl-env \
+python3 provision_ankerctl_host.py --dry-run --yes \
     --hostname <pi-host>.<tailnet>.ts.net           # preview, no root needed
 sudo python3 provision_ankerctl_host.py \
     --hostname <pi-host>.<tailnet>.ts.net            # interactive, one confirmation per task
