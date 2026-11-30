@@ -49,12 +49,13 @@ turns a Raspberry Pi into a hardened ankerctl host. It builds everything **aroun
 
 ```sh
 python3 provision_ankerctl_host.py --list
-python3 provision_ankerctl_host.py --dry-run --yes --skip ankerctl-env --hostname <pi-host>.<tailnet>.ts.net
+python3 provision_ankerctl_host.py --dry-run --yes --hostname <pi-host>.<tailnet>.ts.net
 sudo python3 provision_ankerctl_host.py --yes --only ankerctl-service,caddy --hostname <pi-host>.<tailnet>.ts.net
 sudo systemctl restart ankerctl   # a changed unit takes effect on restart
 ```
 
-The dry run skips `ankerctl-env` when not root because that task reads the root-only env file.
+Without root, the dry run cannot preview `ankerctl-env`, which reads the root-only env file: it says so,
+previews the other tasks, and ends with "preview incomplete". Run it with `sudo` for a full preview.
 
 ## Quality
 

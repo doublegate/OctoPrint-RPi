@@ -1577,6 +1577,7 @@ def main(argv: list[str] | None = None) -> int:
         f"({'dry run' if ctx.dry_run else 'live'}) -- {len(tasks)} task(s)\n"
     )
 
+    unpreviewed: list[str] = []
     for t in tasks:
         print(f"{C.BOLD}== {t.name}{C.OFF}: {t.summary}")
         try:
@@ -1584,12 +1585,24 @@ def main(argv: list[str] | None = None) -> int:
         except TaskError as exc:
             err(f"task '{t.name}' failed: {exc}")
             return 1
+        except PermissionError as exc:
+            if not ctx.dry_run or os.geteuid() == 0:
+                raise  # a live run, or root itself was refused: a real error
+            # A dry run as a normal user cannot read root-only files such as /etc/ankerctl.env;
+            # preview the rest instead of stopping with a traceback.
+            what = exc.filename or exc
+            skip(f"cannot preview '{t.name}' without root ({what})")
+            unpreviewed.append(t.name)
         except KeyboardInterrupt:
             err("interrupted")
             return 1
         print()
 
     print(f"{C.BOLD}Summary{C.OFF}")
+    if unpreviewed:
+        warn(
+            f"preview incomplete: {', '.join(unpreviewed)} need root to preview; run the dry run with sudo"
+        )
     if ctx.changed:
         for line in ctx.changed:
             ok(line)

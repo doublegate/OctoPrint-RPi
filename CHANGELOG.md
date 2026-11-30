@@ -72,3 +72,9 @@ For ankerctl 1.11.2:
 - `UPLOAD_MAX_MB=50` as an interim cap (raised to 100 with 1.11.2); kernel memory controller
   enabled so the unit's limits are enforced.
 - OctoPrint upgraded from 1.11.8 to 2.0.2 (kept disabled); its legacy global API key removed.
+
+### Fixed
+
+- `--dry-run` as a normal user no longer stops with a traceback on root-only files such as
+  `/etc/ankerctl.env`: that task is reported as not previewable without root and the rest of
+  the dry run continues. Live runs still stop on any permission error.
