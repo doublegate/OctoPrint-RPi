@@ -40,6 +40,12 @@ The first public release will be v1.12.0, alongside the fork's v1.12.0.
 
 ### Changed
 
+- Roadmap: the ankerctl fork requires **Python 3.13+ from v1.14.0** (was: drop 3.10/3.11 in
+  v2.0.0), and the Pi's rebuild on Raspberry Pi OS trixie moves from v1.17.0 into v1.14.0
+  (sprint 4.4) so the reference host can run it
+  ([ADR 0007](docs/design/adr/0007-python-313-and-trixie-in-v1.14.md); ADR 0003's method stands).
+  Work for v1.14.0 collects on the fork's `dev/v1.14` branch until v1.13.0 is tagged.
+
 For ankerctl 1.11.2:
 
 - Provisioning firewall: ankerctl 1.11.2 gives every PPPP session its own OS-assigned port, so

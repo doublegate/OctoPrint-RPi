@@ -63,6 +63,7 @@ nav = [
       "design/adr/0004-caddy-exemption-for-slicers.md",
       "design/adr/0005-matched-version-numbers.md",
       "design/adr/0006-octoprint-connector-plugin.md",
+      "design/adr/0007-python-313-and-trixie-in-v1.14.md",
     ] },
   ] },
   { "Roadmap" = "roadmap.md" },

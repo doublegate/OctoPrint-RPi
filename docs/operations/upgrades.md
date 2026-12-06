@@ -32,9 +32,10 @@ OctoPrint stays disabled until the connector plugin exists (phase 9).
 
 Minor updates: `sudo apt update && sudo apt full-upgrade`, then reboot when the kernel changed.
 
-Major upgrade (bookworm → trixie, v1.17.0): **not in place**. Build a new SD card, provision it
+Major upgrade (bookworm → trixie, v1.14.0): **not in place**. Build a new SD card, provision it
 with the script, restore the backup, verify, and keep the old card as an instant rollback
-([ADR 0003](../design/adr/0003-rebuild-pi-on-trixie.md)).
+([ADR 0003](../design/adr/0003-rebuild-pi-on-trixie.md), timing in
+[ADR 0007](../design/adr/0007-python-313-and-trixie-in-v1.14.md)).
 
 ## This repository's scripts and templates
 

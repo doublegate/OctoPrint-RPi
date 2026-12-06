@@ -1,6 +1,7 @@
 # ADR 0003: Rebuild the Pi on Raspberry Pi OS trixie
 
-**Status:** accepted · **Date:** 2026-11-28
+**Status:** accepted · **Date:** 2026-11-28 · **Timing superseded by:**
+[ADR 0007](0007-python-313-and-trixie-in-v1.14.md) (the rebuild moves to v1.14.0)
 
 ## Context
 

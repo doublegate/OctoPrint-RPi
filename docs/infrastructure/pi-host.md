@@ -14,9 +14,11 @@
 | OctoPrint | 2.0.2 (installed, disabled) |
 | ffmpeg | 5.1 (camera snapshots, timelapse assembly) |
 
-The OS moves to **Raspberry Pi OS trixie** (Debian 13, Python 3.13) in v1.17.0, by building a
+The OS moves to **Raspberry Pi OS trixie** (Debian 13, Python 3.13) in v1.14.0, which requires
+Python 3.13, by building a
 fresh SD card with the provisioning script and keeping the bookworm card as rollback
-([ADR 0003](../design/adr/0003-rebuild-pi-on-trixie.md)).
+([ADR 0003](../design/adr/0003-rebuild-pi-on-trixie.md),
+[ADR 0007](../design/adr/0007-python-313-and-trixie-in-v1.14.md)).
 
 ## Services
 

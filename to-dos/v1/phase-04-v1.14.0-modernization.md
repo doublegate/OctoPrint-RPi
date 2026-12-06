@@ -1,8 +1,9 @@
 # Phase 4: v1.14.0, modernization
 
-**Release:** v1.14.0 (minor; adds support, removes nothing; dropping old versions waits for v2.0.0)
-**Goal:** bring every dependency, tool and base image to its newest compatible version, add
-support for current Python, and get the Pi's software ready for the trixie rebuild in phase 7.
+**Release:** v1.14.0 (minor by number, but **breaking for Python**: requires 3.13+, see
+[ADR 0007](../../docs/design/adr/0007-python-313-and-trixie-in-v1.14.md))
+**Goal:** bring every dependency, tool and base image to its newest version, require Python
+3.13+, and rebuild the Pi on trixie (Python 3.13) so it can run this release.
 **Entry criteria:** v1.13.0 released.
 
 ## Sources
@@ -40,10 +41,14 @@ support for current Python, and get the Pi's software ready for the trixie rebui
 - [ ] **T-04.1-05** Add a lock file (`uv lock` or `pip-tools`) so CI, Docker and the Pi install
       the same versions.
 
+- [ ] **T-04.1-06** Require **Python 3.13+** (drop 3.10, 3.11 and 3.12; maintainer decision
+      2026-12-06, ADR 0007): `requires-python`, the runtime check, CI, release bundles, Docker,
+      docs and upgrade notes. Fork PR doublegate/ankermake-m5-protocol#8.
+
 ## Sprint 4.2: Python versions and CI
 
-- [ ] **T-04.2-01** OPS-21: CI matrix covers Python 3.11 (current Pi), 3.12, 3.13 (trixie) and
-      3.14; the pinned pytest matches `requirements-dev.txt`.
+- [ ] **T-04.2-01** OPS-21: CI matrix covers Python 3.13 (trixie), 3.14 and 3.15 (done in
+      T-04.1-06); the pinned pytest matches `requirements-dev.txt`.
 - [ ] **T-04.2-02** An **armv7** CI job (QEMU or an ARM runner) installs and tests on Python 3.13,
       the trixie target, so wheel gaps show up before the Pi rebuild.
 - [ ] **T-04.2-03** QUAL-10: one linter and formatter configuration (ruff), enforced in CI, with
@@ -60,7 +65,9 @@ support for current Python, and get the Pi's software ready for the trixie rebui
       `.dockerignore`, non-root user, config mount ownership.
 - [ ] **T-04.3-03** SEC-15 (container part): image hardening and a vulnerability scan in CI.
 
-## Sprint 4.4: Pi readiness for trixie (OctoPrint-RPi)
+## Sprint 4.4: rebuild the Pi on trixie (OctoPrint-RPi)
+
+Moved forward from phase 7 (ADR 0007): v1.14.0 needs Python 3.13, which bookworm does not have.
 
 - [ ] **T-04.4-01** Make `deploy/provision_ankerctl_host.py` trixie-ready: package names, Caddy
       repository, Python 3.13 venv, systemd and journald settings. Test with `--dry-run` in a
@@ -69,9 +76,15 @@ support for current Python, and get the Pi's software ready for the trixie rebui
       (`pycryptodomex`, `MarkupSafe` and the rest); measure any source builds.
 - [ ] **T-04.4-03** Write the rebuild runbook (`docs/operations/rebuild-on-trixie.md`): new SD
       card, provisioning, restore from the phase 3 export, verification, rollback by swapping
-      the old card back. The rebuild itself is phase 7.
+      the old card back.
+- [ ] **T-04.4-04** Rebuild on a **new SD card** with Raspberry Pi OS trixie: provision,
+      restore from the phase 3 export, verify (web UI, OrcaSlicer upload, camera, MQTT,
+      Tailscale, Caddy). Keep the bookworm card as an instant rollback. (Was T-07.4-02.)
+- [ ] **T-04.4-05** One-week soak on trixie before the release sprint; record CPU, memory,
+      temperature and disk use. (Was T-07.4-03.)
 
 ## Sprint 4.5: release v1.14.0
 
-- [ ] Release ceremony from [`../README.md`](../README.md#release-ceremony-every-release-sprint).
+- [ ] Release ceremony from [`../README.md`](../README.md#release-ceremony-every-release-sprint),
+      with the staging run on the rebuilt trixie Pi; upgrade notes state the Python 3.13 floor.
 - [ ] Publish the SEC-15 write-up.

@@ -64,6 +64,10 @@ to a commit SHA.
 
 ## Pi upgrade paths to evaluate (not yet verified)
 
+Decided on 2026-12-06: ankerctl v1.14.0 requires Python 3.13 and the Pi is rebuilt on trixie in
+that release ([ADR 0007](adr/0007-python-313-and-trixie-in-v1.14.md)). The options below were the
+input to that decision.
+
 - Raspberry Pi OS **trixie** (Debian 13) ships Python 3.13. The Raspberry Pi Foundation
   recommends a fresh image over an in-place bookworm → trixie upgrade. Weigh that against the
   provisioning script, which can rebuild the host.
