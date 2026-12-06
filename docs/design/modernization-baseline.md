@@ -62,7 +62,7 @@ Unpinned in `requirements.txt`: `Werkzeug<3.2` (range), `tinyec==0.4.0` and `crc
 metadata 6.2.0, login 4.6.0, build-push 7.3.0), `softprops/action-gh-release@v3`. None are pinned
 to a commit SHA.
 
-## Pi upgrade paths (evaluated; decided 2026-12-06)
+## Pi upgrade paths (route decided 2026-12-06; wheel coverage still to verify in T-04.4-02)
 
 Decided on 2026-12-06: ankerctl v1.14.0 requires Python 3.13 and the Pi is rebuilt on trixie in
 that release ([ADR 0007](adr/0007-python-313-and-trixie-in-v1.14.md)). The options below were the

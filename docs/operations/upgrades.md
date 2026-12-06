@@ -9,6 +9,10 @@ git pull --ff-only                       # the fork's main branch
 sudo systemctl restart ankerctl
 ```
 
+ankerctl **v1.14.0 needs Python 3.13**: do not install it on the bookworm host (Python 3.11).
+It goes onto the trixie card built in sprint 4.4
+([ADR 0007](../design/adr/0007-python-313-and-trixie-in-v1.14.md)).
+
 Rollback: `git -C ~/ankerctl checkout <previous-tag>`, reinstall requirements, restart. Each
 release's notes name any configuration migration and how to reverse it.
 

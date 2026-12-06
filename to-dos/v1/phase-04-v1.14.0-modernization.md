@@ -43,12 +43,13 @@
 
 - [ ] **T-04.1-06** Require **Python 3.13+** (drop 3.10, 3.11 and 3.12; maintainer decision
       2026-12-06, ADR 0007): `requires-python`, the runtime check, CI, release bundles, Docker,
-      docs and upgrade notes. Fork PR doublegate/ankermake-m5-protocol#8.
+      docs and upgrade notes. Fork PR
+      [#8](https://github.com/doublegate/ankermake-m5-protocol/pull/8) (merged into `dev/v1.14`).
 
 ## Sprint 4.2: Python versions and CI
 
-- [ ] **T-04.2-01** OPS-21: CI matrix covers Python 3.13 (trixie), 3.14 and 3.15 (covered by
-      T-04.1-06); the pinned pytest matches `requirements-dev.txt`.
+- [ ] **T-04.2-01** OPS-21: the pinned pytest and dev tools match `requirements-dev.txt`, and stale
+      pins are gone. (The CI matrix, 3.13/3.14/3.15, is part of T-04.1-06.)
 - [ ] **T-04.2-02** An **armv7** CI job (QEMU or an ARM runner) installs and tests on Python 3.13,
       the trixie target, so wheel gaps show up before the Pi rebuild.
 - [ ] **T-04.2-03** QUAL-10: one linter and formatter configuration (ruff), enforced in CI, with
@@ -61,8 +62,9 @@
 - [ ] **T-04.3-01** SEC-15 (front-end part): Bootstrap 5.3.0-alpha3 → current 5.3.x stable,
       Bootstrap Icons → current, Chart.js → current 4.x; identify and pin versions of `jmuxer`
       and `cash`; record checksums in a vendor manifest.
-- [ ] **T-04.3-02** OPS-15: Docker build and runtime on the same current Debian base (trixie),
-      `.dockerignore`, non-root user, config mount ownership.
+- [ ] **T-04.3-02** OPS-15: `.dockerignore`, non-root user, config mount ownership. (Build and
+      runtime on the same Debian 13 base, `python:3.13-trixie` / `-slim-trixie`, is part of
+      T-04.1-06.)
 - [ ] **T-04.3-03** SEC-15 (container part): image hardening and a vulnerability scan in CI.
 
 ## Sprint 4.4: rebuild the Pi on trixie (OctoPrint-RPi)
@@ -78,14 +80,15 @@ Moved forward from phase 7 (ADR 0007): v1.14.0 needs Python 3.13, which bookworm
       card, provisioning, restore from the phase 3 export, verification, rollback by swapping
       the old card back.
 - [ ] **T-04.4-04** Rebuild on a **new SD card** with Raspberry Pi OS trixie: provision with
-      the pre-release ankerctl from the fork's `dev/v1.14` branch (v1.13.0 cannot run there: it
-      predates the Python 3.13 work, and v1.14.0 is tagged only in sprint 4.5), restore from the
-      phase 3 export, verify (web UI, OrcaSlicer upload, camera, MQTT, Tailscale, Caddy). Keep
-      the bookworm card as an instant rollback. (Was T-07.4-02.)
+      the untagged v1.14.0 pre-release from the fork's `main` (by then `dev/v1.14` has merged;
+      v1.13.0 is not tested or supported on Python 3.13, and v1.14.0 is tagged only in sprint
+      4.5), restore from the phase 3 export, verify (web UI, OrcaSlicer upload, camera, MQTT,
+      Tailscale, Caddy). Keep the bookworm card as an instant rollback. T-04.4-01 covers
+      provisioning from an untagged commit. (Was T-07.4-02.)
 - [ ] **T-04.4-05** One-week soak on trixie before the release sprint; record CPU, memory,
       temperature and disk use. The soak covers the OS move and v1.14.0's Python and dependency
-      changes together; a regression is bisected by running the same ankerctl build on the
-      bookworm card (Python 3.13 via uv) if needed. (Was T-07.4-03.)
+      changes together; a regression is narrowed down by comparing with the bookworm card
+      (v1.13.x) and with earlier `main` builds on the trixie card. (Was T-07.4-03.)
 
 ## Sprint 4.5: release v1.14.0
 
