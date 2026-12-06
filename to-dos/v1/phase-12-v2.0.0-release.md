@@ -15,9 +15,10 @@ and ship v2.0.0 to GitHub and to the Pi.
 
 ## Sprint 12.1: breaking changes
 
-- **T-12.1-01** Moved to [T-04.1-06](phase-04-v1.14.0-modernization.md): v1.14.0 already
-      requires Python 3.13+ (ADR 0007).
-- **T-12.1-02** Done by T-04.1-06 and T-04.3-02 (Docker and CI on Debian 13 trixie only).
+- **T-12.1-01** Moved to [T-04.1-06](phase-04-v1.14.0-modernization.md): v1.14.0 requires
+  Python 3.13+ (ADR 0007).
+- **T-12.1-02** Covered by [T-04.1-06 and T-04.3-02](phase-04-v1.14.0-modernization.md)
+  (Docker and CI on Debian 13 trixie only).
 - [ ] **T-12.1-03** OPS-10: environment variables override the config file by default (the
       opt-in from T-02.4-03 becomes the default; the old behavior stays available as an opt-out
       for one major).

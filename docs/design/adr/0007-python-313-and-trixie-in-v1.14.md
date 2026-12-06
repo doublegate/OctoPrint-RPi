@@ -18,8 +18,9 @@ considered:
 2. keep bookworm and give ankerctl a uv-managed Python 3.13;
 3. keep the Pi on v1.13.x until the v1.17.0 rebuild.
 
-Option 2 runs a second interpreter that piwheels does not build for, so armv7 packages without
-a compatible wheel compile on the Pi 3B. Option 3 leaves the reference deployment three
+Option 2 runs a second interpreter that bookworm's piwheels index does not provide wheels for
+(piwheels builds cp313 wheels, but for trixie's index), so armv7 packages without a compatible
+wheel compile on the Pi 3B. Option 3 leaves the reference deployment three
 releases behind and gives v1.14.0 to v1.16.0 no staging run on the hardware they target.
 
 ## Decision
@@ -39,5 +40,5 @@ releases behind and gives v1.14.0 to v1.16.0 no staging run on the hardware they
   Python 3.13 with uv or pyenv, or use the Docker image.
 - Phase 4 carries the Pi rebuild and a one-week soak (T-04.4-04, T-04.4-05, formerly
   T-07.4-02/03); phase 7 keeps folding operations changes into the provisioning script.
-- v2.0.0 no longer drops Python versions (T-12.1-01 is done by T-04.1-06).
+- v2.0.0 no longer drops Python versions (T-12.1-01 moved to T-04.1-06).
 - The rebuild needs the user for the SD card swap and about an hour of downtime.

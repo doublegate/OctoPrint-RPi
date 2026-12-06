@@ -47,7 +47,7 @@
 
 ## Sprint 4.2: Python versions and CI
 
-- [ ] **T-04.2-01** OPS-21: CI matrix covers Python 3.13 (trixie), 3.14 and 3.15 (done in
+- [ ] **T-04.2-01** OPS-21: CI matrix covers Python 3.13 (trixie), 3.14 and 3.15 (covered by
       T-04.1-06); the pinned pytest matches `requirements-dev.txt`.
 - [ ] **T-04.2-02** An **armv7** CI job (QEMU or an ARM runner) installs and tests on Python 3.13,
       the trixie target, so wheel gaps show up before the Pi rebuild.
@@ -77,11 +77,15 @@ Moved forward from phase 7 (ADR 0007): v1.14.0 needs Python 3.13, which bookworm
 - [ ] **T-04.4-03** Write the rebuild runbook (`docs/operations/rebuild-on-trixie.md`): new SD
       card, provisioning, restore from the phase 3 export, verification, rollback by swapping
       the old card back.
-- [ ] **T-04.4-04** Rebuild on a **new SD card** with Raspberry Pi OS trixie: provision,
-      restore from the phase 3 export, verify (web UI, OrcaSlicer upload, camera, MQTT,
-      Tailscale, Caddy). Keep the bookworm card as an instant rollback. (Was T-07.4-02.)
+- [ ] **T-04.4-04** Rebuild on a **new SD card** with Raspberry Pi OS trixie: provision with
+      the pre-release ankerctl from the fork's `dev/v1.14` branch (v1.13.0 cannot run there: it
+      predates the Python 3.13 work, and v1.14.0 is tagged only in sprint 4.5), restore from the
+      phase 3 export, verify (web UI, OrcaSlicer upload, camera, MQTT, Tailscale, Caddy). Keep
+      the bookworm card as an instant rollback. (Was T-07.4-02.)
 - [ ] **T-04.4-05** One-week soak on trixie before the release sprint; record CPU, memory,
-      temperature and disk use. (Was T-07.4-03.)
+      temperature and disk use. The soak covers the OS move and v1.14.0's Python and dependency
+      changes together; a regression is bisected by running the same ankerctl build on the
+      bookworm card (Python 3.13 via uv) if needed. (Was T-07.4-03.)
 
 ## Sprint 4.5: release v1.14.0
 
