@@ -105,6 +105,10 @@ For ankerctl 1.11.2:
 
 ### Fixed
 
+- Provisioning: package installs keep configuration files that are already in place
+  (`--force-confdef --force-confold`). The rebuild runbook imports the state transplant before
+  provisioning, so `/etc/caddy/Caddyfile` existed when Caddy was installed: dpkg stopped at its
+  conffile prompt and, without a terminal, apt failed (exit 100) with Caddy unconfigured.
 - `--dry-run` as a normal user no longer stops with a traceback on root-only files such as
   `/etc/ankerctl.env`: that task is reported as not previewable without root and the rest of
   the dry run continues. Live runs still stop on any permission error.
