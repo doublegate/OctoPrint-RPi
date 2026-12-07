@@ -549,3 +549,23 @@ def test_log2ram_dry_run_records_no_change(prov, tmp_path, monkeypatch):
     ctx = _ctx(prov, dry_run=True)
     prov.t_log2ram(ctx)
     assert ctx.changed == [] and not (tmp_path / "pin").exists()
+
+
+def test_apt_keeps_config_files_placed_before_the_package(prov, monkeypatch):
+    """The state transplant puts /etc/caddy/Caddyfile in place before Caddy is installed.
+
+    Without these options dpkg stops at its conffile prompt (no terminal: apt exits 100) and the
+    package is left unconfigured; with them the existing file is kept and the package's own
+    version is saved as Caddyfile.dpkg-dist.
+    """
+    calls = []
+    monkeypatch.setattr(prov, "run", lambda ctx, cmd, **kw: calls.append(cmd) or "")
+    monkeypatch.setattr(prov, "_dpkg_installed", lambda ctx, pkg: False)
+    prov.apt_install(_ctx(prov), ["caddy"])
+    cmd = calls[0]
+    assert (
+        "-o" in cmd
+        and "Dpkg::Options::=--force-confdef" in cmd
+        and "Dpkg::Options::=--force-confold" in cmd
+    )
+    assert cmd[-1] == "caddy"

@@ -401,11 +401,21 @@ def apt_install(ctx: Context, packages: list[str], *, required: bool = True) -> 
         return
     info(f"installing: {', '.join(missing)}")
     env_prefix = ["env", "DEBIAN_FRONTEND=noninteractive"]
+    # Keep configuration files that are already in place (the state transplant installs
+    # /etc/caddy/Caddyfile before Caddy itself; this script renders others). Without these
+    # options dpkg stops at its conffile prompt, which fails without a terminal.
+    keep_conffiles = [
+        "-o",
+        "Dpkg::Options::=--force-confdef",
+        "-o",
+        "Dpkg::Options::=--force-confold",
+    ]
     try:
         run(
             ctx,
             env_prefix
             + ["apt-get", "install", "-y", "--no-install-recommends"]
+            + keep_conffiles
             + missing,
         )
         ctx.note(f"installed packages: {', '.join(missing)}")
