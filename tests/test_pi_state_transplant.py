@@ -632,7 +632,7 @@ def test_passphrase_file_keeps_inner_and_boundary_spaces(tmp_path):
 
 def test_only_services_that_were_running_are_stopped_and_started_again(monkeypatch):
     calls = []
-    monkeypatch.setattr(pst, "_systemctl", lambda *a: calls.append(a))
+    monkeypatch.setattr(pst, "_systemctl", lambda *a: calls.append(a) or 0)
     monkeypatch.setattr(pst, "_is_active", lambda unit: unit == "ankerctl")
     monkeypatch.setattr(pst.shutil, "which", lambda name: "/usr/bin/" + name)
     with (
@@ -706,3 +706,75 @@ def test_multi_line_passphrase_files_are_refused(tmp_path):
     args = pst.parse_args(["import", "x", "--passphrase-file", str(p)])
     with pytest.raises(SystemExit):
         pst._passphrase(args, confirm=False)
+
+
+# --- review round 4 -------------------------------------------------------------------------
+
+
+def test_sqlite_is_detected_by_content_not_suffix(capsys, old_root, passfile, tmp_path):
+    db = old_root / "home/pi/.octoprint/data/store.sqlite3"
+    db.parent.mkdir(parents=True)
+    conn = sqlite3.connect(db)
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("CREATE TABLE t (v TEXT)")
+    conn.execute("INSERT INTO t VALUES ('octo-wal')")
+    conn.commit()  # stays in store.sqlite3-wal while the connection is open
+    (old_root / "home/pi/.octoprint/notes-wal").write_text("not a side file")
+    try:
+        archive, out = _export(capsys, old_root, passfile, tmp_path, "--with-octoprint")
+    finally:
+        conn.close()
+    assert "notes-wal" in out, (
+        "a -wal name without a SQLite base file is an ordinary file"
+    )
+    new_root = tmp_path / "new"
+    new_root.mkdir()
+    assert _import(capsys, archive, new_root, passfile, "--with-octoprint")[0] == 0
+    copy = sqlite3.connect(new_root / "home/pi/.octoprint/data/store.sqlite3")
+    try:
+        assert copy.execute("SELECT v FROM t").fetchall() == [("octo-wal",)]
+    finally:
+        copy.close()
+
+
+def test_database_names_with_uri_characters_are_copied(tmp_path):
+    src = tmp_path / "odd#name?.db"
+    conn = sqlite3.connect(src)
+    conn.execute("CREATE TABLE t (v)")
+    conn.execute("INSERT INTO t VALUES (1)")
+    conn.commit()
+    conn.close()
+    pst._copy_sqlite(src, tmp_path / "copy.db")
+    copy = sqlite3.connect(tmp_path / "copy.db")
+    try:
+        assert copy.execute("SELECT v FROM t").fetchall() == [(1,)]
+    finally:
+        copy.close()
+
+
+@pytest.mark.parametrize("over", [{"mode": "rwx"}, {"size": None}])
+def test_non_numeric_manifest_fields_are_refused_cleanly(over):
+    with pytest.raises(SystemExit):
+        pst.validate_item(_item(**over))
+
+
+def test_a_corrupt_archive_stream_is_refused_cleanly(tmp_path):
+    with pytest.raises(SystemExit):
+        pst.unpack(b"\x1f\x8b\x08\x00 definitely not gzip", tmp_path / "out")
+
+
+def test_a_missing_passphrase_file_is_refused_cleanly(tmp_path):
+    args = pst.parse_args(
+        ["import", "x", "--passphrase-file", str(tmp_path / "absent")]
+    )
+    with pytest.raises(SystemExit):
+        pst._passphrase(args, confirm=False)
+
+
+def test_missing_gpg_is_reported_not_a_traceback(monkeypatch):
+    def no_gpg(*a, **k):
+        raise FileNotFoundError("gpg")
+
+    monkeypatch.setattr(pst.subprocess, "Popen", no_gpg)
+    with pytest.raises(SystemExit):
+        pst._gpg(["--decrypt"], "correct horse battery staple", b"")

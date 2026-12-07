@@ -73,6 +73,10 @@ sudo python3 pi_state_transplant.py import pi-state-<host>-<date>.tar.gpg --dry-
 sudo python3 pi_state_transplant.py import pi-state-<host>-<date>.tar.gpg
 ```
 
+Run the import over SSH on the LAN or at the local console, not over Tailscale SSH: on a card
+where Tailscale already runs, the import stops `tailscaled` while it writes the node state, which
+would cut that session.
+
 The import stops `tailscaled` and `ankerctl` while it writes their files if they are running, and
 starts them again afterwards (also when a write fails); services that were not running stay
 stopped, and a service that will not stop aborts the import before anything is written. It

@@ -69,6 +69,8 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import urllib.parse
+import zlib
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
@@ -88,7 +90,6 @@ CATEGORIES: tuple[str, ...] = (
 DEFAULT_OFF = {"octoprint"}
 MEDIA_DIRS = ("captures", "gcode_archive")
 SKIP_NAMES = {"__pycache__"}
-SQLITE_SUFFIXES = (".db",)
 SQLITE_SIDE_FILES = ("-wal", "-shm", "-journal")
 
 # Where each category may write, and who owns what it writes. The archive's own owner and
@@ -259,8 +260,8 @@ def collect_paths(
                 if d not in SKIP_NAMES and not (rel == Path(".") and d in skip_dirs)
             )
             for name in sorted(filenames):
-                if name.endswith(SQLITE_SIDE_FILES):
-                    continue  # the backup API copy of the .db carries their content
+                if _is_sqlite_side_file(Path(dirpath) / name):
+                    continue  # the backup API copy of the database carries their content
                 add(cat, Path(dirpath) / name)
 
     add("ankerctl-env", root / "etc/ankerctl.env")
@@ -310,8 +311,21 @@ def read_groups(root: Path, user: str = SERVICE_USER) -> list[str]:
 
 
 def _is_sqlite(path: Path) -> bool:
-    with open(path, "rb") as fh:
-        return fh.read(len(SQLITE_MAGIC)) == SQLITE_MAGIC
+    """SQLite is recognised by its header, whatever the file is called (.db, .sqlite3, ...)."""
+    try:
+        with open(path, "rb") as fh:
+            return fh.read(len(SQLITE_MAGIC)) == SQLITE_MAGIC
+    except OSError:
+        return False
+
+
+def _is_sqlite_side_file(path: Path) -> bool:
+    """A -wal/-shm/-journal file whose base file is a SQLite database."""
+    for suffix in SQLITE_SIDE_FILES:
+        if path.name.endswith(suffix):
+            base = path.with_name(path.name[: -len(suffix)])
+            return base.is_file() and not base.is_symlink() and _is_sqlite(base)
+    return False
 
 
 def _copy_sqlite(src: Path, dst: Path) -> None:
@@ -324,7 +338,10 @@ def _copy_sqlite(src: Path, dst: Path) -> None:
     side = [Path(f"{src}{suffix}") for suffix in SQLITE_SIDE_FILES]
     existed = {p for p in side if os.path.lexists(p)}
     try:
-        source = sqlite3.connect(f"file:{src}?mode=ro", uri=True)
+        uri = (
+            "file:" + urllib.parse.quote(str(src)) + "?mode=ro"
+        )  # "#" or "?" in a name
+        source = sqlite3.connect(uri, uri=True)
         try:
             target = sqlite3.connect(dst)
             try:
@@ -359,7 +376,7 @@ def stage_export(
         dst = files_dir / rel
         dst.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         kind = "file"
-        if host_path.suffix in SQLITE_SUFFIXES and _is_sqlite(host_path):
+        if _is_sqlite(host_path):
             try:
                 _copy_sqlite(host_path, dst)
             except sqlite3.Error as exc:
@@ -423,9 +440,14 @@ def _tar_dir(staging: Path) -> bytes:
 def _passphrase(args: argparse.Namespace, confirm: bool) -> str:
     if args.passphrase_file:
         p = Path(args.passphrase_file)
-        if stat.S_IMODE(p.stat().st_mode) & 0o077:
+        try:
+            loose = stat.S_IMODE(p.stat().st_mode) & 0o077
+            value = p.read_text().rstrip("\r\n")
+        except (OSError, UnicodeDecodeError) as exc:
+            fail(f"cannot read the passphrase file {p}: {exc}")
+            raise AssertionError  # unreachable: fail() exits
+        if loose:
             fail(f"{p} must not be readable by group or others (chmod 600)")
-        value = p.read_text().rstrip("\r\n")
         if "\n" in value or "\r" in value:
             fail(
                 f"{p} must hold the passphrase on a single line (gpg reads only the first)"
@@ -450,27 +472,32 @@ def _gpg(args_list: list[str], passphrase: str, data: bytes) -> tuple[bytes, lis
         pass_r, pass_w = os.pipe()
         try:
             with open(os.path.join(gnupghome, "status"), "w+b") as status_fh:
-                proc = subprocess.Popen(
-                    [
-                        "gpg",
-                        "--homedir",
-                        gnupghome,
-                        "--batch",
-                        "--yes",
-                        "--quiet",
-                        "--pinentry-mode",
-                        "loopback",
-                        "--passphrase-fd",
-                        str(pass_r),
-                        "--status-fd",
-                        str(status_fh.fileno()),
-                        *args_list,
-                    ],
-                    stdin=subprocess.PIPE,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,
-                    pass_fds=(pass_r, status_fh.fileno()),
-                )
+                try:
+                    proc = subprocess.Popen(
+                        [
+                            "gpg",
+                            "--homedir",
+                            gnupghome,
+                            "--batch",
+                            "--yes",
+                            "--quiet",
+                            "--no-symkey-cache",
+                            "--pinentry-mode",
+                            "loopback",
+                            "--passphrase-fd",
+                            str(pass_r),
+                            "--status-fd",
+                            str(status_fh.fileno()),
+                            *args_list,
+                        ],
+                        stdin=subprocess.PIPE,
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.PIPE,
+                        pass_fds=(pass_r, status_fh.fileno()),
+                    )
+                except FileNotFoundError:
+                    fail("gpg is not installed (apt install gnupg)")
+                    raise AssertionError  # unreachable: fail() exits
                 os.close(pass_r)
                 pass_r = -1
                 try:
@@ -483,6 +510,17 @@ def _gpg(args_list: list[str], passphrase: str, data: bytes) -> tuple[bytes, lis
                 status_fh.seek(0)
                 status = status_fh.read().decode(errors="replace").splitlines()
         finally:
+            # No gpg-agent may outlive the temporary home (or hold anything in memory).
+            if shutil.which("gpgconf"):
+                try:
+                    subprocess.run(
+                        ["gpgconf", "--homedir", gnupghome, "--kill", "gpg-agent"],
+                        check=False,
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                    )
+                except OSError:
+                    pass  # best effort: the agent exits with its home directory anyway
             for fd in (pass_r, pass_w):
                 if fd >= 0:
                     os.close(fd)
@@ -537,7 +575,12 @@ def _safe_members(tar: tarfile.TarFile) -> list[tarfile.TarInfo]:
     members = []
     for m in tar.getmembers():
         name = Path(m.name)
-        if name.is_absolute() or ".." in name.parts or not (m.isfile() or m.isdir()):
+        if (
+            name.is_absolute()
+            or ".." in name.parts
+            or not (m.isfile() or m.isdir())
+            or (m.isfile() and name.parts in ((), (".",)))
+        ):
             fail(f"refusing archive member {m.name!r}")
         members.append(m)
     return members
@@ -566,7 +609,12 @@ def validate_item(raw: dict) -> Item:
         fail(f"refusing {path!r}: outside what {category!r} may write")
     if raw.get("kind", "file") not in ("file", "sqlite"):
         fail(f"refusing {path!r}: unknown kind")
-    mode = int(raw.get("mode", 0o600))
+    try:
+        mode = int(raw.get("mode", 0o600))
+        size = int(raw.get("size", 0))
+    except (TypeError, ValueError):
+        fail(f"refusing {path!r}: malformed mode or size")
+        raise AssertionError  # unreachable: fail() exits
     if category == "caddy" or path.endswith(".pub"):
         mode = 0o644
     elif category in ROOT_OWNED:
@@ -581,7 +629,7 @@ def validate_item(raw: dict) -> Item:
         group=group,
         mode=mode,
         sha256=str(raw.get("sha256", "")),
-        size=int(raw.get("size", 0)),
+        size=size,
         kind=raw.get("kind", "file"),
     )
 
@@ -609,6 +657,14 @@ def validate_logins(
 
 
 def unpack(blob: bytes, staging: Path) -> Manifest:
+    try:
+        _extract(blob, staging)
+    except (tarfile.TarError, EOFError, zlib.error, OSError) as exc:
+        fail(f"the archive is damaged: {exc}")
+    return _read_manifest(staging)
+
+
+def _extract(blob: bytes, staging: Path) -> None:
     with tarfile.open(fileobj=io.BytesIO(blob), mode="r:gz") as tar:
         members = _safe_members(tar)
         for m in members:
@@ -624,6 +680,9 @@ def unpack(blob: bytes, staging: Path) -> Manifest:
             with open(target, "wb") as fh:
                 shutil.copyfileobj(src, fh)
             os.chmod(target, 0o600)
+
+
+def _read_manifest(staging: Path) -> Manifest:
     try:
         raw = json.loads((staging / "manifest.json").read_text())
         shadow_file = staging / "shadow.json"
@@ -745,13 +804,6 @@ def _install(staged: Path, root: Path, item: Item, chown: bool, stamp: str) -> N
             if ids is not None:
                 os.fchown(out.fileno(), *ids)
             os.fchmod(out.fileno(), item.mode)
-        if item.kind == "sqlite":
-            # Stale -wal/-shm files beside a restored database would be replayed into it.
-            for side in (name + suffix for suffix in SQLITE_SIDE_FILES):
-                if exists(side):
-                    os.replace(
-                        side, backup_name(side, stamp), src_dir_fd=dfd, dst_dir_fd=dfd
-                    )
         if exists(name):
             # A hard link keeps the old file (or a planted symlink, itself) as the backup while
             # the name still points at it; the rename below then swaps atomically.
@@ -763,6 +815,14 @@ def _install(staged: Path, root: Path, item: Item, chown: bool, stamp: str) -> N
                 follow_symlinks=False,
             )
         os.replace(tmp_name, name, src_dir_fd=dfd, dst_dir_fd=dfd)
+        if item.kind == "sqlite":
+            # Stale -wal/-shm files beside the restored database would be replayed into it.
+            # Moved only now, so a failed swap leaves the old database with its own WAL.
+            for side in (name + suffix for suffix in SQLITE_SIDE_FILES):
+                if exists(side):
+                    os.replace(
+                        side, backup_name(side, stamp), src_dir_fd=dfd, dst_dir_fd=dfd
+                    )
     except BaseException:
         try:
             os.unlink(tmp_name, dir_fd=dfd)
@@ -838,6 +898,9 @@ def apply_import(
             )
     if dry_run:
         return
+    if live:
+        for owner, group in sorted({(i.owner, i.group) for i in chosen}):
+            _uid_gid(owner, group)  # a missing user stops the import before any write
     with services_stopped(cats) if live else contextlib.nullcontext():
         for item in chosen:
             _install(staging / "files" / item.path.lstrip("/"), root, item, live, stamp)
