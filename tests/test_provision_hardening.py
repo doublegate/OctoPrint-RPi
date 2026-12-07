@@ -1,0 +1,268 @@
+"""Tests for the provisioning tasks that close gaps found by the reference Pi's root inventory.
+
+- tailscale-cert: Caddy fetches the *.ts.net certificate from tailscaled, which allows it only
+  with TS_PERMIT_CERT_UID=caddy in /etc/default/tailscaled; nothing set it on a fresh card.
+- ssh: a drop-in disables root login and X11 forwarding. Password logins stay enabled on
+  purpose (the maintainer's fallback), and a config sshd rejects is never left in place.
+- wifi-powersave: NetworkManager keeps Wi-Fi power saving off, which drops packets on the Pi 3B.
+"""
+
+import importlib.util
+import sys
+from pathlib import Path
+
+import pytest
+
+SCRIPT = Path(__file__).resolve().parents[1] / "deploy" / "provision_ankerctl_host.py"
+
+
+@pytest.fixture(scope="module")
+def prov():
+    spec = importlib.util.spec_from_file_location("provision_ankerctl_host", SCRIPT)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def _ctx(prov, **kw):
+    kw.setdefault("assume_yes", True)
+    return prov.Context(**kw)
+
+
+def _record(prov, monkeypatch, fail_on=()):
+    calls = []
+
+    def fake_run(ctx, cmd, check=True, capture=False, **kw):
+        calls.append(cmd)
+        if any(" ".join(cmd).startswith(f) for f in fail_on) and check:
+            raise prov.TaskError(f"command failed: {' '.join(cmd)}")
+        return ""
+
+    monkeypatch.setattr(prov, "run", fake_run)
+    monkeypatch.setattr(prov, "have_cmd", lambda name: True)
+    return calls
+
+
+# --- tailscale-cert --------------------------------------------------------------------------
+
+DEFAULTS = (
+    "# Set the port to listen on for incoming VPN packets.\n"
+    'PORT="41641"\n'
+    "\n"
+    'FLAGS=""\n'
+    "TS_PERMIT_CERT_UID=caddy\n"
+    "TS_PERMIT_CERT_UID=caddy\n"
+)
+
+
+@pytest.mark.parametrize(
+    "before, after",
+    [
+        (
+            DEFAULTS,
+            '# Set the port to listen on for incoming VPN packets.\nPORT="41641"\n\nFLAGS=""\nTS_PERMIT_CERT_UID=caddy\n',
+        ),
+        (
+            'PORT="41641"\nFLAGS=""',
+            'PORT="41641"\nFLAGS=""\nTS_PERMIT_CERT_UID=caddy\n',
+        ),
+        ("TS_PERMIT_CERT_UID=root\n", "TS_PERMIT_CERT_UID=caddy\n"),
+    ],
+)
+def test_env_line_is_set_exactly_once(prov, before, after):
+    assert prov.with_env_line(before, "TS_PERMIT_CERT_UID", "caddy") == after
+
+
+def test_tailscale_cert_permits_caddy_and_restarts_tailscaled(
+    prov, tmp_path, monkeypatch
+):
+    defaults = tmp_path / "tailscaled"
+    defaults.write_text('PORT="41641"\nFLAGS=""\n')
+    defaults.chmod(0o640)  # an unusual mode (the Pi's is 0444; root writes it anyway)
+    monkeypatch.setattr(prov, "TAILSCALED_DEFAULTS", defaults)
+    calls = _record(prov, monkeypatch)
+    ctx = _ctx(prov)
+    prov.t_tailscale_cert(ctx)
+    assert defaults.read_text().endswith("TS_PERMIT_CERT_UID=caddy\n")
+    assert (defaults.stat().st_mode & 0o777) == 0o640, "the file keeps its mode"
+    assert ["systemctl", "try-restart", "tailscaled"] in calls
+    assert ["systemctl", "try-reload-or-restart", "caddy"] in calls, (
+        "caddy retries at once"
+    )
+    assert ctx.changed
+    calls.clear()
+    prov.t_tailscale_cert(_ctx(prov))
+    assert calls == [], "nothing to do the second time"
+
+
+def test_tailscale_cert_skips_without_tailscale(prov, tmp_path, monkeypatch):
+    monkeypatch.setattr(prov, "TAILSCALED_DEFAULTS", tmp_path / "absent")
+    calls = _record(prov, monkeypatch)
+    prov.t_tailscale_cert(_ctx(prov))
+    assert calls == []
+
+
+# --- ssh -------------------------------------------------------------------------------------
+
+
+def test_ssh_drop_in_keeps_password_logins(prov, tmp_path, monkeypatch):
+    drop_in = tmp_path / "sshd_config.d" / "10-ankerctl.conf"
+    monkeypatch.setattr(prov, "SSHD_DROP_IN", drop_in)
+    monkeypatch.setattr(prov, "_unit_active", lambda ctx, unit: True)
+    calls = _record(prov, monkeypatch)
+    prov.t_ssh(_ctx(prov))
+    text = drop_in.read_text()
+    assert "PermitRootLogin no" in text
+    assert "X11Forwarding no" in text
+    assert "PasswordAuthentication" not in text, "left to the operator by default"
+    assert ["sshd", "-t"] in calls
+    assert ["systemctl", "reload", "ssh"] in calls
+
+
+def test_ssh_drop_in_rejected_by_sshd_is_removed(prov, tmp_path, monkeypatch):
+    drop_in = tmp_path / "sshd_config.d" / "10-ankerctl.conf"
+    monkeypatch.setattr(prov, "SSHD_DROP_IN", drop_in)
+    calls = _record(prov, monkeypatch, fail_on=("sshd -t",))
+    with pytest.raises(prov.TaskError):
+        prov.t_ssh(_ctx(prov))
+    assert not drop_in.exists(), "sshd must never be left with a config it rejects"
+    assert not [c for c in calls if c[:2] == ["systemctl", "reload"]]
+
+
+def test_ssh_dry_run_changes_nothing(prov, tmp_path, monkeypatch):
+    drop_in = tmp_path / "10-ankerctl.conf"
+    monkeypatch.setattr(prov, "SSHD_DROP_IN", drop_in)
+    _record(prov, monkeypatch)
+    ctx = _ctx(prov, dry_run=True)
+    prov.t_ssh(ctx)
+    assert not drop_in.exists() and ctx.changed == []
+
+
+# --- wifi-powersave --------------------------------------------------------------------------
+
+
+def test_wifi_powersave_is_turned_off(prov, tmp_path, monkeypatch):
+    conf_dir = tmp_path / "conf.d"
+    conf_dir.mkdir()
+    monkeypatch.setattr(
+        prov, "NM_POWERSAVE_CONF", conf_dir / "90-ankerctl-wifi-powersave.conf"
+    )
+    _record(prov, monkeypatch)
+    ctx = _ctx(prov)
+    prov.t_wifi_powersave(ctx)
+    text = (conf_dir / "90-ankerctl-wifi-powersave.conf").read_text()
+    assert "[connection]" in text and "wifi.powersave = 2" in text
+    assert ctx.changed
+
+
+def test_wifi_powersave_skips_without_networkmanager(prov, tmp_path, monkeypatch):
+    monkeypatch.setattr(prov, "NM_POWERSAVE_CONF", tmp_path / "absent" / "x.conf")
+    _record(prov, monkeypatch)
+    ctx = _ctx(prov)
+    prov.t_wifi_powersave(ctx)
+    assert ctx.changed == []
+
+
+def test_new_tasks_run_in_a_sensible_order(prov):
+    names = list(prov.TASKS)
+    assert (
+        names.index("tailscale") < names.index("tailscale-cert") < names.index("verify")
+    )
+    assert names.index("ssh") < names.index("firewall")
+
+
+@pytest.mark.parametrize(
+    "text",
+    ['FLAGS=""\nTS_PERMIT_CERT_UID=caddy\nPORT=1\n', 'TS_PERMIT_CERT_UID="caddy"\n'],
+)
+def test_env_line_already_right_is_left_alone(prov, text):
+    assert prov.with_env_line(text, "TS_PERMIT_CERT_UID", "caddy") == text
+
+
+def test_tailscale_cert_dry_run_changes_nothing(prov, tmp_path, monkeypatch):
+    defaults = tmp_path / "tailscaled"
+    defaults.write_text("PORT=1\n")
+    monkeypatch.setattr(prov, "TAILSCALED_DEFAULTS", defaults)
+    calls = _record(prov, monkeypatch)
+    ctx = _ctx(prov, dry_run=True)
+    prov.t_tailscale_cert(ctx)
+    assert defaults.read_text() == "PORT=1\n" and calls == [] and ctx.changed == []
+
+
+def test_wifi_powersave_reloads_networkmanager_config_without_reconnecting(
+    prov, tmp_path, monkeypatch
+):
+    conf_dir = tmp_path / "conf.d"
+    conf_dir.mkdir()
+    monkeypatch.setattr(
+        prov, "NM_POWERSAVE_CONF", conf_dir / "90-ankerctl-wifi-powersave.conf"
+    )
+    calls = _record(prov, monkeypatch)
+    prov.t_wifi_powersave(_ctx(prov))
+    assert ["nmcli", "general", "reload", "conf"] in calls
+    assert not [c for c in calls if "up" in c or "down" in c or "reapply" in c]
+
+
+def test_wifi_powersave_dry_run_changes_nothing(prov, tmp_path, monkeypatch):
+    conf_dir = tmp_path / "conf.d"
+    conf_dir.mkdir()
+    monkeypatch.setattr(prov, "NM_POWERSAVE_CONF", conf_dir / "x.conf")
+    calls = _record(prov, monkeypatch)
+    ctx = _ctx(prov, dry_run=True)
+    prov.t_wifi_powersave(ctx)
+    assert list(conf_dir.iterdir()) == [] and calls == [] and ctx.changed == []
+
+
+def test_ssh_rejected_update_restores_the_previous_drop_in(prov, tmp_path, monkeypatch):
+    drop_in = tmp_path / "sshd_config.d" / "10-ankerctl.conf"
+    drop_in.parent.mkdir()
+    drop_in.write_text("# earlier version\n")
+    monkeypatch.setattr(prov, "SSHD_DROP_IN", drop_in)
+    _record(prov, monkeypatch, fail_on=("sshd -t",))
+    with pytest.raises(prov.TaskError):
+        prov.t_ssh(_ctx(prov))
+    assert drop_in.read_text() == "# earlier version\n"
+
+
+def test_ssh_not_running_is_not_reloaded(prov, tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        prov, "SSHD_DROP_IN", tmp_path / "sshd_config.d" / "10-ankerctl.conf"
+    )
+    calls = _record(prov, monkeypatch)
+    monkeypatch.setattr(prov, "_unit_active", lambda ctx, unit: False)
+    prov.t_ssh(_ctx(prov))
+    assert ["sshd", "-t"] in calls and not [
+        c for c in calls if c[:2] == ["systemctl", "reload"]
+    ]
+
+
+def test_ssh_skips_without_openssh_server(prov, tmp_path, monkeypatch):
+    drop_in = tmp_path / "sshd_config.d" / "10-ankerctl.conf"
+    monkeypatch.setattr(prov, "SSHD_DROP_IN", drop_in)
+    calls = _record(prov, monkeypatch)
+    monkeypatch.setattr(prov, "have_cmd", lambda name: name != "sshd")
+    prov.t_ssh(_ctx(prov))
+    assert calls == [] and not drop_in.exists()
+
+
+def test_unit_active_goes_through_run(prov, monkeypatch):
+    calls = []
+    monkeypatch.setattr(prov, "have_cmd", lambda name: True)
+    monkeypatch.setattr(
+        prov, "run", lambda ctx, cmd, **kw: calls.append(cmd) or "active\n"
+    )
+    assert prov._unit_active(_ctx(prov), "ssh") is True
+    assert calls == [["systemctl", "is-active", "ssh"]]
+
+
+def test_ssh_password_fallback_is_opt_in(prov, tmp_path, monkeypatch):
+    drop_in = tmp_path / "sshd_config.d" / "10-ankerctl.conf"
+    monkeypatch.setattr(prov, "SSHD_DROP_IN", drop_in)
+    _record(prov, monkeypatch)
+    monkeypatch.setattr(prov, "_unit_active", lambda ctx, unit: False)
+    prov.t_ssh(_ctx(prov, ssh_password_fallback=True))
+    assert "PasswordAuthentication yes" in drop_in.read_text()
+    assert prov.parse_args(["--ssh-password-fallback"]).ssh_password_fallback is True
+    assert prov.parse_args([]).ssh_password_fallback is False

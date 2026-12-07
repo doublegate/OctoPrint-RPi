@@ -20,6 +20,12 @@ The first public release will be v1.12.0, alongside the fork's v1.12.0.
   modes come from fixed per-category rules). Documented in `docs/operations/state-transplant.md`.
 - `.gitignore` excludes state archives, git bundles, NetworkManager profiles, Tailscale and SSH
   identities, env files, databases and passphrase files.
+- Provisioning tasks from the reference Pi's root inventory: `tailscale-cert` sets
+  `TS_PERMIT_CERT_UID=caddy` once (Caddy's `*.ts.net` certificate failed on a fresh card without
+  it); `ssh` disables root login and X11 forwarding (checked with `sshd -t`), and with the opt-in
+  `--ssh-password-fallback` keeps password logins as a fallback, overriding Imager's key-only
+  choice; `wifi-powersave` keeps Wi-Fi power saving off. The rebuild runbook imports with
+  `--skip wifi` and verifies that UFW is active (the old card had its rules staged but UFW off).
 - Provisioning for Raspberry Pi OS trixie (T-04.4-01): the release comes from `/etc/os-release`
   (trixie Lite has no `lsb_release`); Tailscale from its `raspbian` (32-bit) or `debian` (64-bit)
   repository for that release; log2ram from azlux's matching suite, pinned with an apt

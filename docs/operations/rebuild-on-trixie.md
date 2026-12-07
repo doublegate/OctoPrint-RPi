@@ -51,7 +51,8 @@ In Raspberry Pi Imager choose the Pi 3, the image above and the card, then **Edi
 - user `pi` with a password (the import later restores the old password hash);
 - Wi-Fi: SSID, password and the Wi-Fi country;
 - locale: your time zone and keyboard layout;
-- Services: enable SSH, public-key authentication only, with your public key.
+- Services: enable SSH with your public key. Whether password logins stay available is decided
+  in step 4: `--ssh-password-fallback` keeps them as a fallback, whatever Imager set.
 
 On trixie, Imager writes this as cloud-init configuration on the boot partition; the first boot
 applies it. Put the card in the Pi and power it on. The first boot takes a few minutes.
@@ -61,8 +62,9 @@ applies it. Put the card in the Pi and power it on. The first boot takes a few m
 Your SSH client warns that the host key changed: this card has new keys until the import puts
 the old ones back. Remove the old entry (`ssh-keygen -R <pi-host>`), log in, copy the two scripts
 and the archive over, then run the import with `--dry-run` first and then for real, as described
-in [Moving to a new SD card](state-transplant.md#use). After the import, SSH presents the old
-host key again; remove the temporary entry the same way.
+in [Moving to a new SD card](state-transplant.md#use). Add `--skip wifi`: Imager has already
+written the Wi-Fi profile, and the old card's profiles would sit next to it as duplicates. After
+the import, SSH presents the old host key again; remove the temporary entry the same way.
 
 ## 4. Build the host
 
@@ -71,11 +73,14 @@ everything around it:
 
 ```sh
 sudo python3 provision_ankerctl_host.py --dry-run --yes --install-ankerctl --ankerctl-ref <ref> \
-    --install-tailscale --enable-firewall --hostname <pi-host>.<tailnet>.ts.net
+    --install-tailscale --enable-firewall --ssh-password-fallback --hostname <pi-host>.<tailnet>.ts.net
 sudo python3 provision_ankerctl_host.py --yes --install-ankerctl --ankerctl-ref <ref> \
-    --install-tailscale --enable-firewall --hostname <pi-host>.<tailnet>.ts.net
+    --install-tailscale --enable-firewall --ssh-password-fallback --hostname <pi-host>.<tailnet>.ts.net
 sudo reboot   # the cgroup flag on the kernel command line takes effect
 ```
+
+`--ssh-password-fallback` keeps SSH password logins as a fallback for when no key is at hand.
+Leave it out for key-only SSH; then password logins follow what Imager set.
 
 Add `--captures-dir` and `--backup-dir` if the old card used them. The Tailscale state came with
 the import, so `tailscaled` comes up as the old node: no `tailscale up` is needed.
@@ -91,12 +96,14 @@ the import, so `tailscaled` comes up as the old node: no `tailscale up` is neede
 | Camera | the UI's camera view | live picture |
 | MQTT | the UI's status (temperatures, progress) | updates every few seconds |
 | Tailscale | `tailscale status` | the old node name and IP, no new device in the admin console |
-| Caddy | `systemctl status caddy` | active; the certificate is valid |
+| Caddy | `systemctl status caddy`; `grep TS_PERMIT_CERT_UID /etc/default/tailscaled` | active; the certificate is valid; exactly one line, `=caddy` |
+| SSH | `sudo sshd -T \| grep -E 'permitrootlogin\|x11forwarding\|passwordauthentication'` | `no`, `no`, and `yes` with `--ssh-password-fallback` (else Imager's choice) |
+| Wi-Fi power saving | `sudo iw dev wlan0 get power_save` | `Power save: off` |
 | Memory limits | `systemctl show ankerctl -p MemoryHigh -p MemoryMax` and `cat /sys/fs/cgroup/system.slice/ankerctl.service/memory.max` | 448M, 640M, and the cgroup file shows a number, not `max` |
 | Watchdog | `systemctl show -p RuntimeWatchdogUSec` | 15s |
 | Logs in RAM | `findmnt /var/log`; `ls /run/log/journal /var/log/journal` | `/var/log` is the log2ram mount; the journal exists only under `/run` |
 | Sysctl | `sysctl vm.min_free_kbytes` | 16384 |
-| Firewall | `sudo ufw status verbose` | SSH, HTTPS and the printer's PPPP rule |
+| Firewall | `sudo ufw status verbose` | `Status: active` (the old card had the rules staged but UFW off), SSH, HTTPS and the printer's PPPP rule |
 | Secrets | `sudo journalctl -b \| grep -c <first 6 characters of the API key>` | 0 |
 
 Then keep an eye on it for a week (sprint 4.4's soak): CPU, memory, temperature and SD-card
