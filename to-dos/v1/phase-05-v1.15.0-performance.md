@@ -28,44 +28,58 @@ measured before and after, against the audit's baselines.
 
 ## Sprint 5.1: PPPP and video hot path
 
-- [ ] **T-05.1-01** PERF-03: stop re-parsing and formatting every packet when debug logging is
+- [x] **T-05.1-01** PERF-03: stop re-parsing and formatting every packet when debug logging is
       off; poll only active channels. *Target:* the audit measured 85–100% of one Pi core at
       720p video; aim for under 40%.
-- [ ] **T-05.1-02** PERF-09: `deque` for `backlog`/`txqueue`, set membership for acks.
-- [ ] **T-05.1-03** PERF-08: build the CRC function once.
-- [ ] **T-05.1-04** PERF-14: protocol and crypto micro-costs (`xor_bytes`, per-packet `AES.new`,
+      Done: [fork #20](https://github.com/doublegate/ankermake-m5-protocol/pull/20); stream CPU per packet 40.5 -> 18.1 µs on a workstation; the Pi figure comes with the staging run.
+- [x] **T-05.1-02** PERF-09: `deque` for `backlog`/`txqueue`, set membership for acks.
+      Done: [fork #20](https://github.com/doublegate/ankermake-m5-protocol/pull/20); 50 MiB backlog drain 489 -> 201 ms; also fixed a retransmission burst after a stall.
+- [x] **T-05.1-03** PERF-08: build the CRC function once.
+      Done in v1.14.0: crcmod was replaced by `binascii.crc_hqx`, which has no per-call setup.
+- [x] **T-05.1-04** PERF-14: protocol and crypto micro-costs (`xor_bytes`, per-packet `AES.new`,
       CRC concatenation). Only where measured.
+      Closed without change: measured at a few µs per MQTT message at 2 to 10 messages a second, under 0.05% CPU even on the Pi.
 
 ## Sprint 5.2: web request path
 
-- [ ] **T-05.2-01** PERF-04: cache `BaseConfigManager.load()` with invalidation on save; no
+- [x] **T-05.2-01** PERF-04: cache `BaseConfigManager.load()` with invalidation on save; no
       throwaway `Config()` defaults per request.
-- [ ] **T-05.2-02** PERF-11: remove repeated per-request work on `GET /`; make idle console-log
+      Done: [fork #21](https://github.com/doublegate/ankermake-m5-protocol/pull/21); steady-state requests read `default.json` 0 times (were 1 to 2).
+- [x] **T-05.2-02** PERF-11: remove repeated per-request work on `GET /`; make idle console-log
       polling cheap (or push it over the event stream).
-- [ ] **T-05.2-03** PERF-05: drop the unused `user_agents` import (about 30% of `import web`)
+      Done: [fork #21](https://github.com/doublegate/ankermake-m5-protocol/pull/21); idle console poll 50 -> 1 µs, ffmpeg lookup and country codes cached.
+- [x] **T-05.2-03** PERF-05: drop the unused `user_agents` import (about 30% of `import web`)
       and defer heavy imports in the CLI.
-- [ ] **T-05.2-04** PERF-12: throttle front-end polling when the tab is hidden; non-allocating
+      Done: `user_agents` left in v1.14.0; [fork #21](https://github.com/doublegate/ankermake-m5-protocol/pull/21) keeps Flask out of CLI commands (`--help` ~0.28 -> ~0.22 s).
+- [x] **T-05.2-04** PERF-12: throttle front-end polling when the tab is hidden; non-allocating
       `escapeHtml`.
-- [ ] **T-05.2-05** Release the upload buffer when a transfer fails. Measured on the Pi with
+      Done: [fork #21](https://github.com/doublegate/ankermake-m5-protocol/pull/21); a hidden tab makes no requests and the chart redraws only for new samples. The non-allocating `escapeHtml` arrives with v1.12.0.
+- [x] **T-05.2-05** Release the upload buffer when a transfer fails. Measured on the Pi with
       1.11.2: after a 45 MiB upload that could not reach the printer, the service kept ~45 MB
       until the next request (the exception path still references the buffer). Bounded, not a
       leak. *Accept:* `memory.stat` anon returns to baseline right after a failed upload.
+      Done: [fork #21](https://github.com/doublegate/ankermake-m5-protocol/pull/21); a failed 20 MB upload leaves 0.4 MB behind (was 21.3 MB until the next GC).
 
 ## Sprint 5.3: storage
 
-- [ ] **T-05.3-01** PERF-06: remove the `os.path.realpath()` syscall storm in history
+- [x] **T-05.3-01** PERF-06: remove the `os.path.realpath()` syscall storm in history
       decoration (55–89% of `/api/history` latency).
-- [ ] **T-05.3-02** PERF-07: SQLite indexes for the sort, drop the redundant index, scoped
+      Done: [fork #22](https://github.com/doublegate/ankermake-m5-protocol/pull/22); one `lstat()` per archive.
+- [x] **T-05.3-02** PERF-07: SQLite indexes for the sort, drop the redundant index, scoped
       `_prune()` queries, and throttle prune threads to one at a time.
+      Done: [fork #22](https://github.com/doublegate/ankermake-m5-protocol/pull/22); pages flat at ~0.3 ms up to 5,000 rows, one snapshot per page, prune cut-off by index seek, one prune at a time.
 
 ## Sprint 5.4: threads, cameras and timelapse
 
-- [ ] **T-05.4-01** PERF-10: fewer idle wake-ups (event waits instead of polling loops); share
+- [x] **T-05.4-01** PERF-10: fewer idle wake-ups (event waits instead of polling loops); share
       websocket fan-out per tab.
-- [ ] **T-05.4-02** PERF-13 + FEAT-06: one shared MJPEG broadcaster per camera with a short-TTL
+      Done: [fork #23](https://github.com/doublegate/ankermake-m5-protocol/pull/23); stopped services sleep until started, PPPP loop spin guard. Merging the per-tab websockets is deferred (a protocol change).
+- [x] **T-05.4-02** PERF-13 + FEAT-06: one shared MJPEG broadcaster per camera with a short-TTL
       frame cache, instead of an `ffmpeg` transcode per client; stream caps for the Pi.
-- [ ] **T-05.4-03** OPS-17 + FEAT-05 (encoding part): Pi-friendly timelapse assembly (capped
+      Done: [fork #23](https://github.com/doublegate/ankermake-m5-protocol/pull/23); one ffmpeg per camera stream for any number of viewers. No frame cache for snapshots yet.
+- [x] **T-05.4-03** OPS-17 + FEAT-05 (encoding part): Pi-friendly timelapse assembly (capped
       threads, faster preset or hardware encoder where available, no 120 s timeout failures).
+      Done: [fork #23](https://github.com/doublegate/ankermake-m5-protocol/pull/23); x264 `veryfast`, 2 threads, 600 s, all configurable. The snapshot-listing `stat()` cache was left out (the Snapshots tab polls only while visible now).
 
 ## Sprint 5.5: release v1.15.0
 

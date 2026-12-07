@@ -1,0 +1,85 @@
+# Performance
+
+Before and after numbers for the v1.15.0 performance phase ([phase 5](https://github.com/doublegate/OctoPrint-RPi/blob/main/to-dos/v1/phase-05-v1.15.0-performance.md)).
+Every change was measured on the fork's `dev/v1.15` branch with a benchmark that lives in the
+fork, so the numbers can be reproduced:
+
+```sh
+python benchmarks/bench_pppp_hotpath.py     # PPPP packets, channels, a simulated 720p stream
+python benchmarks/bench_web_requests.py     # web routes and config reads per request
+python benchmarks/bench_history.py          # print history pages, counts, prune, WAL
+```
+
+The numbers below come from a desktop workstation, with logging at `WARNING` as in production. A
+Raspberry Pi 3B is roughly ten times slower per core; the Pi's own figures are added during the
+v1.15.0 staging run with the printer on.
+
+## PPPP and video (sprint 5.1)
+
+| Measure | Before | After |
+|---|---|---|
+| 720p stream: CPU per received packet | 40.5 µs | 18.1 µs |
+| `send` of a 1 KB DRW packet | 12.9 µs | 5.1 µs |
+| `send` of an ACK | 10.2 µs | 5.2 µs |
+| `recv` of a 1 KB DRW packet | 8.7 µs | 4.8 µs |
+| idle `poll` (8 channels) | 8.1 µs | 2.8 µs |
+| draining a 10 MiB channel backlog | 67 ms | 39 ms |
+| draining a 50 MiB channel backlog | 489 ms | 201 ms |
+
+What changed: no re-parse of every sent packet; packet logging built only when DEBUG is on; idle
+channels skip their lock and clock; writers are woken by the ACK that frees them instead of by
+every poll; deque and heap queues. A retransmission burst after a stall (each overdue packet sent
+about 20 times in one poll) was fixed on the way.
+
+## Web requests (sprint 5.2)
+
+| Measure | Before | After |
+|---|---|---|
+| `GET /api/settings/camera` | 707 µs, 2 config reads | 457 µs, 0 reads |
+| `GET /api/settings/filament-service` | 737 µs, 2 reads | 505 µs, 0 reads |
+| `GET /api/printers` | 455 µs, 1 read | 335 µs, 0 reads |
+| `GET /` (page) | 1,507 µs | 1,351 µs (the rest is template rendering) |
+| idle console-log poll (2,000 lines kept) | 50 µs | 1 µs |
+| `ankerctl --help` | ~0.28 s | ~0.22 s |
+| memory held after a failed 20 MB upload | 21.3 MB until the next GC | 0.4 MB |
+| hidden browser tab: requests in 6 s | 5 | 0 (2 at once when shown again) |
+
+What changed: the configuration is parsed once per change of `default.json` and copied out; log and
+alert polls take only new entries; the ffmpeg lookup is cached; CLI commands no longer import Flask;
+background browser tabs stop polling; the upload route no longer keeps a failed upload in memory.
+
+## Print history (sprint 5.3)
+
+| Measure | 500 rows | 5,000 rows |
+|---|---|---|
+| history page, one printer | 1.19 → 0.30 ms | 2.36 → 0.32 ms |
+| third page | 1.21 → 0.31 ms | 3.02 → 0.33 ms |
+| all printers | 1.15 → 0.34 ms | 1.18 → 0.36 ms |
+| count | 0.017 → 0.010 ms | 0.15 → 0.06 ms |
+| no-op prune | 0.62 → 0.50 ms | 10.6 → 6.8 ms |
+| WAL written per print | 32 → 36 KiB | 33 → 37 KiB |
+
+What changed: one `lstat()` per archive instead of four `realpath()` calls and two `exists()`; pages
+read in order from a `(printer_index, id)` index instead of a sort over every matching row; a page
+and its counts read from one snapshot; the prune cut-off is one index seek. Writes per print grew
+by one index page (about 4 KiB); dropping the `(printer_index, status)` index instead would have cut
+them to 28 KiB but made the active-print check 70x slower, so it stays.
+
+## Threads, cameras and timelapse (sprint 5.4)
+
+| Measure | Before | After |
+|---|---|---|
+| ffmpeg processes for 3 viewers of one camera | 3 | 1 |
+| wake-ups of one stopped service in 0.5 s | 5 | at most 1 |
+| timelapse encoder | x264 `medium`, every core, 120 s limit | `veryfast`, 2 threads, 600 s limit |
+
+What changed: one shared transcode per camera stream, stopped 5 s after the last viewer; stopped
+services sleep until started; timelapse assembly settings suited to a Pi 3B and configurable
+(`TIMELAPSE_FFMPEG_PRESET`, `TIMELAPSE_FFMPEG_THREADS`, `TIMELAPSE_ASSEMBLY_TIMEOUT_SEC`).
+
+## On the Pi
+
+To be measured on the Raspberry Pi 3B in the v1.15.0 staging run: CPU during 720p video, `GET /`
+and `/api/history` latency, timelapse assembly time for a long print, and the SD card's write rate
+over a day (`/proc/diskstats`, sectors written to `mmcblk0`), against the same measurements on
+v1.14.0.

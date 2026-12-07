@@ -74,6 +74,7 @@ nav = [
     { "Environment variables" = "reference/environment.md" },
     { "Endpoints and ports" = "reference/endpoints.md" },
     { "Files on the Pi" = "reference/files.md" },
+    { "Performance" = "reference/performance.md" },
     { "Glossary" = "reference/glossary.md" },
   ] },
   { "Reviews" = [
