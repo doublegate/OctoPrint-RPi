@@ -51,15 +51,17 @@ Every category can be left out with `--skip <category>`, or chosen with `--only 
 
 ## Use
 
-On the **old** card:
+Copy `deploy/pi_state_transplant.py` to both cards (it needs only Python 3.9+ and `gpg`). On
+the **old** card:
 
 ```sh
 sudo python3 pi_state_transplant.py export --list   # what would go in; writes nothing
 sudo python3 pi_state_transplant.py export          # writes ~pi/pi-state-<host>-<date>.tar.gpg
 ```
 
-Copy the archive off the card (for example `scp octopi:pi-state-*.tar.gpg .`) and keep it next to
-your other backups.
+Copy the archive off the card (for example `scp <pi-host>:pi-state-*.tar.gpg .`) and keep it next
+to your other backups. The export stages everything in RAM; if timelapses and the G-code archive
+do not fit, it says so before asking for the passphrase, and `--no-media` leaves them out.
 
 On the **new** card, after the first boot and before the provisioning script:
 
@@ -68,13 +70,21 @@ sudo python3 pi_state_transplant.py import pi-state-<host>-<date>.tar.gpg --dry-
 sudo python3 pi_state_transplant.py import pi-state-<host>-<date>.tar.gpg
 ```
 
-The import stops `tailscaled` and `ankerctl` while it writes their files, restarts SSH so the
-host keys take effect, reloads NetworkManager and Caddy, and starts the services again.
+The import stops `tailscaled` and `ankerctl` while it writes their files if they are running, and
+starts them again afterwards (also when a write fails); services that were not running stay
+stopped. It restarts SSH so the host keys take effect, reloads NetworkManager, and reloads Caddy
+if it runs. Directories it has to create get the modes their readers need: `0755` (so the `caddy`
+user reaches `/etc/caddy/Caddyfile`), `0700` for `~pi/.ssh`, `~pi/.config/ankerctl`,
+`/var/lib/tailscale` and the NetworkManager connections.
 
 ## Notes
 
 - Databases are copied with SQLite's backup API, so a running ankerctl gives a consistent copy;
-  stopping it first is not needed.
-- A user that does not exist on the new card is skipped with a warning; create it first (the
-  first-boot configuration does this for `pi`).
+  stopping it first is not needed. If a database cannot be read consistently (locked, say), the
+  export stops rather than copy a torn file. Stale `-wal`/`-shm` files next to a restored database
+  are kept as backups, not replayed into it.
+- The `pi` user must exist on the new card before the import (the first-boot configuration
+  creates it): files owned by `pi` cannot be installed without it. For password hashes, a missing
+  user is skipped with a warning.
+- Backups the import leaves behind (`<file>.bak-<time>`) are never exported again.
 - Groups that do not exist on the new card are left out; the rest are added to `pi`.

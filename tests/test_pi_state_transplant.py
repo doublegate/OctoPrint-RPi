@@ -451,3 +451,194 @@ def test_export_does_not_follow_a_symlinked_data_directory(tmp_path):
     (root / "home/pi/.config").mkdir(parents=True)
     (root / "home/pi/.config/ankerctl").symlink_to(outside)
     assert pst.collect_paths(root, {"ankerctl-data"}, with_media=True) == []
+
+
+# --- review round: agy and Codex findings ---------------------------------------------------
+
+
+def _import(capsys, archive, new_root, passfile, *extra):
+    return _run(
+        capsys, "import", str(archive), "--root", str(new_root),
+        "--passphrase-file", str(passfile), *extra,
+    )  # fmt: skip
+
+
+def test_export_leaves_out_earlier_backups_so_the_archive_stays_importable(
+    capsys, old_root, passfile, tmp_path
+):
+    (old_root / "etc/ssh/ssh_host_ed25519_key.bak-20261206191733").write_text("OLD")
+    (old_root / "etc/ssh/ssh_host_ed25519_key-cert.pub").write_text("CERT")
+    (old_root / "home/pi/.config/ankerctl/default.json.bak-20261206191733").write_text(
+        "{}"
+    )
+    names = [p.name for _, p in pst.collect_paths(old_root, set(pst.CATEGORIES), True)]
+    assert not [n for n in names if ".bak-" in n or n.endswith("-cert.pub")]
+    archive, _ = _export(capsys, old_root, passfile, tmp_path)
+    new_root = tmp_path / "new"
+    new_root.mkdir()
+    code, _ = _import(capsys, archive, new_root, passfile, "--dry-run")
+    assert code == 0
+
+
+def test_new_parent_directories_get_modes_their_readers_need(
+    capsys, old_root, passfile, tmp_path
+):
+    archive, _ = _export(capsys, old_root, passfile, tmp_path)
+    new_root = tmp_path / "new"
+    new_root.mkdir()
+    assert _import(capsys, archive, new_root, passfile)[0] == 0
+    modes = {
+        "etc/caddy": 0o755,  # the caddy user must reach the Caddyfile
+        "etc/ssh": 0o755,
+        "var/lib/tailscale": 0o700,
+        "etc/NetworkManager/system-connections": 0o700,
+        "home/pi/.ssh": 0o700,
+        "home/pi/.config/ankerctl": 0o700,
+    }
+    for rel, mode in modes.items():
+        assert stat.S_IMODE((new_root / rel).stat().st_mode) == mode, rel
+
+
+def test_import_moves_stale_sqlite_side_files_aside(
+    capsys, old_root, passfile, tmp_path
+):
+    archive, _ = _export(capsys, old_root, passfile, tmp_path)
+    new_root = tmp_path / "new"
+    data = new_root / "home/pi/.config/ankerctl"
+    data.mkdir(parents=True)
+    (data / "history.db-wal").write_text("stale")
+    (data / "history.db-shm").write_text("stale")
+    assert _import(capsys, archive, new_root, passfile)[0] == 0
+    assert not (data / "history.db-wal").exists()
+    assert not (data / "history.db-shm").exists()
+    assert list(data.glob("history.db-wal.bak-*"))
+    conn = sqlite3.connect(data / "history.db")
+    try:
+        assert conn.execute("SELECT v FROM t").fetchall() == [("in-the-wal",)]
+    finally:
+        conn.close()
+
+
+def test_export_fails_rather_than_copy_a_database_it_cannot_read_consistently(
+    old_root, tmp_path, monkeypatch
+):
+    def locked(src, dst):
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(pst, "_copy_sqlite", locked)
+    staging = tmp_path / "staging"
+    staging.mkdir()
+    with pytest.raises(SystemExit):
+        pst.stage_export(old_root, staging, {"ankerctl-data"}, True)
+
+
+def test_a_db_named_file_that_is_not_sqlite_is_copied_as_bytes(old_root, tmp_path):
+    (old_root / "home/pi/.config/ankerctl/notes.db").write_text("plain text")
+    staging = tmp_path / "staging"
+    staging.mkdir()
+    manifest = pst.stage_export(old_root, staging, {"ankerctl-data"}, True)
+    kinds = {Path(i.path).name: i.kind for i in manifest.items}
+    assert kinds["notes.db"] == "file"
+    assert kinds["history.db"] == "sqlite"
+
+
+def test_side_files_the_copy_creates_belong_to_the_database_owner(
+    tmp_path, monkeypatch
+):
+    db = tmp_path / "closed.db"
+    conn = sqlite3.connect(db)
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("CREATE TABLE t (v)")
+    conn.commit()
+    conn.close()  # the last close removes -wal and -shm
+    before = {p.name for p in tmp_path.iterdir()}
+    chowned = []
+    monkeypatch.setattr(
+        pst.os,
+        "chown",
+        lambda p, u, g, follow_symlinks=True: chowned.append((Path(p).name, u, g)),
+    )
+    pst._copy_sqlite(db, tmp_path / "copy.db")
+    created = {p.name for p in tmp_path.iterdir()} - before - {"copy.db"}
+    st = db.stat()
+    assert {name for name, _, _ in chowned} == created
+    assert all((u, g) == (st.st_uid, st.st_gid) for _, u, g in chowned)
+
+
+@pytest.mark.parametrize(
+    "manifest_text", ["not json", '{"format": 1, "items": "x"}', None]
+)
+def test_malformed_manifest_is_refused_cleanly(tmp_path, manifest_text):
+    staging = tmp_path / "staging"
+    staging.mkdir()
+    if manifest_text is not None:
+        (staging / "manifest.json").write_text(manifest_text)
+    (staging / "placeholder").write_text("x")
+    with pytest.raises(SystemExit):
+        pst.unpack(pst._tar_dir(staging), tmp_path / "out")
+
+
+def test_duplicate_manifest_paths_are_refused(tmp_path):
+    staging = tmp_path / "staging"
+    (staging / "files/etc").mkdir(parents=True)
+    (staging / "files/etc/ankerctl.env").write_text("x")
+    item = _item(sha256=pst._sha256(staging / "files/etc/ankerctl.env"))
+    manifest = {"format": pst.FORMAT_VERSION, "items": [item, item], "groups": {}}
+    (staging / "manifest.json").write_text(json.dumps(manifest))
+    with pytest.raises(SystemExit):
+        pst.unpack(pst._tar_dir(staging), tmp_path / "out")
+
+
+def test_plaintext_is_never_staged_on_disk(monkeypatch, tmp_path):
+    monkeypatch.setattr(pst, "SHM", tmp_path / "no-shm")
+    with pytest.raises(SystemExit):
+        pst._ram_dir()
+
+
+def test_export_refuses_when_staging_would_not_fit_in_ram(
+    capsys, old_root, passfile, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(pst, "_ram_free", lambda: 10)
+    with pytest.raises(SystemExit):
+        _export(capsys, old_root, passfile, tmp_path)
+    assert "--no-media" in capsys.readouterr().err
+
+
+def test_existing_output_is_refused_before_any_work(old_root, passfile, tmp_path):
+    out = tmp_path / "exists.tar.gpg"
+    out.write_text("keep me")
+    with pytest.raises(SystemExit):
+        pst.main(
+            [
+                "export",
+                "--root",
+                str(old_root),
+                "--passphrase-file",
+                str(passfile),
+                "--output",
+                str(out),
+            ]
+        )
+    assert out.read_text() == "keep me"
+
+
+def test_passphrase_file_keeps_inner_and_boundary_spaces(tmp_path):
+    p = tmp_path / "pass"
+    p.write_text("  spaced passphrase here  \n")
+    os.chmod(p, 0o600)
+    args = pst.parse_args(["import", "x", "--passphrase-file", str(p)])
+    assert pst._passphrase(args, confirm=False) == "  spaced passphrase here  "
+
+
+def test_only_services_that_were_running_are_stopped_and_started_again(monkeypatch):
+    calls = []
+    monkeypatch.setattr(pst, "_systemctl", lambda *a: calls.append(a))
+    monkeypatch.setattr(pst, "_is_active", lambda unit: unit == "ankerctl")
+    monkeypatch.setattr(pst.shutil, "which", lambda name: "/usr/bin/" + name)
+    with (
+        pytest.raises(RuntimeError),
+        pst.services_stopped({"ankerctl-env", "tailscale"}),
+    ):
+        calls.append(("body",))
+        raise RuntimeError("install failed")
+    assert calls == [("stop", "ankerctl"), ("body",), ("start", "ankerctl")]

@@ -42,8 +42,9 @@ jobs:
       - run: ruff format --check --target-version py39 deploy/provision_ankerctl_host.py deploy/pi_state_transplant.py
       - run: ruff check scripts tests
       - run: ruff format --check scripts tests
-      - name: Tests (provisioning script)
+      - name: Tests (provisioning and state-transplant scripts)
         run: |
+          gpg --version >/dev/null  # the transplant tests skip without gpg; fail loudly instead
           python -m pip install "pytest==${PYTEST_VERSION}"
           python -m pytest -q tests
 

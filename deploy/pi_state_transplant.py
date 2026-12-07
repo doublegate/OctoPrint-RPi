@@ -52,6 +52,7 @@ Python 3.9+ standard library only (it runs on bookworm and on trixie).
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime as _dt
 import getpass
 import grp
@@ -106,6 +107,25 @@ ALLOWED_PATHS = {
     "octoprint": re.compile(rf"{_HOME}/\.octoprint/[^\x00]+"),
 }
 ROOT_OWNED = {"ankerctl-env", "caddy", "ssh-host-keys", "tailscale", "wifi"}
+# Directories the import may have to create, and who may enter them. Everything else it
+# creates is 0755: the caddy user, for one, must reach /etc/caddy/Caddyfile.
+PRIVATE_DIRS = {
+    f"{_HOME}/.ssh",
+    f"{_HOME}/.config/ankerctl",
+    f"{_HOME}/.octoprint",
+    "/var/lib/tailscale",
+    "/etc/NetworkManager/system-connections",
+}
+# Services whose files a category replaces; stopped while it writes, if they were running.
+SERVICE_OF = {
+    "tailscale": "tailscaled",
+    "ankerctl-data": "ankerctl",
+    "ankerctl-env": "ankerctl",
+}
+# Files this tool leaves behind (<file>.bak-<time>, temporary files); never exported again.
+LEFTOVER_NAME = re.compile(r"\.bak-\d{14}$|\.transplant-\d+$")
+SQLITE_MAGIC = b"SQLite format 3\x00"
+SHM = Path("/dev/shm")
 SHADOW_USERS = {SERVICE_USER, "root"}
 SHADOW_HASH = re.compile(r"\$[0-9a-z]+\$[^:\s]+")
 ALLOWED_GROUPS = {
@@ -207,8 +227,15 @@ def collect_paths(
     found: list[tuple[str, Path]] = []
 
     def add(cat: str, p: Path) -> None:
-        if cat in categories and p.is_file() and not p.is_symlink():
-            found.append((cat, p))
+        if cat not in categories or not p.is_file() or p.is_symlink():
+            return
+        # Export only what import accepts: earlier backups and names outside the category's
+        # allowlist (an SSH certificate, say) would make the whole archive unimportable.
+        if LEFTOVER_NAME.search(p.name):
+            return
+        if not ALLOWED_PATHS[cat].fullmatch("/" + p.relative_to(root).as_posix()):
+            return
+        found.append((cat, p))
 
     def add_tree(cat: str, base: Path, skip_dirs: tuple[str, ...] = ()) -> None:
         if cat not in categories or not base.is_dir():
@@ -274,17 +301,38 @@ def read_groups(root: Path, user: str = SERVICE_USER) -> list[str]:
     return sorted(members)
 
 
+def _is_sqlite(path: Path) -> bool:
+    with open(path, "rb") as fh:
+        return fh.read(len(SQLITE_MAGIC)) == SQLITE_MAGIC
+
+
 def _copy_sqlite(src: Path, dst: Path) -> None:
-    """Consistent copy of a live SQLite database (WAL content included) via the backup API."""
-    source = sqlite3.connect(f"file:{src}?mode=ro", uri=True)
+    """Consistent copy of a live SQLite database (WAL content included) via the backup API.
+
+    Opening a WAL database can create its -wal/-shm files. Run as root, they would be
+    root-owned and lock the service user out of its own database on this card (the rollback
+    card), so any side file the copy creates is handed to the database's owner.
+    """
+    side = [Path(f"{src}{suffix}") for suffix in SQLITE_SIDE_FILES]
+    existed = {p for p in side if os.path.lexists(p)}
     try:
-        target = sqlite3.connect(dst)
+        source = sqlite3.connect(f"file:{src}?mode=ro", uri=True)
         try:
-            source.backup(target)
+            target = sqlite3.connect(dst)
+            try:
+                source.backup(target)
+            finally:
+                target.close()
         finally:
-            target.close()
+            source.close()
     finally:
-        source.close()
+        st = src.stat()
+        for p in side:
+            if p not in existed and os.path.lexists(p) and not p.is_symlink():
+                try:
+                    os.chown(p, st.st_uid, st.st_gid, follow_symlinks=False)
+                except OSError as exc:
+                    warn(f"could not give {p} back to its owner: {exc.strerror}")
 
 
 def stage_export(
@@ -303,12 +351,14 @@ def stage_export(
         dst = files_dir / rel
         dst.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         kind = "file"
-        if host_path.suffix in SQLITE_SUFFIXES:
+        if host_path.suffix in SQLITE_SUFFIXES and _is_sqlite(host_path):
             try:
                 _copy_sqlite(host_path, dst)
-                kind = "sqlite"
-            except sqlite3.DatabaseError:
-                shutil.copyfile(host_path, dst)  # not a database after all: raw bytes
+            except sqlite3.Error as exc:
+                fail(
+                    f"cannot copy {host_path} consistently ({exc}); stop ankerctl and retry"
+                )
+            kind = "sqlite"
         else:
             shutil.copyfile(host_path, dst)
         os.chmod(dst, 0o600)
@@ -367,7 +417,7 @@ def _passphrase(args: argparse.Namespace, confirm: bool) -> str:
         p = Path(args.passphrase_file)
         if stat.S_IMODE(p.stat().st_mode) & 0o077:
             fail(f"{p} must not be readable by group or others (chmod 600)")
-        value = p.read_text().strip()
+        value = p.read_text().rstrip("\r\n")
     else:
         value = getpass.getpass("Archive passphrase: ")
         if confirm and getpass.getpass("Repeat passphrase: ") != value:
@@ -380,57 +430,56 @@ def _passphrase(args: argparse.Namespace, confirm: bool) -> str:
 def _gpg(args_list: list[str], passphrase: str, data: bytes) -> tuple[bytes, list[str]]:
     """Run gpg with the passphrase on a pipe (never argv or the environment).
 
-    Returns gpg's output and its machine-readable status lines (--status-fd).
+    Returns gpg's output and its machine-readable status lines. Status goes to a file in the
+    private, RAM-backed gpg home, not a pipe, so a chatty gpg cannot fill a pipe and deadlock.
     """
-    pass_r, pass_w = os.pipe()
-    status_r, status_w = os.pipe()
-    try:
-        with tempfile.TemporaryDirectory(
-            prefix="gpghome-", dir=_ram_dir()
-        ) as gnupghome:
-            os.chmod(gnupghome, 0o700)
-            proc = subprocess.Popen(
-                [
-                    "gpg",
-                    "--homedir",
-                    gnupghome,
-                    "--batch",
-                    "--yes",
-                    "--quiet",
-                    "--pinentry-mode",
-                    "loopback",
-                    "--passphrase-fd",
-                    str(pass_r),
-                    "--status-fd",
-                    str(status_w),
-                    *args_list,
-                ],
-                stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                pass_fds=(pass_r, status_w),
-            )
-            os.close(pass_r)
-            pass_r = -1
-            os.close(status_w)
-            status_w = -1
-            os.write(pass_w, (passphrase + "\n").encode())
-            os.close(pass_w)
-            pass_w = -1
-            out, errout = proc.communicate(data)
-            with os.fdopen(status_r, "rb") as fh:
-                status_r = -1
-                status = fh.read().decode(errors="replace").splitlines()
-            if proc.returncode != 0:
-                msg = errout.decode(errors="replace").strip().splitlines()[-1:] or [
-                    "gpg failed"
-                ]
-                fail(f"gpg: {msg[0]}")
-            return out, status
-    finally:
-        for fd in (pass_r, pass_w, status_r, status_w):
-            if fd >= 0:
-                os.close(fd)
+    with tempfile.TemporaryDirectory(prefix="gpghome-", dir=_ram_dir()) as gnupghome:
+        os.chmod(gnupghome, 0o700)
+        pass_r, pass_w = os.pipe()
+        try:
+            with open(os.path.join(gnupghome, "status"), "w+b") as status_fh:
+                proc = subprocess.Popen(
+                    [
+                        "gpg",
+                        "--homedir",
+                        gnupghome,
+                        "--batch",
+                        "--yes",
+                        "--quiet",
+                        "--pinentry-mode",
+                        "loopback",
+                        "--passphrase-fd",
+                        str(pass_r),
+                        "--status-fd",
+                        str(status_fh.fileno()),
+                        *args_list,
+                    ],
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    pass_fds=(pass_r, status_fh.fileno()),
+                )
+                os.close(pass_r)
+                pass_r = -1
+                try:
+                    os.write(pass_w, (passphrase + "\n").encode())
+                except BrokenPipeError:
+                    pass  # gpg exited early; its error is reported below
+                os.close(pass_w)
+                pass_w = -1
+                out, errout = proc.communicate(data)
+                status_fh.seek(0)
+                status = status_fh.read().decode(errors="replace").splitlines()
+        finally:
+            for fd in (pass_r, pass_w):
+                if fd >= 0:
+                    os.close(fd)
+    if proc.returncode != 0:
+        msg = errout.decode(errors="replace").strip().splitlines()[-1:] or [
+            "gpg failed"
+        ]
+        fail(f"gpg: {msg[0]}")
+    return out, status
 
 
 def _decrypt(passphrase: str, ciphertext: bytes) -> bytes:
@@ -455,9 +504,16 @@ def _decrypt(passphrase: str, ciphertext: bytes) -> bytes:
     return plaintext
 
 
-def _ram_dir() -> str | None:
-    shm = Path("/dev/shm")
-    return str(shm) if shm.is_dir() and os.access(shm, os.W_OK) else None
+def _ram_dir() -> str:
+    """The RAM-backed directory plaintext is staged in; refuse rather than fall back to disk."""
+    if SHM.is_dir() and os.access(SHM, os.W_OK):
+        return str(SHM)
+    fail(f"{SHM} is missing or not writable; refusing to stage secrets on disk")
+    raise AssertionError  # unreachable: fail() exits
+
+
+def _ram_free() -> int:
+    return shutil.disk_usage(_ram_dir()).free
 
 
 # --------------------------------------------------------------------------------------------
@@ -556,17 +612,29 @@ def unpack(blob: bytes, staging: Path) -> Manifest:
             with open(target, "wb") as fh:
                 shutil.copyfileobj(src, fh)
             os.chmod(target, 0o600)
-    raw = json.loads((staging / "manifest.json").read_text())
-    if raw.get("format") != FORMAT_VERSION:
-        fail(f"unsupported archive format {raw.get('format')!r}")
+    try:
+        raw = json.loads((staging / "manifest.json").read_text())
+        shadow_file = staging / "shadow.json"
+        shadow = json.loads(shadow_file.read_text()) if shadow_file.is_file() else {}
+    except (OSError, ValueError):
+        fail("the archive has no readable manifest")
+        raise AssertionError  # unreachable: fail() exits
+    if not isinstance(raw, dict) or raw.get("format") != FORMAT_VERSION:
+        fail("unsupported or malformed archive manifest")
+    raw_items = raw.get("items", [])
+    if not isinstance(raw_items, list) or not all(
+        isinstance(i, dict) for i in raw_items
+    ):
+        fail("malformed item list in the archive manifest")
     manifest = Manifest(
         created=str(raw.get("created", "")),
         source_host=str(raw.get("source_host", "")),
         source_os=str(raw.get("source_os", "")),
-        items=[validate_item(i) for i in raw.get("items", [])],
+        items=[validate_item(i) for i in raw_items],
     )
-    shadow_file = staging / "shadow.json"
-    shadow = json.loads(shadow_file.read_text()) if shadow_file.is_file() else {}
+    paths = [i.path for i in manifest.items]
+    if len(paths) != len(set(paths)):
+        fail("the archive manifest lists a path twice; refusing it")
     manifest.shadow, manifest.groups = validate_logins(shadow, raw.get("groups", {}))
     for item in manifest.items:
         staged = staging / "files" / item.path.lstrip("/")
@@ -600,19 +668,22 @@ def _open_parent_dir(
 
     Each component is opened relative to the previous one with O_NOFOLLOW, so a symlink planted
     anywhere along the path (for example in a directory the service user controls) is refused
-    instead of redirecting a root write. New directories get mode 0700 and, when `owner` is
-    given, that owner.
+    instead of redirecting a root write. A new directory gets 0700 if it is in PRIVATE_DIRS and
+    0755 otherwise (set by descriptor, whatever the umask), and `owner` if it is inside the
+    service user's home.
     """
     flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
     fd = os.open(str(root), os.O_RDONLY | os.O_DIRECTORY)
     try:
-        for part in rel_parts:
+        for i, part in enumerate(rel_parts):
+            abs_path = "/" + "/".join(rel_parts[: i + 1])
             try:
                 nxt = os.open(part, flags, dir_fd=fd)
             except FileNotFoundError:
                 os.mkdir(part, 0o700, dir_fd=fd)
                 nxt = os.open(part, flags, dir_fd=fd)
-                if owner is not None:
+                os.fchmod(nxt, 0o700 if abs_path in PRIVATE_DIRS else 0o755)
+                if owner is not None and abs_path.startswith(_HOME + "/"):
                     os.fchown(nxt, *owner)
             except OSError as exc:
                 fail(
@@ -634,28 +705,33 @@ def _install(staged: Path, root: Path, item: Item, chown: bool, stamp: str) -> N
     dfd = _open_parent_dir(root, rel.parent.parts, dir_owner)
     name = rel.name
     tmp_name = f".{name}.transplant-{os.getpid()}"
-    try:
+
+    def set_aside(entry: str) -> None:
         try:
-            os.stat(name, dir_fd=dfd, follow_symlinks=False)
-            os.replace(name, f"{name}.bak-{stamp}", src_dir_fd=dfd, dst_dir_fd=dfd)
+            os.stat(entry, dir_fd=dfd, follow_symlinks=False)
         except FileNotFoundError:
-            pass
+            return
+        os.replace(entry, f"{entry}.bak-{stamp}", src_dir_fd=dfd, dst_dir_fd=dfd)
+
+    try:
+        if item.kind == "sqlite":
+            # Stale -wal/-shm files beside a restored database would be replayed into it.
+            for suffix in SQLITE_SIDE_FILES:
+                set_aside(name + suffix)
+        set_aside(name)
         fd = os.open(
             tmp_name,
             os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
             0o600,
             dir_fd=dfd,
         )
-        try:
-            with open(staged, "rb") as src:
-                while chunk := src.read(1 << 20):
-                    os.write(fd, chunk)
-            os.fsync(fd)
+        with os.fdopen(fd, "wb") as out, open(staged, "rb") as src:
+            shutil.copyfileobj(src, out, 1 << 20)  # loops until every byte is written
+            out.flush()
+            os.fsync(out.fileno())
             if ids is not None:
-                os.fchown(fd, *ids)
-            os.fchmod(fd, item.mode)
-        finally:
-            os.close(fd)
+                os.fchown(out.fileno(), *ids)
+            os.fchmod(out.fileno(), item.mode)
         os.replace(tmp_name, name, src_dir_fd=dfd, dst_dir_fd=dfd)
     except BaseException:
         try:
@@ -671,10 +747,34 @@ def _systemctl(*args: str) -> None:
     subprocess.run(["systemctl", *args], check=False)
 
 
-PRE_ACTIONS = {
-    "tailscale": "systemctl stop tailscaled (if installed)",
-    "ankerctl-data": "systemctl stop ankerctl (if installed)",
-}
+def _is_active(unit: str) -> bool:
+    if not shutil.which("systemctl"):
+        return False
+    return (
+        subprocess.run(
+            ["systemctl", "is-active", "--quiet", unit], check=False
+        ).returncode
+        == 0
+    )
+
+
+@contextlib.contextmanager
+def services_stopped(categories: set[str]):
+    """Stop the services whose files are replaced, if they run; start them again afterwards.
+
+    Services that were not running stay stopped (an import must not start what the operator
+    stopped or what provisioning has not set up yet), and the restart happens even when an
+    install fails.
+    """
+    units = [SERVICE_OF[c] for c in sorted(categories) if c in SERVICE_OF]
+    running = [u for u in dict.fromkeys(units) if _is_active(u)]
+    for unit in running:
+        _systemctl("stop", unit)
+    try:
+        yield
+    finally:
+        for unit in running:
+            _systemctl("start", unit)
 
 
 def apply_import(
@@ -683,13 +783,14 @@ def apply_import(
     live = root == Path("/")
     stamp = _dt.datetime.now().strftime("%Y%m%d%H%M%S")
     chosen = [i for i in manifest.items if i.category in categories]
-    cats = sorted({i.category for i in chosen})
+    cats = {i.category for i in chosen}
     say(
         f"archive from {manifest.source_host} ({manifest.source_os}), created {manifest.created}"
     )
-    for cat in cats:
-        if cat in PRE_ACTIONS:
-            say(f"{'would run' if dry_run else 'run'}: {PRE_ACTIONS[cat]}")
+    for unit in dict.fromkeys(SERVICE_OF[c] for c in sorted(cats) if c in SERVICE_OF):
+        say(
+            f"{'would stop' if dry_run else 'stop'} {unit} while writing, if it is running"
+        )
     for item in chosen:
         verb = "would install" if dry_run else "install"
         say(
@@ -704,41 +805,45 @@ def apply_import(
             )
     if dry_run:
         return
-    if live:
-        if "tailscale" in cats and shutil.which("tailscaled"):
-            _systemctl("stop", "tailscaled")
-        if "ankerctl-data" in cats:
-            _systemctl("stop", "ankerctl")
-    for item in chosen:
-        _install(staging / "files" / item.path.lstrip("/"), root, item, live, stamp)
-    if "logins" in categories and live:
-        for user, hashed in sorted(manifest.shadow.items()):
-            try:
-                pwd.getpwnam(user)
-            except KeyError:
-                warn(f"user {user!r} does not exist here; password hash not applied")
-                continue
-            # chpasswd -e reads "user:hash" on stdin, so the hash never appears in argv.
-            subprocess.run(
-                ["chpasswd", "-e"], input=f"{user}:{hashed}\n", text=True, check=True
-            )
-        for user, groups in manifest.groups.items():
-            existing = [g for g in groups if _group_exists(g)]
-            if existing:
-                subprocess.run(
-                    ["usermod", "-aG", ",".join(existing), user], check=False
-                )
+    with services_stopped(cats) if live else contextlib.nullcontext():
+        for item in chosen:
+            _install(staging / "files" / item.path.lstrip("/"), root, item, live, stamp)
+        if "logins" in categories and live:
+            _apply_logins(manifest)
     if live:
         if "ssh-host-keys" in cats:
             _systemctl("restart", "ssh")
-        if "tailscale" in cats and shutil.which("tailscaled"):
-            _systemctl("start", "tailscaled")
         if "wifi" in cats and shutil.which("nmcli"):
             subprocess.run(["nmcli", "connection", "reload"], check=False)
-        if "caddy" in cats and shutil.which("caddy"):
+        if "caddy" in cats and _is_active("caddy"):
             _systemctl("reload", "caddy")
-        if "ankerctl-data" in cats:
-            _systemctl("start", "ankerctl")
+
+
+def _apply_logins(manifest: Manifest) -> None:
+    for user, hashed in sorted(manifest.shadow.items()):
+        try:
+            pwd.getpwnam(user)
+        except KeyError:
+            warn(f"user {user!r} does not exist here; password hash not applied")
+            continue
+        # chpasswd -e reads "user:hash" on stdin, so the hash never appears in argv.
+        subprocess.run(
+            ["chpasswd", "-e"], input=f"{user}:{hashed}\n", text=True, check=True
+        )
+    for user, groups in manifest.groups.items():
+        try:
+            pwd.getpwnam(user)
+        except KeyError:
+            warn(f"user {user!r} does not exist here; groups not applied")
+            continue
+        existing = [g for g in groups if _group_exists(g)]
+        if (
+            existing
+            and subprocess.run(
+                ["usermod", "-aG", ",".join(existing), user], check=False
+            ).returncode
+        ):
+            warn(f"could not add {user!r} to: {', '.join(existing)}")
 
 
 def _group_exists(name: str) -> bool:
@@ -819,17 +924,24 @@ def _write_archive(out: Path, blob: bytes, live: bool) -> None:
     """Create the archive exclusively (never through a symlink), 0600, owned by the sudo caller."""
     fd = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
     try:
-        os.write(fd, blob)
-        os.fsync(fd)
-        user = os.environ.get("SUDO_USER")
-        if live and user and os.geteuid() == 0:
-            try:
-                pw = pwd.getpwnam(user)
-                os.fchown(fd, pw.pw_uid, pw.pw_gid)  # so it can be copied off with scp
-            except KeyError:
-                pass
-    finally:
-        os.close(fd)
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(
+                blob
+            )  # a buffered file writes every byte, unlike a bare os.write()
+            fh.flush()
+            os.fsync(fh.fileno())
+            user = os.environ.get("SUDO_USER")
+            if live and user and os.geteuid() == 0:
+                try:
+                    pw = pwd.getpwnam(user)
+                    os.fchown(
+                        fh.fileno(), pw.pw_uid, pw.pw_gid
+                    )  # so it can be copied off with scp
+                except KeyError:
+                    pass
+    except BaseException:
+        out.unlink(missing_ok=True)  # never leave a truncated archive behind
+        raise
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -851,6 +963,17 @@ def main(argv: list[str] | None = None) -> int:
                     "logins          password hashes of pi and root (if set), pi's groups"
                 )
             return 0
+        out = Path(args.output) if args.output else _default_output(root)
+        if os.path.lexists(out):
+            fail(f"{out} already exists; choose another --output or move it away")
+        needed = 3 * sum(
+            path.stat().st_size for _, path in found
+        )  # staged + tar + ciphertext
+        if needed > _ram_free():
+            fail(
+                f"the export needs about {needed >> 20} MiB of RAM in {SHM}, which has "
+                f"{_ram_free() >> 20} MiB free; leave timelapses and G-code out with --no-media"
+            )
         if "tailscale" in cats:
             warn(
                 "the archive carries this node's Tailscale identity: never run both cards at once"
@@ -865,7 +988,6 @@ def main(argv: list[str] | None = None) -> int:
                 passphrase,
                 _tar_dir(staging),
             )
-        out = Path(args.output) if args.output else _default_output(root)
         _write_archive(out, blob, live)
         for item in manifest.items:
             say(f"{item.category:15} {item.path} ({item.size} bytes)")

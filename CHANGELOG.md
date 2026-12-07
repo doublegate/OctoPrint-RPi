@@ -16,7 +16,8 @@ The first public release will be v1.12.0, alongside the fork's v1.12.0.
   SD card in one gpg-encrypted archive (ankerctl env and data, Caddy password hash, SSH host
   and user keys, Tailscale node state, Wi-Fi profiles, login password hashes); plaintext only
   in RAM, a verified SHA-256 manifest, owners and modes restored, replaced files kept, and
-  nothing secret printed. Documented in `docs/operations/state-transplant.md`; 10 tests.
+  nothing secret printed. The archive is not trusted beyond its encryption (paths, owners and
+  modes come from fixed per-category rules). Documented in `docs/operations/state-transplant.md`.
 - `.gitignore` excludes state archives, git bundles, NetworkManager profiles, Tailscale and SSH
   identities, env files, databases and passphrase files.
 
