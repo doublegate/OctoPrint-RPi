@@ -6,9 +6,11 @@ provision_ankerctl_host.py -- Provision a Raspberry Pi 3B as a dedicated, harden
 OVERVIEW
 ========
 This script automates the supporting infrastructure around an existing `ankerctl`
-installation (the Django1982 fork of Ankermgmt/ankermake-m5-protocol).  It does NOT
-install or configure ankerctl itself -- clone that yourself, create its virtualenv,
-and import your account first.  What this script builds is everything *around* it:
+installation (the doublegate fork of Ankermgmt/ankermake-m5-protocol).  With
+--install-ankerctl it also clones ankerctl at --ankerctl-ref and builds its virtualenv
+(as the service user); otherwise clone it and create the venv yourself.  Importing your
+account stays manual (or comes from pi_state_transplant.py).  Supported: Raspberry Pi OS
+bookworm and trixie, 32- or 64-bit.  What this script builds is everything *around* it:
 
     * a hardened systemd unit for ankerctl, driven by a root-only environment file
     * a Caddy reverse proxy terminating TLS with HTTP basic auth in front of the
@@ -126,6 +128,24 @@ BACKUP_SCRIPT = Path("/usr/local/sbin/ankerctl-backup.py")
 BACKUP_SERVICE = Path("/etc/systemd/system/ankerctl-backup.service")
 BACKUP_TIMER = Path("/etc/systemd/system/ankerctl-backup.timer")
 
+#: Release information. Read directly: trixie Lite images ship no lsb_release.
+OS_RELEASE = Path("/etc/os-release")
+
+#: Kernel command line (one line). Memory limits in the ankerctl unit need the memory cgroup
+#: controller, which Raspberry Pi kernels leave off unless cgroup_enable=memory is set.
+CMDLINE = Path("/boot/firmware/cmdline.txt")
+CMDLINE_FLAGS = ("cgroup_enable=memory",)
+
+#: Kernel tunables. trixie's systemd-sysctl no longer reads /etc/sysctl.conf.
+SYSCTL_FILE = Path("/etc/sysctl.d/90-ankerctl.conf")
+
+#: log2ram comes from azlux; the pin keeps it there even if Debian ships its own package.
+LOG2RAM_PIN = Path("/etc/apt/preferences.d/log2ram-azlux")
+LOG2RAM_CONF = Path("/etc/log2ram.conf")
+
+#: The ankerctl fork the install task clones by default.
+DEFAULT_ANKERCTL_REPO = "https://github.com/doublegate/ankermake-m5-protocol.git"
+
 
 #: ANSI colours, disabled automatically when stdout is not a TTY.
 class C:
@@ -168,6 +188,10 @@ class Context:
         enable_firewall: Actually run `ufw enable`.  Off by default -- see the
                        firewall task for the lockout rationale.
         install_tailscale: Add the Tailscale repo and install the daemon.
+        install_ankerctl: Clone (or update) the ankerctl checkout at ankerctl_ref and
+                       build its virtualenv, as the service user.
+        ankerctl_repo: Git URL the install task clones from.
+        ankerctl_ref:  Tag, branch or commit the install task checks out.
         changed:       Human-readable log of what was modified, printed at the end.
     """
 
@@ -181,6 +205,9 @@ class Context:
     log2ram_size: str = "40M"
     enable_firewall: bool = False
     install_tailscale: bool = False
+    install_ankerctl: bool = False
+    ankerctl_repo: str = DEFAULT_ANKERCTL_REPO
+    ankerctl_ref: str = "main"
     changed: list[str] = field(default_factory=list)
 
     def note(self, msg: str) -> None:
@@ -463,6 +490,79 @@ def confirm(ctx: Context, prompt: str) -> bool:
 
 
 # ---------------------------------------------------------------------------
+# Release and boot helpers
+# ---------------------------------------------------------------------------
+
+
+def os_release(path: Path | None = None) -> dict[str, str]:
+    """KEY=value pairs of /etc/os-release (quotes removed); {} if it cannot be read."""
+    result: dict[str, str] = {}
+    try:
+        text = (path or OS_RELEASE).read_text()
+    except OSError:
+        return result
+    for line in text.splitlines():
+        key, sep, value = line.partition("=")
+        if sep and key.strip() and not key.startswith("#"):
+            result[key.strip()] = value.strip().strip('"').strip("'")
+    return result
+
+
+def tailscale_repo(osr: dict[str, str]) -> tuple[str, str]:
+    """(distribution path, suite) of the Tailscale apt repository for this release.
+
+    Tailscale publishes Raspberry Pi OS 32-bit (ID=raspbian, ARMv6-compatible armhf) under
+    `raspbian` and the 64-bit image (ID=debian) under `debian`.
+    """
+    distro = osr.get("ID", "")
+    codename = osr.get("VERSION_CODENAME", "")
+    if distro not in ("raspbian", "debian") or not codename:
+        raise TaskError(
+            f"unsupported release (ID={distro or '?'}, VERSION_CODENAME={codename or '?'}); "
+            "expected Raspberry Pi OS bookworm or trixie"
+        )
+    return distro, codename
+
+
+def with_cmdline_flags(line: str, flags: tuple[str, ...]) -> str:
+    """The kernel command line with every flag present once; always a single line."""
+    words = line.split()
+    words += [f for f in flags if f not in words]
+    return " ".join(words) + "\n"
+
+
+_REF_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,199}")
+
+
+def validate_git_ref(ref: str) -> str:
+    """Accept a plain tag, branch or commit name; refuse anything git could read as an option."""
+    if not _REF_RE.fullmatch(ref or "") or ".." in ref:
+        raise TaskError(f"refusing git ref {ref!r}: use a tag, branch or commit name")
+    return ref
+
+
+def required_python(checkout: Path) -> tuple[int, int] | None:
+    """The minimum (major, minor) from the checkout's pyproject.toml requires-python, if any."""
+    try:
+        text = (checkout / "pyproject.toml").read_text()
+    except OSError:
+        return None
+    m = re.search(r'^requires-python\s*=\s*"\s*>=\s*(\d+)\.(\d+)', text, re.MULTILINE)
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def check_python_for(checkout: Path, have: tuple[int, int]) -> None:
+    """Refuse to build a venv the checkout cannot run on (for example v1.14+ on bookworm)."""
+    need = required_python(checkout)
+    if need and tuple(have) < need:
+        raise TaskError(
+            f"{checkout} needs Python {need[0]}.{need[1]}+, this system has "
+            f"{have[0]}.{have[1]}; install Raspberry Pi OS trixie (Python 3.13) or check out "
+            "an older ankerctl release"
+        )
+
+
+# ---------------------------------------------------------------------------
 # Task registry
 # ---------------------------------------------------------------------------
 
@@ -512,6 +612,9 @@ def t_preflight(ctx: Context) -> None:
 
     entry = ctx.ankerctl_dir / "ankerctl.py"
     venv_python = ctx.ankerctl_dir / ".venv" / "bin" / "python"
+    if ctx.install_ankerctl and not venv_python.exists():
+        info(f"{ctx.ankerctl_dir} will be installed by the ankerctl-install task")
+        return
     if not entry.exists():
         raise TaskError(f"{entry} not found -- clone the fork and re-run")
     if not venv_python.exists():
@@ -524,6 +627,9 @@ def t_preflight(ctx: Context) -> None:
 
     # A second ankerctl holding UDP/32108 is the classic cause of PPPP never
     # leaving 'Connecting' -- the new bind raises 'already in use'.
+    if not have_cmd("pgrep"):
+        skip("pgrep not found; cannot check for a running ankerctl")
+        return
     stale = subprocess.run(
         ["pgrep", "-fa", "ankerctl.py"],
         check=False,
@@ -552,6 +658,9 @@ def t_prune_octoprint(ctx: Context) -> None:
     """
     if not confirm(ctx, "Disable octoprint and webcamd services?"):
         skip("left OctoPrint services untouched")
+        return
+    if not have_cmd("systemctl"):
+        skip("systemctl not found (no systemd here); nothing to disable")
         return
 
     for unit in ("octoprint", "webcamd", "streamer_select"):
@@ -583,8 +692,91 @@ def t_packages(ctx: Context) -> None:
     pass MJPEG through without re-encoding.
     """
     run(ctx, ["apt-get", "update"])
-    apt_install(ctx, ["ffmpeg", "curl", "gnupg", "ca-certificates"])
+    apt_install(
+        ctx, ["ffmpeg", "curl", "gnupg", "ca-certificates", "git", "python3-venv"]
+    )
     apt_install(ctx, ["ustreamer"], required=False)
+
+
+@task(
+    "ankerctl-install",
+    "Clone ankerctl at a ref and build its virtualenv (--install-ankerctl)",
+)
+def t_ankerctl_install(ctx: Context) -> None:
+    """Install or update the ankerctl checkout, so a fresh card needs no manual steps.
+
+    Everything runs as the service user (runuser), never as root: the checkout and its venv
+    belong to that user, and pip never executes package build code as root. An existing
+    checkout with local changes is refused rather than overwritten. The venv is rebuilt when
+    the system Python's minor version changed (a bookworm venv does not run on trixie).
+    """
+    if not ctx.install_ankerctl:
+        skip("ankerctl install not requested (--install-ankerctl)")
+        return
+    ref = validate_git_ref(ctx.ankerctl_ref)
+    target = ctx.ankerctl_dir
+    as_user = ["runuser", "-u", ctx.service_user, "--"]
+
+    if not (target / ".git").exists():
+        run(ctx, as_user + ["git", "clone", "--", ctx.ankerctl_repo, str(target)])
+    else:
+        dirty = run(
+            ctx,
+            as_user + ["git", "-C", str(target), "status", "--porcelain"],
+            capture=True,
+        )
+        if dirty.strip():
+            raise TaskError(
+                f"{target} has local changes; commit or move them, then re-run"
+            )
+        run(ctx, as_user + ["git", "-C", str(target), "fetch", "--tags", "origin"])
+    # A branch name must mean the fetched origin/<branch>, not a stale local branch.
+    remote = run(
+        ctx,
+        as_user
+        + [
+            "git",
+            "-C",
+            str(target),
+            "rev-parse",
+            "--verify",
+            "--quiet",
+            f"origin/{ref}^{{commit}}",
+        ],
+        check=False,
+        capture=True,
+    )
+    checkout = f"origin/{ref}" if remote.strip() else ref
+    run(ctx, as_user + ["git", "-C", str(target), "checkout", "--detach", checkout])
+    ctx.note(f"ankerctl checked out at {ref}")
+
+    have = sys.version_info[:2]
+    if not ctx.dry_run:
+        check_python_for(target, (have[0], have[1]))
+    venv = target / ".venv"
+    venv_python = venv / "bin" / "python"
+    stale = venv.exists() and not any((venv / "lib").glob(f"python{have[0]}.{have[1]}"))
+    if stale:
+        aside = venv.with_name(f".venv.bak.{time.strftime('%Y%m%d%H%M%S')}")
+        info(f"venv was built for another Python; moving it to {aside.name}")
+        if not ctx.dry_run:
+            venv.rename(aside)
+    if stale or not venv_python.exists():
+        run(ctx, as_user + ["python3", "-m", "venv", str(venv)])
+    run(ctx, as_user + [str(venv_python), "-m", "pip", "install", "--upgrade", "pip"])
+    run(
+        ctx,
+        as_user
+        + [
+            str(venv_python),
+            "-m",
+            "pip",
+            "install",
+            "-r",
+            str(target / "requirements.txt"),
+        ],
+    )
+    ctx.note(f"ankerctl virtualenv ready ({venv})")
 
 
 @task("ankerctl-env", "Generate /etc/ankerctl.env with persistent secrets")
@@ -956,15 +1148,25 @@ def t_log2ram(ctx: Context) -> None:
     Redundant with Storage=volatile for journald alone, but Caddy's access log,
     apt's history, and any future service still write to /var/log directly.
     """
+    suite = os_release().get("VERSION_CODENAME") or "stable"
     add_apt_repo(
         ctx,
         name="azlux",
         key_url="https://azlux.fr/repo.gpg",
-        repo_line="deb [signed-by={keyring}] http://packages.azlux.fr/debian/ stable main",
+        repo_line=f"deb [signed-by={{keyring}}] http://packages.azlux.fr/debian/ {suite} main",
+    )
+    # Prefer azlux's log2ram over any same-named Debian package, whatever its version.
+    write_file(
+        ctx,
+        LOG2RAM_PIN,
+        "# Managed by provision_ankerctl_host.py\n"
+        "Package: log2ram\n"
+        "Pin: origin packages.azlux.fr\n"
+        "Pin-Priority: 1001\n",
     )
     apt_install(ctx, ["log2ram"], required=False)
 
-    conf = Path("/etc/log2ram.conf")
+    conf = LOG2RAM_CONF
     if conf.exists() and not ctx.dry_run:
         text = conf.read_text()
         # Only the size matters here; leave the rest of the shipped config alone.
@@ -1003,6 +1205,42 @@ ShutdownWatchdogSec=2min
     if write_file(ctx, drop_in, content):
         run(ctx, ["systemctl", "daemon-reexec"], check=False)
         ctx.note("hardware watchdog armed (15s runtime timeout)")
+
+
+@task("sysctl", "Keep a memory reserve for network buffers (sysctl.d)")
+def t_sysctl(ctx: Context) -> None:
+    """vm.min_free_kbytes: keep 16 MiB free so Wi-Fi and USB buffers never starve on 1 GB.
+
+    Written to /etc/sysctl.d: trixie no longer reads /etc/sysctl.conf.
+    """
+    content = """\
+# Managed by provision_ankerctl_host.py
+# Keep a reserve for atomic allocations (Wi-Fi, USB) on a 1 GB board.
+vm.min_free_kbytes = 16384
+"""
+    if write_file(ctx, SYSCTL_FILE, content):
+        run(ctx, ["sysctl", "--system"], check=False)
+        ctx.note("sysctl: vm.min_free_kbytes = 16384")
+
+
+@task("cgroup", "Enable the memory cgroup controller on the kernel command line")
+def t_cgroup(ctx: Context) -> None:
+    """Add cgroup_enable=memory so the unit's MemoryHigh/MemoryMax are enforced.
+
+    Without it the limits are accepted but silently not applied. Takes effect after a reboot.
+    """
+    if not CMDLINE.exists():
+        skip(f"{CMDLINE} not found (not a Raspberry Pi OS boot partition)")
+        return
+    current = CMDLINE.read_text()
+    wanted = with_cmdline_flags(current, CMDLINE_FLAGS)
+    if wanted == current:
+        skip("memory cgroup controller already enabled on the command line")
+        return
+    if write_file(
+        ctx, CMDLINE, wanted, mode=0o755 if CMDLINE.stat().st_mode & 0o111 else 0o644
+    ):
+        ctx.note(f"{CMDLINE}: added {' '.join(CMDLINE_FLAGS)} (reboot to apply)")
 
 
 _RFC1918 = tuple(
@@ -1283,22 +1521,14 @@ def t_tailscale(ctx: Context) -> None:
         skip("tailscale not requested (--install-tailscale)")
         return
 
-    codename = "bookworm"
-    if not ctx.dry_run:
-        try:
-            codename = (
-                run(ctx, ["lsb_release", "-cs"], capture=True).strip() or codename
-            )
-        except TaskError:
-            pass
-
+    distro, codename = tailscale_repo(os_release())
     add_apt_repo(
         ctx,
         name="tailscale",
-        key_url=f"https://pkgs.tailscale.com/stable/debian/{codename}.noarmor.gpg",
+        key_url=f"https://pkgs.tailscale.com/stable/{distro}/{codename}.noarmor.gpg",
         repo_line=(
             "deb [signed-by={keyring}] "
-            f"https://pkgs.tailscale.com/stable/debian {codename} main"
+            f"https://pkgs.tailscale.com/stable/{distro} {codename} main"
         ),
         dearmor=False,  # .noarmor.gpg is already binary
     )
@@ -1423,6 +1653,9 @@ WantedBy=timers.target
 def t_verify(ctx: Context) -> None:
     """Report what is running and what still needs a human decision."""
     for unit in ("ankerctl.service", "caddy.service", "ankerctl-backup.timer"):
+        if not have_cmd("systemctl"):
+            warn(f"{unit}: unknown (systemctl not found)")
+            continue
         state = (
             subprocess.run(
                 ["systemctl", "is-active", unit],
@@ -1521,6 +1754,21 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         action="store_true",
         help="add the Tailscale repo and install the daemon",
     )
+    p.add_argument(
+        "--install-ankerctl",
+        action="store_true",
+        help="clone or update the ankerctl checkout and build its virtualenv",
+    )
+    p.add_argument(
+        "--ankerctl-repo",
+        default=DEFAULT_ANKERCTL_REPO,
+        help="git URL to clone ankerctl from",
+    )
+    p.add_argument(
+        "--ankerctl-ref",
+        default="main",
+        help="tag, branch or commit to check out (default: main)",
+    )
     return p.parse_args(argv)
 
 
@@ -1564,6 +1812,9 @@ def main(argv: list[str] | None = None) -> int:
         log2ram_size=args.log2ram_size,
         enable_firewall=args.enable_firewall,
         install_tailscale=args.install_tailscale,
+        install_ankerctl=args.install_ankerctl,
+        ankerctl_repo=args.ankerctl_repo,
+        ankerctl_ref=args.ankerctl_ref,
     )
 
     tasks = select_tasks(args)
