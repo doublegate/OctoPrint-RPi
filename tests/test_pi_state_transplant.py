@@ -150,7 +150,7 @@ def test_round_trip_restores_bytes_and_modes(capsys, old_root, passfile, tmp_pat
         restored = new_root / rel
         assert restored.read_text() == content, rel
         assert stat.S_IMODE(restored.stat().st_mode) == MODES.get(rel, 0o644), rel
-    backups = list((new_root / "etc/ssh").glob("ssh_host_ed25519_key.bak-*"))
+    backups = list((new_root / "etc/ssh").glob(".ssh_host_ed25519_key.bak-*"))
     assert backups and backups[0].read_text() == "NEW-CARD-KEY", (
         "replaced files are kept"
     )
@@ -511,7 +511,7 @@ def test_import_moves_stale_sqlite_side_files_aside(
     assert _import(capsys, archive, new_root, passfile)[0] == 0
     assert not (data / "history.db-wal").exists()
     assert not (data / "history.db-shm").exists()
-    assert list(data.glob("history.db-wal.bak-*"))
+    assert list(data.glob(".history.db-wal.bak-*"))
     conn = sqlite3.connect(data / "history.db")
     try:
         assert conn.execute("SELECT v FROM t").fetchall() == [("in-the-wal",)]
@@ -642,3 +642,67 @@ def test_only_services_that_were_running_are_stopped_and_started_again(monkeypat
         calls.append(("body",))
         raise RuntimeError("install failed")
     assert calls == [("stop", "ankerctl"), ("body",), ("start", "ankerctl")]
+
+
+# --- review round 3 -------------------------------------------------------------------------
+
+
+def test_backups_are_hidden_so_networkmanager_never_loads_them(
+    capsys, old_root, passfile, tmp_path
+):
+    archive, _ = _export(capsys, old_root, passfile, tmp_path)
+    new_root = tmp_path / "new"
+    nm = new_root / "etc/NetworkManager/system-connections"
+    nm.mkdir(parents=True)
+    (nm / "wifi.nmconnection").write_text("[connection]\nid=imager\n")
+    assert _import(capsys, archive, new_root, passfile)[0] == 0
+    visible = sorted(p.name for p in nm.iterdir() if not p.name.startswith("."))
+    assert visible == ["wifi.nmconnection"]
+    hidden = [p for p in nm.iterdir() if p.name.startswith(".wifi.nmconnection.bak-")]
+    assert hidden and hidden[0].read_text() == "[connection]\nid=imager\n"
+    names = [p.name for _, p in pst.collect_paths(new_root, set(pst.CATEGORIES), True)]
+    assert not [n for n in names if ".bak-" in n]
+
+
+def test_a_failed_write_leaves_the_original_file_in_place(tmp_path, monkeypatch):
+    root = tmp_path / "root"
+    (root / "etc").mkdir(parents=True)
+    (root / "etc/ankerctl.env").write_text("ORIGINAL")
+    staged = tmp_path / "staged"
+    staged.write_text("NEW")
+
+    def disk_full(src, dst, length=0):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(pst.shutil, "copyfileobj", disk_full)
+    with pytest.raises(OSError):
+        pst._install(staged, root, pst.validate_item(_item()), chown=False, stamp="t")
+    assert (root / "etc/ankerctl.env").read_text() == "ORIGINAL"
+    assert [p.name for p in (root / "etc").iterdir()] == ["ankerctl.env"]
+
+
+def test_a_service_that_will_not_stop_aborts_the_import(monkeypatch):
+    calls = []
+
+    def systemctl(*args):
+        calls.append(args)
+        return 1 if args == ("stop", "tailscaled") else 0
+
+    monkeypatch.setattr(pst, "_systemctl", systemctl)
+    monkeypatch.setattr(pst, "_is_active", lambda unit: True)
+    with (
+        pytest.raises(SystemExit),
+        pst.services_stopped({"ankerctl-data", "tailscale"}),
+    ):
+        calls.append(("body",))
+    assert ("body",) not in calls
+    assert calls[-1] == ("start", "ankerctl"), "what was stopped is started again"
+
+
+def test_multi_line_passphrase_files_are_refused(tmp_path):
+    p = tmp_path / "pass"
+    p.write_text("x\nthis second line would be ignored by gpg\n")
+    os.chmod(p, 0o600)
+    args = pst.parse_args(["import", "x", "--passphrase-file", str(p)])
+    with pytest.raises(SystemExit):
+        pst._passphrase(args, confirm=False)

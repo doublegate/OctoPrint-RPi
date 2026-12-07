@@ -40,7 +40,10 @@ Every category can be left out with `--skip <category>`, or chosen with `--only 
 - Files are written through directory handles that refuse symlinks, into exclusive `0600`
   temporary files that get their final mode and owner before they are renamed into place. A
   symlink planted at a target path is replaced, never written through.
-- Every file the import replaces is kept as `<file>.bak-<time>`.
+- Every file the import replaces is kept as the hidden file `.<file>.bak-<time>` (hidden, so
+  NetworkManager never loads a replaced Wi-Fi profile next to the restored one). The new file is
+  written and synced completely before it replaces the old one in a single rename, so a failed
+  write leaves the original in place.
 - The archive is written with mode `0600`. Keep it off the card and out of any repository
   (`.gitignore` excludes `*.gpg` and `pi-state-*`).
 
@@ -72,7 +75,8 @@ sudo python3 pi_state_transplant.py import pi-state-<host>-<date>.tar.gpg
 
 The import stops `tailscaled` and `ankerctl` while it writes their files if they are running, and
 starts them again afterwards (also when a write fails); services that were not running stay
-stopped. It restarts SSH so the host keys take effect, reloads NetworkManager, and reloads Caddy
+stopped, and a service that will not stop aborts the import before anything is written. It
+restarts SSH (if it runs) so the host keys take effect, reloads NetworkManager, and reloads Caddy
 if it runs. Directories it has to create get the modes their readers need: `0755` (so the `caddy`
 user reaches `/etc/caddy/Caddyfile`), `0700` for `~pi/.ssh`, `~pi/.config/ankerctl`,
 `/var/lib/tailscale` and the NetworkManager connections.
@@ -86,5 +90,6 @@ user reaches `/etc/caddy/Caddyfile`), `0700` for `~pi/.ssh`, `~pi/.config/ankerc
 - The `pi` user must exist on the new card before the import (the first-boot configuration
   creates it): files owned by `pi` cannot be installed without it. For password hashes, a missing
   user is skipped with a warning.
-- Backups the import leaves behind (`<file>.bak-<time>`) are never exported again.
+- Backups the import leaves behind (`.<file>.bak-<time>`) are never exported again.
+- A passphrase file must hold the passphrase on one line: gpg reads only the first.
 - Groups that do not exist on the new card are left out; the rest are added to `pi`.

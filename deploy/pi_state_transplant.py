@@ -42,7 +42,7 @@ Security:
     * Files are written through directory handles opened without following symlinks, into
       exclusive 0600 temporary files that get their final mode and owner by descriptor.
     * A SHA-256 manifest inside the archive is verified before anything is written.
-    * import keeps every file it replaces as <file>.bak-<time>.
+    * import keeps every file it replaces as the hidden file .<file>.bak-<time>.
     * The Tailscale identity is one node: never run the old and the new card at the same
       time once the new card has the old card's tailscaled.state.
 
@@ -122,8 +122,16 @@ SERVICE_OF = {
     "ankerctl-data": "ankerctl",
     "ankerctl-env": "ankerctl",
 }
-# Files this tool leaves behind (<file>.bak-<time>, temporary files); never exported again.
+# Files this tool leaves behind (.<file>.bak-<time>, temporary files); never exported again.
 LEFTOVER_NAME = re.compile(r"\.bak-\d{14}$|\.transplant-\d+$")
+
+
+def backup_name(name: str, stamp: str) -> str:
+    """Hidden backup name: NetworkManager and similar loaders read every visible file in
+    their directory and would load a replaced profile next to the restored one."""
+    return f".{name}.bak-{stamp}"
+
+
 SQLITE_MAGIC = b"SQLite format 3\x00"
 SHM = Path("/dev/shm")
 SHADOW_USERS = {SERVICE_USER, "root"}
@@ -418,6 +426,10 @@ def _passphrase(args: argparse.Namespace, confirm: bool) -> str:
         if stat.S_IMODE(p.stat().st_mode) & 0o077:
             fail(f"{p} must not be readable by group or others (chmod 600)")
         value = p.read_text().rstrip("\r\n")
+        if "\n" in value or "\r" in value:
+            fail(
+                f"{p} must hold the passphrase on a single line (gpg reads only the first)"
+            )
     else:
         value = getpass.getpass("Archive passphrase: ")
         if confirm and getpass.getpass("Repeat passphrase: ") != value:
@@ -699,6 +711,12 @@ def _open_parent_dir(
 
 
 def _install(staged: Path, root: Path, item: Item, chown: bool, stamp: str) -> None:
+    """Write the new file completely, then swap it in; the old one is never missing.
+
+    The replacement is written, synced and given its owner and mode as a temporary file first.
+    Only then is the current file hard-linked to its hidden backup name and replaced by an
+    atomic rename, so a failed write (a full disk, say) leaves the original untouched.
+    """
     rel = PurePosixPath(item.path).relative_to("/")
     ids = _uid_gid(item.owner, item.group) if chown else None
     dir_owner = ids if (chown and item.owner == SERVICE_USER) else None
@@ -706,19 +724,14 @@ def _install(staged: Path, root: Path, item: Item, chown: bool, stamp: str) -> N
     name = rel.name
     tmp_name = f".{name}.transplant-{os.getpid()}"
 
-    def set_aside(entry: str) -> None:
+    def exists(entry: str) -> bool:
         try:
             os.stat(entry, dir_fd=dfd, follow_symlinks=False)
+            return True
         except FileNotFoundError:
-            return
-        os.replace(entry, f"{entry}.bak-{stamp}", src_dir_fd=dfd, dst_dir_fd=dfd)
+            return False
 
     try:
-        if item.kind == "sqlite":
-            # Stale -wal/-shm files beside a restored database would be replayed into it.
-            for suffix in SQLITE_SIDE_FILES:
-                set_aside(name + suffix)
-        set_aside(name)
         fd = os.open(
             tmp_name,
             os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
@@ -732,6 +745,23 @@ def _install(staged: Path, root: Path, item: Item, chown: bool, stamp: str) -> N
             if ids is not None:
                 os.fchown(out.fileno(), *ids)
             os.fchmod(out.fileno(), item.mode)
+        if item.kind == "sqlite":
+            # Stale -wal/-shm files beside a restored database would be replayed into it.
+            for side in (name + suffix for suffix in SQLITE_SIDE_FILES):
+                if exists(side):
+                    os.replace(
+                        side, backup_name(side, stamp), src_dir_fd=dfd, dst_dir_fd=dfd
+                    )
+        if exists(name):
+            # A hard link keeps the old file (or a planted symlink, itself) as the backup while
+            # the name still points at it; the rename below then swaps atomically.
+            os.link(
+                name,
+                backup_name(name, stamp),
+                src_dir_fd=dfd,
+                dst_dir_fd=dfd,
+                follow_symlinks=False,
+            )
         os.replace(tmp_name, name, src_dir_fd=dfd, dst_dir_fd=dfd)
     except BaseException:
         try:
@@ -743,8 +773,8 @@ def _install(staged: Path, root: Path, item: Item, chown: bool, stamp: str) -> N
         os.close(dfd)
 
 
-def _systemctl(*args: str) -> None:
-    subprocess.run(["systemctl", *args], check=False)
+def _systemctl(*args: str) -> int:
+    return subprocess.run(["systemctl", *args], check=False).returncode
 
 
 def _is_active(unit: str) -> bool:
@@ -768,12 +798,15 @@ def services_stopped(categories: set[str]):
     """
     units = [SERVICE_OF[c] for c in sorted(categories) if c in SERVICE_OF]
     running = [u for u in dict.fromkeys(units) if _is_active(u)]
-    for unit in running:
-        _systemctl("stop", unit)
+    stopped: list[str] = []
     try:
+        for unit in running:
+            if _systemctl("stop", unit):
+                fail(f"could not stop {unit}; nothing was written")
+            stopped.append(unit)
         yield
     finally:
-        for unit in running:
+        for unit in stopped:
             _systemctl("start", unit)
 
 
@@ -811,7 +844,7 @@ def apply_import(
         if "logins" in categories and live:
             _apply_logins(manifest)
     if live:
-        if "ssh-host-keys" in cats:
+        if "ssh-host-keys" in cats and _is_active("ssh"):
             _systemctl("restart", "ssh")
         if "wifi" in cats and shutil.which("nmcli"):
             subprocess.run(["nmcli", "connection", "reload"], check=False)
@@ -1019,7 +1052,7 @@ def main(argv: list[str] | None = None) -> int:
             )
         apply_import(root, staging, manifest, cats, args.dry_run)
     if not args.dry_run:
-        say("done; every replaced file was kept as <file>.bak-<time>")
+        say("done; every replaced file was kept as .<file>.bak-<time>")
     return 0
 
 
