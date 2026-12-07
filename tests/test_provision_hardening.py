@@ -308,3 +308,16 @@ def test_an_explicit_hostname_wins(prov, monkeypatch, tmp_path):
     monkeypatch.setattr(prov, "CADDYFILE", caddyfile)
     assert prov.parse_args(["--hostname", "other.lan"]).hostname == "other.lan"
     assert prov.parse_args([]).hostname is None
+
+
+def test_hostname_tracks_nesting_not_indentation(prov, tmp_path):
+    """Caddy ignores indentation: an unindented `servers {` inside the global options block
+    is not a site, and neither is a snippet."""
+    caddyfile = tmp_path / "Caddyfile"
+    caddyfile.write_text(
+        "{\nservers {\ntimeouts {\nidle 2m\n}\n}\n}\n"
+        "(common) {\nencode gzip\n}\n"
+        "# old.example.ts.net {\n"
+        "pi.example-tailnet.ts.net {\nimport common\n}\n"
+    )
+    assert prov.default_hostname(caddyfile) == "pi.example-tailnet.ts.net"

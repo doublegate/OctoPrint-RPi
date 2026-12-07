@@ -1954,17 +1954,25 @@ def default_hostname(caddyfile: Path) -> str:
     """The site name the Caddyfile already serves, so a partial re-run keeps it.
 
     Without this, `--only caddy` without --hostname rewrote the site as printer.lan and took
-    HTTPS off the Pi's real name. Only a top-level site line counts (`name {`), not the global
-    options block.
+    HTTPS off the Pi's real name. Caddy ignores indentation, so nesting is tracked by braces:
+    the first block opened at the top level that is neither the global options block (`{`)
+    nor a snippet (`(name) {`) is the site.
     """
     try:
         text = caddyfile.read_text()
     except (FileNotFoundError, PermissionError, UnicodeDecodeError):
         return DEFAULT_HOSTNAME
-    match = re.search(
-        r"^([A-Za-z0-9*][A-Za-z0-9.*-]*(?::\d+)?)\s*\{\s*$", text, re.MULTILINE
-    )
-    return match.group(1) if match else DEFAULT_HOSTNAME
+    depth = 0
+    for raw in text.splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if not line:
+            continue
+        if depth == 0 and line.endswith("{"):
+            name = line[:-1].strip()
+            if re.fullmatch(r"[A-Za-z0-9*][A-Za-z0-9.*-]*(?::\d+)?", name):
+                return name
+        depth = max(0, depth + line.count("{") - line.count("}"))
+    return DEFAULT_HOSTNAME
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
