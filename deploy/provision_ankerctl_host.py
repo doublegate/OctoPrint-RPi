@@ -503,7 +503,7 @@ def os_release(path: Path | None = None) -> dict[str, str]:
         return result
     for line in text.splitlines():
         key, sep, value = line.partition("=")
-        if sep and key.strip() and not key.startswith("#"):
+        if sep and key.strip() and not key.lstrip().startswith("#"):
             result[key.strip()] = value.strip().strip('"').strip("'")
     return result
 
@@ -541,22 +541,42 @@ def validate_git_ref(ref: str) -> str:
     return ref
 
 
+_REQUIRES_PYTHON = re.compile(
+    r"""^\s*requires-python\s*=\s*["']\s*>=\s*(\d+)\.(\d+)""", re.MULTILINE
+)
+PY_VERSION_SNIPPET = "import sys; print('%d.%d' % sys.version_info[:2])"
+
+
+def required_python_text(text: str) -> tuple[int, int] | None:
+    """The minimum (major, minor) from pyproject.toml text (requires-python = ">=X.Y")."""
+    m = _REQUIRES_PYTHON.search(text or "")
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
 def required_python(checkout: Path) -> tuple[int, int] | None:
     """The minimum (major, minor) from the checkout's pyproject.toml requires-python, if any."""
     try:
-        text = (checkout / "pyproject.toml").read_text()
+        return required_python_text((checkout / "pyproject.toml").read_text())
     except OSError:
         return None
-    m = re.search(r'^requires-python\s*=\s*"\s*>=\s*(\d+)\.(\d+)', text, re.MULTILINE)
+
+
+def python_version_text(text: str) -> tuple[int, int] | None:
+    m = re.fullmatch(r"\s*(\d+)\.(\d+)\s*", text or "")
     return (int(m.group(1)), int(m.group(2))) if m else None
 
 
 def check_python_for(checkout: Path, have: tuple[int, int]) -> None:
     """Refuse to build a venv the checkout cannot run on (for example v1.14+ on bookworm)."""
-    need = required_python(checkout)
+    refuse_old_python(required_python(checkout), have, str(checkout))
+
+
+def refuse_old_python(
+    need: tuple[int, int] | None, have: tuple[int, int], what: str
+) -> None:
     if need and tuple(have) < need:
         raise TaskError(
-            f"{checkout} needs Python {need[0]}.{need[1]}+, this system has "
+            f"{what} needs Python {need[0]}.{need[1]}+, this system has "
             f"{have[0]}.{have[1]}; install Raspberry Pi OS trixie (Python 3.13) or check out "
             "an older ankerctl release"
         )
@@ -612,18 +632,21 @@ def t_preflight(ctx: Context) -> None:
 
     entry = ctx.ankerctl_dir / "ankerctl.py"
     venv_python = ctx.ankerctl_dir / ".venv" / "bin" / "python"
-    if ctx.install_ankerctl and not venv_python.exists():
+    if not (entry.exists() and venv_python.exists()):
+        if not ctx.install_ankerctl:
+            if not entry.exists():
+                raise TaskError(
+                    f"{entry} not found -- clone the fork, or pass --install-ankerctl"
+                )
+            raise TaskError(
+                f"{venv_python} not found -- create the venv first:\n"
+                f"    cd {ctx.ankerctl_dir} && python3 -m venv .venv && "
+                f".venv/bin/pip install -r requirements.txt\n"
+                "or pass --install-ankerctl"
+            )
         info(f"{ctx.ankerctl_dir} will be installed by the ankerctl-install task")
-        return
-    if not entry.exists():
-        raise TaskError(f"{entry} not found -- clone the fork and re-run")
-    if not venv_python.exists():
-        raise TaskError(
-            f"{venv_python} not found -- create the venv first:\n"
-            f"    cd {ctx.ankerctl_dir} && python3 -m venv .venv && "
-            f".venv/bin/pip install -r requirements.txt"
-        )
-    ok("ankerctl checkout and virtualenv look sane")
+    else:
+        ok("ankerctl checkout and virtualenv look sane")
 
     # A second ankerctl holding UDP/32108 is the classic cause of PPPP never
     # leaving 'Connecting' -- the new bind raises 'already in use'.
@@ -702,13 +725,21 @@ def t_packages(ctx: Context) -> None:
     "ankerctl-install",
     "Clone ankerctl at a ref and build its virtualenv (--install-ankerctl)",
 )
+@task(
+    "ankerctl-install",
+    "Clone ankerctl at a ref and build its virtualenv (--install-ankerctl)",
+)
 def t_ankerctl_install(ctx: Context) -> None:
     """Install or update the ankerctl checkout, so a fresh card needs no manual steps.
 
     Everything runs as the service user (runuser), never as root: the checkout and its venv
-    belong to that user, and pip never executes package build code as root. An existing
-    checkout with local changes is refused rather than overwritten. The venv is rebuilt when
-    the system Python's minor version changed (a bookworm venv does not run on trixie).
+    belong to that user, and pip never executes package build code as root. The target ref's
+    Python requirement is checked *before* the checkout changes, so a bookworm host is never
+    left on a release it cannot run. An existing checkout with local changes is refused; an
+    existing checkout keeps its own `origin` (--ankerctl-repo applies to fresh clones). Nothing
+    is reinstalled when the checkout is already at the ref and the venv matches the system
+    Python; a venv built for another Python minor version is moved next to the checkout (not
+    into it) and rebuilt. A running ankerctl.service is restarted after a change.
     """
     if not ctx.install_ankerctl:
         skip("ankerctl install not requested (--install-ankerctl)")
@@ -716,54 +747,84 @@ def t_ankerctl_install(ctx: Context) -> None:
     ref = validate_git_ref(ctx.ankerctl_ref)
     target = ctx.ankerctl_dir
     as_user = ["runuser", "-u", ctx.service_user, "--"]
+    git = as_user + ["git", "-C", str(target)]
 
-    if not (target / ".git").exists():
-        run(ctx, as_user + ["git", "clone", "--", ctx.ankerctl_repo, str(target)])
-    else:
-        dirty = run(
+    fresh = not (target / ".git").exists()
+    if fresh:
+        run(
             ctx,
-            as_user + ["git", "-C", str(target), "status", "--porcelain"],
-            capture=True,
+            as_user
+            + ["git", "clone", "--no-checkout", "--", ctx.ankerctl_repo, str(target)],
         )
-        if dirty.strip():
+    else:
+        if run(ctx, git + ["status", "--porcelain"], capture=True).strip():
             raise TaskError(
                 f"{target} has local changes; commit or move them, then re-run"
             )
-        run(ctx, as_user + ["git", "-C", str(target), "fetch", "--tags", "origin"])
+        run(ctx, git + ["fetch", "--tags", "origin"])
+
     # A branch name must mean the fetched origin/<branch>, not a stale local branch.
     remote = run(
         ctx,
-        as_user
-        + [
-            "git",
-            "-C",
-            str(target),
-            "rev-parse",
-            "--verify",
-            "--quiet",
-            f"origin/{ref}^{{commit}}",
-        ],
+        git + ["rev-parse", "--verify", "--quiet", f"origin/{ref}^{{commit}}"],
         check=False,
         capture=True,
     )
     checkout = f"origin/{ref}" if remote.strip() else ref
-    run(ctx, as_user + ["git", "-C", str(target), "checkout", "--detach", checkout])
-    ctx.note(f"ankerctl checked out at {ref}")
+    want = run(
+        ctx,
+        git + ["rev-parse", "--verify", "--quiet", f"{checkout}^{{commit}}"],
+        check=False,
+        capture=True,
+    ).strip()
+    if not want and not ctx.dry_run:
+        raise TaskError(f"{ref!r} is not a branch, tag or commit of {target}'s origin")
 
-    have = sys.version_info[:2]
-    if not ctx.dry_run:
-        check_python_for(target, (have[0], have[1]))
+    # The interpreter the venv is built from is the service user's python3.
+    have = (
+        python_version_text(
+            run(
+                ctx,
+                as_user + ["python3", "-c", PY_VERSION_SNIPPET],
+                check=False,
+                capture=True,
+            )
+        )
+        or sys.version_info[:2]
+    )
+    pyproject = run(
+        ctx, git + ["show", f"{checkout}:pyproject.toml"], check=False, capture=True
+    )
+    refuse_old_python(
+        required_python_text(pyproject), (have[0], have[1]), f"ankerctl at {ref}"
+    )
+
+    head = (
+        ""
+        if fresh
+        else run(ctx, git + ["rev-parse", "HEAD"], check=False, capture=True).strip()
+    )
+    code_changed = fresh or not want or head != want
+    if code_changed:
+        run(ctx, git + ["checkout", "--detach", checkout])
+
     venv = target / ".venv"
     venv_python = venv / "bin" / "python"
     stale = venv.exists() and not any((venv / "lib").glob(f"python{have[0]}.{have[1]}"))
     if stale:
-        aside = venv.with_name(f".venv.bak.{time.strftime('%Y%m%d%H%M%S')}")
-        info(f"venv was built for another Python; moving it to {aside.name}")
+        aside = (
+            target.parent / f".{target.name}-venv.bak.{time.strftime('%Y%m%d%H%M%S')}"
+        )
+        info(f"venv was built for another Python; moving it to {aside}")
         if not ctx.dry_run:
             venv.rename(aside)
-    if stale or not venv_python.exists():
+    venv_changed = stale or not venv_python.exists()
+    if venv_changed:
         run(ctx, as_user + ["python3", "-m", "venv", str(venv)])
-    run(ctx, as_user + [str(venv_python), "-m", "pip", "install", "--upgrade", "pip"])
+
+    if not (code_changed or venv_changed):
+        skip(f"ankerctl already at {ref} ({want[:12]}) with a matching venv")
+        return
     run(
         ctx,
         as_user
@@ -776,7 +837,11 @@ def t_ankerctl_install(ctx: Context) -> None:
             str(target / "requirements.txt"),
         ],
     )
-    ctx.note(f"ankerctl virtualenv ready ({venv})")
+    if ctx.dry_run:
+        return
+    ctx.note(f"ankerctl at {ref} ({want[:12]}), virtualenv {venv}")
+    if have_cmd("systemctl"):
+        run(ctx, ["systemctl", "try-restart", "ankerctl.service"], check=False)
 
 
 @task("ankerctl-env", "Generate /etc/ankerctl.env with persistent secrets")
@@ -1156,14 +1221,15 @@ def t_log2ram(ctx: Context) -> None:
         repo_line=f"deb [signed-by={{keyring}}] http://packages.azlux.fr/debian/ {suite} main",
     )
     # Prefer azlux's log2ram over any same-named Debian package, whatever its version.
-    write_file(
+    if write_file(
         ctx,
         LOG2RAM_PIN,
         "# Managed by provision_ankerctl_host.py\n"
         "Package: log2ram\n"
         "Pin: origin packages.azlux.fr\n"
         "Pin-Priority: 1001\n",
-    )
+    ):
+        ctx.note(f"pinned log2ram to azlux ({LOG2RAM_PIN})")
     apt_install(ctx, ["log2ram"], required=False)
 
     conf = LOG2RAM_CONF
@@ -1218,8 +1284,16 @@ def t_sysctl(ctx: Context) -> None:
 # Keep a reserve for atomic allocations (Wi-Fi, USB) on a 1 GB board.
 vm.min_free_kbytes = 16384
 """
-    if write_file(ctx, SYSCTL_FILE, content):
-        run(ctx, ["sysctl", "--system"], check=False)
+    if not write_file(ctx, SYSCTL_FILE, content):
+        return
+    if not have_cmd("sysctl"):
+        warn(f"sysctl not found; {SYSCTL_FILE} applies at the next boot")
+    else:
+        try:
+            run(ctx, ["sysctl", "-p", str(SYSCTL_FILE)])
+        except TaskError as exc:
+            warn(f"could not apply it now ({exc}); it applies at the next boot")
+    if not ctx.dry_run:
         ctx.note("sysctl: vm.min_free_kbytes = 16384")
 
 
@@ -1228,17 +1302,20 @@ def t_cgroup(ctx: Context) -> None:
     """Add cgroup_enable=memory so the unit's MemoryHigh/MemoryMax are enforced.
 
     Without it the limits are accepted but silently not applied. Takes effect after a reboot.
+    The file is left alone when the flag is already there, however it is spaced.
     """
     if not CMDLINE.exists():
         skip(f"{CMDLINE} not found (not a Raspberry Pi OS boot partition)")
         return
     current = CMDLINE.read_text()
-    wanted = with_cmdline_flags(current, CMDLINE_FLAGS)
-    if wanted == current:
+    if all(flag in current.split() for flag in CMDLINE_FLAGS):
         skip("memory cgroup controller already enabled on the command line")
         return
-    if write_file(
-        ctx, CMDLINE, wanted, mode=0o755 if CMDLINE.stat().st_mode & 0o111 else 0o644
+    # /boot/firmware is FAT: keep whatever mode the mount presents, never chmod it.
+    mode = stat.S_IMODE(CMDLINE.stat().st_mode)
+    if (
+        write_file(ctx, CMDLINE, with_cmdline_flags(current, CMDLINE_FLAGS), mode=mode)
+        and not ctx.dry_run
     ):
         ctx.note(f"{CMDLINE}: added {' '.join(CMDLINE_FLAGS)} (reboot to apply)")
 
@@ -1521,7 +1598,13 @@ def t_tailscale(ctx: Context) -> None:
         skip("tailscale not requested (--install-tailscale)")
         return
 
-    distro, codename = tailscale_repo(os_release())
+    try:
+        distro, codename = tailscale_repo(os_release())
+    except TaskError as exc:
+        if not ctx.dry_run:
+            raise
+        warn(f"{exc}; previewing with placeholders")
+        distro, codename = "<distribution>", "<release>"
     add_apt_repo(
         ctx,
         name="tailscale",

@@ -101,9 +101,7 @@ def test_cmdline_flags_are_added_once_on_one_line(prov, before, after):
     assert prov.with_cmdline_flags(before, ("cgroup_enable=memory",)) == after
 
 
-def test_cgroup_task_writes_the_flag_and_asks_for_a_reboot(
-    prov, tmp_path, monkeypatch, capsys
-):
+def test_cgroup_task_writes_the_flag_and_asks_for_a_reboot(prov, tmp_path, monkeypatch):
     cmdline = tmp_path / "cmdline.txt"
     cmdline.write_text("console=tty1 rootwait\n")
     monkeypatch.setattr(prov, "CMDLINE", cmdline)
@@ -117,6 +115,19 @@ def test_cgroup_task_writes_the_flag_and_asks_for_a_reboot(
     assert ctx2.changed == []
 
 
+def test_cgroup_task_leaves_an_oddly_spaced_line_alone_when_the_flag_is_there(
+    prov, tmp_path, monkeypatch
+):
+    cmdline = tmp_path / "cmdline.txt"
+    cmdline.write_text(
+        "console=tty1  rootwait cgroup_enable=memory"
+    )  # no newline, double space
+    monkeypatch.setattr(prov, "CMDLINE", cmdline)
+    prov.t_cgroup(_ctx(prov))
+    assert cmdline.read_text() == "console=tty1  rootwait cgroup_enable=memory"
+    assert not list(tmp_path.glob("cmdline.txt.bak.*"))
+
+
 def test_cgroup_task_skips_without_a_boot_partition(prov, tmp_path, monkeypatch):
     monkeypatch.setattr(prov, "CMDLINE", tmp_path / "absent.txt")
     ctx = _ctx(prov)
@@ -127,10 +138,20 @@ def test_cgroup_task_skips_without_a_boot_partition(prov, tmp_path, monkeypatch)
 def test_sysctl_goes_to_sysctl_d_not_sysctl_conf(prov, tmp_path, monkeypatch):
     target = tmp_path / "sysctl.d" / "90-ankerctl.conf"
     monkeypatch.setattr(prov, "SYSCTL_FILE", target)
+    monkeypatch.setattr(prov, "have_cmd", lambda name: True)
     calls = _record(prov, monkeypatch)
     prov.t_sysctl(_ctx(prov))
     assert "vm.min_free_kbytes = 16384" in target.read_text()
-    assert ["sysctl", "--system"] in calls
+    assert ["sysctl", "-p", str(target)] in calls
+
+
+def test_sysctl_without_procps_still_writes_the_file(prov, tmp_path, monkeypatch):
+    target = tmp_path / "90-ankerctl.conf"
+    monkeypatch.setattr(prov, "SYSCTL_FILE", target)
+    monkeypatch.setattr(prov, "have_cmd", lambda name: False)
+    calls = _record(prov, monkeypatch)
+    prov.t_sysctl(_ctx(prov))
+    assert target.exists() and calls == []
 
 
 def test_log2ram_uses_the_release_suite_and_pins_azlux(prov, tmp_path, monkeypatch):
@@ -190,11 +211,21 @@ def test_install_is_skipped_unless_requested(prov, monkeypatch, tmp_path, user):
     assert calls == []
 
 
+def _git(target, *rest):
+    return ["runuser", "-u", "pi", "--", "git", "-C", str(target), *rest]
+
+
 def test_install_clones_the_ref_and_builds_the_venv_as_the_service_user(
     prov, monkeypatch, tmp_path, user
 ):
-    calls = _record(prov, monkeypatch, outputs={"python3 -c": "3.13"})
     target = tmp_path / "ankerctl"
+    outputs = {
+        " ".join(
+            _git(target, "rev-parse", "--verify", "--quiet", "v1.14.0")
+        ): "abc123\n"
+    }
+    calls = _record(prov, monkeypatch, outputs=outputs)
+    monkeypatch.setattr(prov, "have_cmd", lambda name: False)
     ctx = _ctx(
         prov,
         ankerctl_dir=target,
@@ -204,10 +235,12 @@ def test_install_clones_the_ref_and_builds_the_venv_as_the_service_user(
     )
     prov.t_ankerctl_install(ctx)
     as_user = ["runuser", "-u", "pi", "--"]
-    assert as_user + ["git", "clone", "--", ctx.ankerctl_repo, str(target)] in calls
     assert (
-        as_user + ["git", "-C", str(target), "checkout", "--detach", "v1.14.0"] in calls
+        as_user
+        + ["git", "clone", "--no-checkout", "--", ctx.ankerctl_repo, str(target)]
+        in calls
     )
+    assert _git(target, "checkout", "--detach", "v1.14.0") in calls
     assert as_user + ["python3", "-m", "venv", str(target / ".venv")] in calls
     pip = as_user + [
         str(target / ".venv/bin/python"),
@@ -218,9 +251,101 @@ def test_install_clones_the_ref_and_builds_the_venv_as_the_service_user(
         str(target / "requirements.txt"),
     ]
     assert pip in calls
-    assert all(c[:4] == as_user for c in calls if c[0] != "python3"), (
-        "never builds as root"
+    assert all(c[:4] == as_user for c in calls), "never builds as root"
+    assert any("v1.14.0" in c for c in ctx.changed)
+
+
+def test_the_python_floor_is_checked_before_the_checkout_changes(
+    prov, monkeypatch, tmp_path, user
+):
+    target = tmp_path / "ankerctl"
+    (target / ".git").mkdir(parents=True)
+    outputs = {
+        " ".join(_git(target, "status")): "",
+        " ".join(_git(target, "rev-parse")): "abc123\n",
+        " ".join(_git(target, "show")): "[project]\n  requires-python = '>=3.99'\n",
+        "runuser -u pi -- python3 -c": "3.11\n",
+    }
+    calls = _record(prov, monkeypatch, outputs=outputs)
+    ctx = _ctx(prov, ankerctl_dir=target, install_ankerctl=True, ankerctl_ref="v9.0.0")
+    with pytest.raises(prov.TaskError, match="3.99"):
+        prov.t_ankerctl_install(ctx)
+    assert not [c for c in calls if "checkout" in c], (
+        "the deployed checkout is untouched"
     )
+
+
+def test_install_is_idempotent_when_already_at_the_ref(
+    prov, monkeypatch, tmp_path, user
+):
+    target = tmp_path / "ankerctl"
+    (target / ".git").mkdir(parents=True)
+    have = f"{sys.version_info[0]}.{sys.version_info[1]}"
+    (target / ".venv/bin").mkdir(parents=True)
+    (target / ".venv/bin/python").write_text("")
+    (target / f".venv/lib/python{have}").mkdir(parents=True)
+    calls = _record(
+        prov, monkeypatch, outputs={" ".join(_git(target, "rev-parse")): "abc123\n"}
+    )
+    ctx = _ctx(prov, ankerctl_dir=target, install_ankerctl=True, ankerctl_ref="main")
+    prov.t_ankerctl_install(ctx)
+    assert not [c for c in calls if "checkout" in c or "pip" in c or "venv" in c]
+    assert ctx.changed == []
+
+
+def test_a_venv_for_another_python_is_moved_out_of_the_checkout(
+    prov, monkeypatch, tmp_path, user
+):
+    target = tmp_path / "ankerctl"
+    (target / ".git").mkdir(parents=True)
+    (target / ".venv/lib/python3.1").mkdir(parents=True)
+    outputs = {
+        " ".join(_git(target, "rev-parse")): "abc123\n",
+        "runuser -u pi -- python3 -c": "3.13\n",
+    }
+    calls = _record(prov, monkeypatch, outputs=outputs)
+    monkeypatch.setattr(prov, "have_cmd", lambda name: False)
+    prov.t_ankerctl_install(
+        _ctx(prov, ankerctl_dir=target, install_ankerctl=True, ankerctl_ref="main")
+    )
+    assert not (target / ".venv").exists()
+    assert list(tmp_path.glob(".ankerctl-venv.bak.*")), (
+        "kept beside the checkout, not in it"
+    )
+    assert [
+        "runuser",
+        "-u",
+        "pi",
+        "--",
+        "python3",
+        "-m",
+        "venv",
+        str(target / ".venv"),
+    ] in calls
+
+
+def test_a_dry_run_records_no_changes(prov, monkeypatch, tmp_path, user):
+    _record(prov, monkeypatch)
+    ctx = _ctx(
+        prov, dry_run=True, ankerctl_dir=tmp_path / "ankerctl", install_ankerctl=True
+    )
+    prov.t_ankerctl_install(ctx)
+    assert ctx.changed == []
+
+
+def test_an_update_restarts_a_running_service(prov, monkeypatch, tmp_path, user):
+    target = tmp_path / "ankerctl"
+    (target / ".git").mkdir(parents=True)
+    outputs = {
+        " ".join(_git(target, "rev-parse", "HEAD")): "old000\n",
+        " ".join(_git(target, "rev-parse")): "abc123\n",
+    }
+    calls = _record(prov, monkeypatch, outputs=outputs)
+    monkeypatch.setattr(prov, "have_cmd", lambda name: True)
+    prov.t_ankerctl_install(
+        _ctx(prov, ankerctl_dir=target, install_ankerctl=True, ankerctl_ref="main")
+    )
+    assert ["systemctl", "try-restart", "ankerctl.service"] in calls
 
 
 def test_install_refuses_a_dirty_checkout(prov, monkeypatch, tmp_path, user):
@@ -241,6 +366,7 @@ def test_install_refuses_a_python_older_than_the_checkout_needs(
     target.mkdir()
     (target / "pyproject.toml").write_text('[project]\nrequires-python = ">=3.13"\n')
     assert prov.required_python(target) == (3, 13)
+    assert prov.required_python_text("  requires-python = '>= 3.12'") == (3, 12)
     with pytest.raises(prov.TaskError, match="3.13"):
         prov.check_python_for(target, (3, 11))
     prov.check_python_for(target, (3, 13))
@@ -256,13 +382,25 @@ def test_install_rejects_unsafe_refs(prov, ref):
 def test_preflight_tolerates_a_missing_checkout_when_install_is_requested(
     prov, monkeypatch, tmp_path, user
 ):
-    monkeypatch.setattr(
-        prov.subprocess,
-        "run",
-        lambda *a, **k: types.SimpleNamespace(returncode=1, stdout=""),
-    )
+    probes = []
+
+    def fake_run(cmd, *a, **k):
+        probes.append(cmd)
+        return types.SimpleNamespace(returncode=1, stdout="")
+
+    monkeypatch.setattr(prov.subprocess, "run", fake_run)
+    monkeypatch.setattr(prov, "have_cmd", lambda name: True)
     ctx = _ctx(prov, ankerctl_dir=tmp_path / "absent", install_ankerctl=True)
     prov.t_preflight(ctx)  # no TaskError: the install task creates it
+    assert ["pgrep", "-fa", "ankerctl.py"] in probes, (
+        "the duplicate-process check still runs"
+    )
+    half = tmp_path / "half"
+    (half / ".venv/bin").mkdir(parents=True)
+    (half / ".venv/bin/python").write_text("")
+    prov.t_preflight(
+        _ctx(prov, ankerctl_dir=half, install_ankerctl=True)
+    )  # venv but no checkout
     with pytest.raises(prov.TaskError):
         prov.t_preflight(_ctx(prov, ankerctl_dir=tmp_path / "absent"))
 
@@ -272,20 +410,43 @@ def test_update_checks_out_the_fetched_branch_not_the_stale_local_one(
 ):
     target = tmp_path / "ankerctl"
     (target / ".git").mkdir(parents=True)
-    calls = _record(
-        prov,
-        monkeypatch,
-        outputs={"runuser -u pi -- git -C " + str(target) + " rev-parse": "abc123\n"},
-    )
+    outputs = {
+        " ".join(_git(target, "rev-parse", "HEAD")): "old000\n",
+        " ".join(_git(target, "rev-parse")): "abc123\n",
+    }
+    calls = _record(prov, monkeypatch, outputs=outputs)
+    monkeypatch.setattr(prov, "have_cmd", lambda name: False)
     prov.t_ankerctl_install(
         _ctx(prov, ankerctl_dir=target, install_ankerctl=True, ankerctl_ref="main")
     )
-    as_user = ["runuser", "-u", "pi", "--"]
-    assert as_user + ["git", "-C", str(target), "fetch", "--tags", "origin"] in calls
-    assert (
-        as_user + ["git", "-C", str(target), "checkout", "--detach", "origin/main"]
-        in calls
+    assert _git(target, "fetch", "--tags", "origin") in calls
+    assert _git(target, "checkout", "--detach", "origin/main") in calls
+
+
+def test_tailscale_dry_run_previews_on_an_unknown_release(prov, monkeypatch):
+    repos = []
+    monkeypatch.setattr(
+        prov,
+        "os_release",
+        lambda path=None: {"ID": "ubuntu", "VERSION_CODENAME": "noble"},
     )
+    monkeypatch.setattr(
+        prov,
+        "add_apt_repo",
+        lambda ctx, name, key_url, repo_line, **kw: repos.append(key_url),
+    )
+    monkeypatch.setattr(prov, "apt_install", lambda *a, **k: None)
+    monkeypatch.setattr(prov, "systemd_enable", lambda *a, **k: None)
+    prov.t_tailscale(_ctx(prov, dry_run=True, install_tailscale=True))
+    assert repos and "<release>" in repos[0]
+    with pytest.raises(prov.TaskError):
+        prov.t_tailscale(_ctx(prov, install_tailscale=True))
+
+
+def test_indented_comments_in_os_release_are_ignored(prov, tmp_path):
+    p = tmp_path / "os-release"
+    p.write_text("  # ID=evil\nID=raspbian\n")
+    assert prov.os_release(p)["ID"] == "raspbian"
 
 
 def test_probes_skip_cleanly_where_systemd_and_procps_are_absent(
