@@ -36,6 +36,11 @@ from ankerctl v1.11.1 to v3.0.0.
   certificate, basic auth, secret-redacting access log), a sandboxed systemd unit with memory
   limits and clean shutdown, a RAM journal and log2ram for the SD card, a hardware watchdog,
   UFW and Tailscale. Idempotent, with `--dry-run`, and ruff-clean.
+- **Plug-and-play SD card** (ready; first hardware rebuild in sprint 4.4): a fresh Raspberry Pi
+  OS trixie card is built to become the same host. One
+  command installs ankerctl at a chosen release (as the service user) and everything around it;
+  an encrypted state transplant carries the keys, tokens, Tailscale identity, logins and data
+  across. The old card stays an instant rollback.
 - **Slicer uploads that just work:** OrcaSlicer, PrusaSlicer and friends connect with a URL and an
   API key; browser logins last a year and are bound to that key.
 - **Measured, not guessed:** a seven-viewpoint audit of the fork (122 findings, adversarially
@@ -74,7 +79,9 @@ flowchart LR
 
 | Area | Status |
 |---|---|
-| Deployment on the Pi | running: provisioned, hardened, memory limits enforced, watchdog on |
+| Deployment on the Pi | running: provisioned, hardened, memory limits enforced, watchdog on, UFW active |
+| Rebuild on trixie | provisioning, [state transplant](https://doublegate.github.io/OctoPrint-RPi/operations/state-transplant.html) and [runbook](https://doublegate.github.io/OctoPrint-RPi/operations/rebuild-on-trixie.html) ready; the rebuild itself is sprint 4.4 |
+| Fork modernization (v1.14.0) | in progress on the fork's `dev/v1.14`: Python 3.13+, `requirements.lock`, armv7 CI, ruff ratchet, current front-end libraries, hardened container |
 | Slicer uploads | working; 1.11.2 streams uploads (peak ~1.5x the file on the Pi), cap 100 MB |
 | Authentication fix | shipped in the fork (`a8910f2`, `2d176d6`) |
 | Audit of the fork | done; [summary](docs/reviews/agy-audit/index.md), [traceability](to-dos/traceability.md) |
@@ -92,6 +99,17 @@ python3 deploy/provision_ankerctl_host.py --list
 python3 deploy/provision_ankerctl_host.py --dry-run --yes --hostname <pi-host>.<tailnet>.ts.net
 sudo python3 deploy/provision_ankerctl_host.py --hostname <pi-host>.<tailnet>.ts.net
 ```
+
+To have the script install ankerctl too, add the install flags to the run itself; the ref is a
+tag, branch or commit of the fork:
+
+```sh
+sudo python3 deploy/provision_ankerctl_host.py --install-ankerctl --ankerctl-ref v1.11.2 \
+    --hostname <pi-host>.<tailnet>.ts.net
+```
+
+For a whole new SD card, follow
+[Rebuilding on trixie](https://doublegate.github.io/OctoPrint-RPi/operations/rebuild-on-trixie.html).
 
 Then point your slicer at `https://<pi-host>.<tailnet>.ts.net` with host type **OctoPrint** and
 your API key ([Connect a slicer](https://doublegate.github.io/OctoPrint-RPi/getting-started/connect-slicer.html)).
