@@ -294,7 +294,10 @@ def test_install_is_idempotent_when_already_at_the_ref(
     )
     ctx = _ctx(prov, ankerctl_dir=target, install_ankerctl=True, ankerctl_ref="main")
     prov.t_ankerctl_install(ctx)
-    assert not [c for c in calls if "checkout" in c or "pip" in c or "venv" in c]
+    marker = str(target / ".venv/.provisioned-commit")
+    assert not [
+        c for c in calls if "checkout" in c or "pip" in c or "venv" in c or marker in c
+    ]
     assert ctx.changed == []
 
 
@@ -491,7 +494,12 @@ def test_an_interrupted_pip_install_is_redone(prov, monkeypatch, tmp_path, user)
         _ctx(prov, ankerctl_dir=target, install_ankerctl=True, ankerctl_ref="main")
     )
     assert [c for c in calls if "pip" in c]
-    assert (target / ".venv/.provisioned-commit").read_text() == "abc123\n"
+    marker = str(target / ".venv/.provisioned-commit")
+    write = [c for c in calls if marker in c]
+    assert write and write[0][:4] == ["runuser", "-u", "pi", "--"], (
+        "written as the service user"
+    )
+    assert write[0][-2:] == [marker, "abc123"]
 
 
 def test_a_failed_fresh_install_removes_its_incomplete_clone(
@@ -512,7 +520,9 @@ def test_a_failed_fresh_install_removes_its_incomplete_clone(
     )
     with pytest.raises(prov.TaskError):
         prov.t_ankerctl_install(ctx)
-    assert not target.exists(), "a retry starts from a clean slate"
+    assert ["runuser", "-u", "pi", "--", "rm", "-rf", "--", str(target)] in calls, (
+        "the clone is removed, by its owner, so a retry starts from a clean slate"
+    )
 
 
 def test_a_failed_install_never_removes_a_directory_it_did_not_create(

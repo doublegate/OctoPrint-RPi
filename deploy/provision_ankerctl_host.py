@@ -544,6 +544,7 @@ def validate_git_ref(ref: str) -> str:
 _REQUIRES_PYTHON = re.compile(
     r"""^\s*requires-python\s*=\s*["']\s*>=\s*(\d+)\.(\d+)""", re.MULTILINE
 )
+MARKER_SNIPPET = "import sys; open(sys.argv[1], 'w').write(sys.argv[2] + '\\n')"
 PY_VERSION_SNIPPET = "import sys; print('%d.%d' % sys.version_info[:2])"
 
 
@@ -813,7 +814,8 @@ def t_ankerctl_install(ctx: Context) -> None:
         # A failed fresh install must not leave a half-made clone that the next run would
         # refuse as a checkout with local changes (it has no working tree yet).
         if fresh and not existed and not ctx.dry_run and target.exists():
-            shutil.rmtree(target)
+            # As the service user: it owns the clone, and root never walks a tree it controls.
+            run(ctx, as_user + ["rm", "-rf", "--", str(target)], check=False)
             warn(f"removed the incomplete clone {target}")
         raise
 
@@ -833,7 +835,11 @@ def t_ankerctl_install(ctx: Context) -> None:
 
     # Written only after pip succeeded, so an interrupted install is redone on the next run.
     marker = venv / ".provisioned-commit"
-    installed = marker.read_text().strip() if marker.is_file() else ""
+    installed = (
+        marker.read_text().strip()
+        if marker.is_file() and not marker.is_symlink()
+        else ""
+    )
     if not (code_changed or venv_changed) and want and installed == want:
         skip(f"ankerctl already at {ref} ({want[:12]}) with a matching venv")
         return
@@ -851,7 +857,8 @@ def t_ankerctl_install(ctx: Context) -> None:
     )
     if ctx.dry_run:
         return
-    marker.write_text(want + "\n")
+    # Written by the service user: root must not write into a directory that user controls.
+    run(ctx, as_user + ["python3", "-c", MARKER_SNIPPET, str(marker), want])
     ctx.note(f"ankerctl at {ref} ({want[:12]}), virtualenv {venv}")
     if have_cmd("systemctl"):
         run(ctx, ["systemctl", "try-restart", "ankerctl.service"], check=False)
