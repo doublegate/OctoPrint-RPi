@@ -725,10 +725,6 @@ def t_packages(ctx: Context) -> None:
     "ankerctl-install",
     "Clone ankerctl at a ref and build its virtualenv (--install-ankerctl)",
 )
-@task(
-    "ankerctl-install",
-    "Clone ankerctl at a ref and build its virtualenv (--install-ankerctl)",
-)
 def t_ankerctl_install(ctx: Context) -> None:
     """Install or update the ankerctl checkout, so a fresh card needs no manual steps.
 
@@ -750,6 +746,7 @@ def t_ankerctl_install(ctx: Context) -> None:
     git = as_user + ["git", "-C", str(target)]
 
     fresh = not (target / ".git").exists()
+    existed = target.exists()
     if fresh:
         run(
             ctx,
@@ -763,50 +760,62 @@ def t_ankerctl_install(ctx: Context) -> None:
             )
         run(ctx, git + ["fetch", "--tags", "origin"])
 
-    # A branch name must mean the fetched origin/<branch>, not a stale local branch.
-    remote = run(
-        ctx,
-        git + ["rev-parse", "--verify", "--quiet", f"origin/{ref}^{{commit}}"],
-        check=False,
-        capture=True,
-    )
-    checkout = f"origin/{ref}" if remote.strip() else ref
-    want = run(
-        ctx,
-        git + ["rev-parse", "--verify", "--quiet", f"{checkout}^{{commit}}"],
-        check=False,
-        capture=True,
-    ).strip()
-    if not want and not ctx.dry_run:
-        raise TaskError(f"{ref!r} is not a branch, tag or commit of {target}'s origin")
-
-    # The interpreter the venv is built from is the service user's python3.
-    have = (
-        python_version_text(
-            run(
-                ctx,
-                as_user + ["python3", "-c", PY_VERSION_SNIPPET],
-                check=False,
-                capture=True,
-            )
+    try:
+        # A branch name must mean the fetched origin/<branch>, not a stale local branch.
+        remote = run(
+            ctx,
+            git + ["rev-parse", "--verify", "--quiet", f"origin/{ref}^{{commit}}"],
+            check=False,
+            capture=True,
         )
-        or sys.version_info[:2]
-    )
-    pyproject = run(
-        ctx, git + ["show", f"{checkout}:pyproject.toml"], check=False, capture=True
-    )
-    refuse_old_python(
-        required_python_text(pyproject), (have[0], have[1]), f"ankerctl at {ref}"
-    )
+        checkout = f"origin/{ref}" if remote.strip() else ref
+        want = run(
+            ctx,
+            git + ["rev-parse", "--verify", "--quiet", f"{checkout}^{{commit}}"],
+            check=False,
+            capture=True,
+        ).strip()
+        if not want and not ctx.dry_run:
+            raise TaskError(
+                f"{ref!r} is not a branch, tag or commit of {target}'s origin"
+            )
 
-    head = (
-        ""
-        if fresh
-        else run(ctx, git + ["rev-parse", "HEAD"], check=False, capture=True).strip()
-    )
-    code_changed = fresh or not want or head != want
-    if code_changed:
-        run(ctx, git + ["checkout", "--detach", checkout])
+        # The interpreter the venv is built from is the service user's python3.
+        have = (
+            python_version_text(
+                run(
+                    ctx,
+                    as_user + ["python3", "-c", PY_VERSION_SNIPPET],
+                    check=False,
+                    capture=True,
+                )
+            )
+            or sys.version_info[:2]
+        )
+        pyproject = run(
+            ctx, git + ["show", f"{checkout}:pyproject.toml"], check=False, capture=True
+        )
+        refuse_old_python(
+            required_python_text(pyproject), (have[0], have[1]), f"ankerctl at {ref}"
+        )
+
+        head = (
+            ""
+            if fresh
+            else run(
+                ctx, git + ["rev-parse", "HEAD"], check=False, capture=True
+            ).strip()
+        )
+        code_changed = fresh or not want or head != want
+        if code_changed:
+            run(ctx, git + ["checkout", "--detach", checkout])
+    except BaseException:
+        # A failed fresh install must not leave a half-made clone that the next run would
+        # refuse as a checkout with local changes (it has no working tree yet).
+        if fresh and not existed and not ctx.dry_run and target.exists():
+            shutil.rmtree(target)
+            warn(f"removed the incomplete clone {target}")
+        raise
 
     venv = target / ".venv"
     venv_python = venv / "bin" / "python"
@@ -822,7 +831,10 @@ def t_ankerctl_install(ctx: Context) -> None:
     if venv_changed:
         run(ctx, as_user + ["python3", "-m", "venv", str(venv)])
 
-    if not (code_changed or venv_changed):
+    # Written only after pip succeeded, so an interrupted install is redone on the next run.
+    marker = venv / ".provisioned-commit"
+    installed = marker.read_text().strip() if marker.is_file() else ""
+    if not (code_changed or venv_changed) and want and installed == want:
         skip(f"ankerctl already at {ref} ({want[:12]}) with a matching venv")
         return
     run(
@@ -839,6 +851,7 @@ def t_ankerctl_install(ctx: Context) -> None:
     )
     if ctx.dry_run:
         return
+    marker.write_text(want + "\n")
     ctx.note(f"ankerctl at {ref} ({want[:12]}), virtualenv {venv}")
     if have_cmd("systemctl"):
         run(ctx, ["systemctl", "try-restart", "ankerctl.service"], check=False)

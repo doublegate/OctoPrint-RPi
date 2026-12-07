@@ -36,6 +36,10 @@ def _record(prov, monkeypatch, outputs=None):
 
     def fake_run(ctx, cmd, check=True, capture=False, **kw):
         calls.append(cmd)
+        if cmd[-3:-1] == ["-m", "venv"] and not ctx.dry_run:
+            (Path(cmd[-1]) / "bin").mkdir(
+                parents=True, exist_ok=True
+            )  # as `python3 -m venv` would
         for prefix, out in (outputs or {}).items():
             if " ".join(cmd).startswith(prefix):
                 return out
@@ -284,6 +288,7 @@ def test_install_is_idempotent_when_already_at_the_ref(
     (target / ".venv/bin").mkdir(parents=True)
     (target / ".venv/bin/python").write_text("")
     (target / f".venv/lib/python{have}").mkdir(parents=True)
+    (target / ".venv/.provisioned-commit").write_text("abc123\n")
     calls = _record(
         prov, monkeypatch, outputs={" ".join(_git(target, "rev-parse")): "abc123\n"}
     )
@@ -308,10 +313,11 @@ def test_a_venv_for_another_python_is_moved_out_of_the_checkout(
     prov.t_ankerctl_install(
         _ctx(prov, ankerctl_dir=target, install_ankerctl=True, ankerctl_ref="main")
     )
-    assert not (target / ".venv").exists()
-    assert list(tmp_path.glob(".ankerctl-venv.bak.*")), (
-        "kept beside the checkout, not in it"
+    assert not (target / ".venv/lib/python3.1").exists(), (
+        "the old venv left the checkout"
     )
+    asides = list(tmp_path.glob(".ankerctl-venv.bak.*"))
+    assert asides and (asides[0] / "lib/python3.1").is_dir(), "kept beside the checkout"
     assert [
         "runuser",
         "-u",
@@ -466,3 +472,58 @@ def test_probes_skip_cleanly_where_systemd_and_procps_are_absent(
     prov.t_preflight(ctx)
     prov.t_prune_octoprint(ctx)
     prov.t_verify(ctx)
+
+
+def test_an_interrupted_pip_install_is_redone(prov, monkeypatch, tmp_path, user):
+    target = tmp_path / "ankerctl"
+    (target / ".git").mkdir(parents=True)
+    have = f"{sys.version_info[0]}.{sys.version_info[1]}"
+    (target / ".venv/bin").mkdir(parents=True)
+    (target / ".venv/bin/python").write_text("")
+    (target / f".venv/lib/python{have}").mkdir(
+        parents=True
+    )  # no marker: pip never finished
+    calls = _record(
+        prov, monkeypatch, outputs={" ".join(_git(target, "rev-parse")): "abc123\n"}
+    )
+    monkeypatch.setattr(prov, "have_cmd", lambda name: False)
+    prov.t_ankerctl_install(
+        _ctx(prov, ankerctl_dir=target, install_ankerctl=True, ankerctl_ref="main")
+    )
+    assert [c for c in calls if "pip" in c]
+    assert (target / ".venv/.provisioned-commit").read_text() == "abc123\n"
+
+
+def test_a_failed_fresh_install_removes_its_incomplete_clone(
+    prov, monkeypatch, tmp_path, user
+):
+    target = tmp_path / "ankerctl"
+    calls = []
+
+    def fake_run(ctx, cmd, check=True, capture=False, **kw):
+        calls.append(cmd)
+        if "clone" in cmd:
+            (target / ".git").mkdir(parents=True)  # what git clone --no-checkout leaves
+        return ""  # every rev-parse fails: the ref does not exist
+
+    monkeypatch.setattr(prov, "run", fake_run)
+    ctx = _ctx(
+        prov, ankerctl_dir=target, install_ankerctl=True, ankerctl_ref="no-such-ref"
+    )
+    with pytest.raises(prov.TaskError):
+        prov.t_ankerctl_install(ctx)
+    assert not target.exists(), "a retry starts from a clean slate"
+
+
+def test_a_failed_install_never_removes_a_directory_it_did_not_create(
+    prov, monkeypatch, tmp_path, user
+):
+    target = tmp_path / "ankerctl"
+    target.mkdir()
+    (target / "keep.txt").write_text("mine")
+    monkeypatch.setattr(prov, "run", lambda ctx, cmd, **kw: "")
+    with pytest.raises(prov.TaskError):
+        prov.t_ankerctl_install(
+            _ctx(prov, ankerctl_dir=target, install_ankerctl=True, ankerctl_ref="x")
+        )
+    assert (target / "keep.txt").read_text() == "mine"
