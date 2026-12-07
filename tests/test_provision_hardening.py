@@ -266,3 +266,45 @@ def test_ssh_password_fallback_is_opt_in(prov, tmp_path, monkeypatch):
     assert "PasswordAuthentication yes" in drop_in.read_text()
     assert prov.parse_args(["--ssh-password-fallback"]).ssh_password_fallback is True
     assert prov.parse_args([]).ssh_password_fallback is False
+
+
+CADDYFILE_SAMPLE = """\
+# /etc/caddy/Caddyfile -- managed by provision_ankerctl_host.py
+{
+\tservers {
+\t\ttimeouts {
+\t\t\tread_header 10s
+\t\t}
+\t}
+}
+
+pi.example-tailnet.ts.net {
+\treverse_proxy 127.0.0.1:4470
+}
+"""
+
+
+def test_hostname_defaults_to_the_site_already_in_the_caddyfile(prov, tmp_path):
+    """A partial re-run (`--only caddy`) without --hostname must not replace the site name
+    with the built-in default: that took the Pi's HTTPS site off its tailnet name."""
+    caddyfile = tmp_path / "Caddyfile"
+    caddyfile.write_text(CADDYFILE_SAMPLE)
+    assert prov.default_hostname(caddyfile) == "pi.example-tailnet.ts.net"
+
+
+def test_hostname_falls_back_without_a_caddyfile(prov, tmp_path):
+    assert prov.default_hostname(tmp_path / "missing") == "printer.lan"
+
+
+def test_hostname_ignores_a_caddyfile_without_a_site(prov, tmp_path):
+    caddyfile = tmp_path / "Caddyfile"
+    caddyfile.write_text("{\n\tadmin off\n}\n")
+    assert prov.default_hostname(caddyfile) == "printer.lan"
+
+
+def test_an_explicit_hostname_wins(prov, monkeypatch, tmp_path):
+    caddyfile = tmp_path / "Caddyfile"
+    caddyfile.write_text(CADDYFILE_SAMPLE)
+    monkeypatch.setattr(prov, "CADDYFILE", caddyfile)
+    assert prov.parse_args(["--hostname", "other.lan"]).hostname == "other.lan"
+    assert prov.parse_args([]).hostname is None
