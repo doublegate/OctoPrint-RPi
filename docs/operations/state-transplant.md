@@ -29,8 +29,17 @@ Every category can be left out with `--skip <category>`, or chosen with `--only 
   pipe, never on a command line.
 - Plaintext is staged only in memory (`/dev/shm`) and removed afterwards. The tool prints paths,
   sizes and checksums, never contents.
+- The import insists on a real, integrity-protected gpg decryption: an unencrypted file is
+  refused.
 - A SHA-256 manifest inside the archive is checked before anything is written; a damaged or
   altered archive is refused. Archive members that would escape the target directory are refused.
+- The archive does not choose where files go or who owns them. Every path must match its
+  category (for example only `/etc/ssh/ssh_host_*_key` for `ssh-host-keys`); owners and modes
+  come from the category, with setuid, setgid, sticky and group/other write bits dropped;
+  password hashes are accepted for `pi` and `root` only, and groups only from a fixed list.
+- Files are written through directory handles that refuse symlinks, into exclusive `0600`
+  temporary files that get their final mode and owner before they are renamed into place. A
+  symlink planted at a target path is replaced, never written through.
 - Every file the import replaces is kept as `<file>.bak-<time>`.
 - The archive is written with mode `0600`. Keep it off the card and out of any repository
   (`.gitignore` excludes `*.gpg` and `pi-state-*`).
