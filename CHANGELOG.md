@@ -12,6 +12,9 @@ The first public release will be v1.12.0, alongside the fork's v1.12.0.
 
 ### Added
 
+- `docs/reference/performance.md`: before and after numbers of the v1.15.0 performance work
+  (PPPP hot path, web requests, print history, cameras and timelapse) and the fork benchmarks that
+  reproduce them; phase 5 tickets ticked with their results.
 - `deploy/pi_state_transplant.py`: carries the reference Pi's secrets and data to a newly built
   SD card in one gpg-encrypted archive (ankerctl env and data, Caddy password hash, SSH host
   and user keys, Tailscale node state, Wi-Fi profiles, login password hashes); plaintext only
