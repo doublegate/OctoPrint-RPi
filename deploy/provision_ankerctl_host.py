@@ -139,6 +139,15 @@ CMDLINE_FLAGS = ("cgroup_enable=memory",)
 #: Kernel tunables. trixie's systemd-sysctl no longer reads /etc/sysctl.conf.
 SYSCTL_FILE = Path("/etc/sysctl.d/90-ankerctl.conf")
 
+#: tailscaled's defaults file; TS_PERMIT_CERT_UID there lets Caddy fetch the *.ts.net certificate.
+TAILSCALED_DEFAULTS = Path("/etc/default/tailscaled")
+
+#: sshd drop-in (Debian's sshd_config includes sshd_config.d/*.conf first, so it wins).
+SSHD_DROP_IN = Path("/etc/ssh/sshd_config.d/50-ankerctl.conf")
+
+#: NetworkManager setting that keeps Wi-Fi power saving off.
+NM_POWERSAVE_CONF = Path("/etc/NetworkManager/conf.d/50-ankerctl-wifi-powersave.conf")
+
 #: log2ram comes from azlux; the pin keeps it there even if Debian ships its own package.
 LOG2RAM_PIN = Path("/etc/apt/preferences.d/log2ram-azlux")
 LOG2RAM_CONF = Path("/etc/log2ram.conf")
@@ -522,6 +531,27 @@ def tailscale_repo(osr: dict[str, str]) -> tuple[str, str]:
             "expected Raspberry Pi OS bookworm or trixie"
         )
     return distro, codename
+
+
+def with_env_line(text: str, key: str, value: str) -> str:
+    """`text` (a KEY=value file) with exactly one `key=value` line, appended at the end."""
+    lines = [
+        line
+        for line in text.splitlines()
+        if not re.match(rf"\s*{re.escape(key)}\s*=", line)
+    ]
+    return "\n".join(lines + [f"{key}={value}"]) + "\n"
+
+
+def _unit_active(unit: str) -> bool:
+    if not have_cmd("systemctl"):
+        return False
+    return (
+        subprocess.run(
+            ["systemctl", "is-active", "--quiet", unit], check=False
+        ).returncode
+        == 0
+    )
 
 
 def with_cmdline_flags(line: str, flags: tuple[str, ...]) -> str:
@@ -1495,6 +1525,56 @@ def ephemeral_port_range() -> tuple[int, int]:
     return low, high
 
 
+@task("ssh", "Disable root login and X11 forwarding for SSH (passwords stay on)")
+def t_ssh(ctx: Context) -> None:
+    """Narrow sshd without risking a lockout.
+
+    Password logins stay enabled on purpose: they are the maintainer's fallback when no key is
+    at hand. Root login and X11 forwarding go. The drop-in is checked with `sshd -t` before
+    sshd is reloaded; a config sshd rejects is removed again (or the previous one restored).
+    """
+    content = """\
+# Managed by provision_ankerctl_host.py
+# Password logins stay enabled as a fallback (PasswordAuthentication is left at its default).
+PermitRootLogin no
+X11Forwarding no
+"""
+    previous = SSHD_DROP_IN.read_text() if SSHD_DROP_IN.is_file() else None
+    if not write_file(ctx, SSHD_DROP_IN, content) or ctx.dry_run:
+        return
+    try:
+        run(ctx, ["sshd", "-t"])
+    except TaskError:
+        if previous is None:
+            SSHD_DROP_IN.unlink()
+        else:
+            SSHD_DROP_IN.write_text(previous)
+        raise
+    if _unit_active("ssh"):
+        run(ctx, ["systemctl", "reload", "ssh"])
+    ctx.note(f"sshd: root login and X11 forwarding off ({SSHD_DROP_IN})")
+
+
+@task("wifi-powersave", "Keep Wi-Fi power saving off (NetworkManager)")
+def t_wifi_powersave(ctx: Context) -> None:
+    """Power saving on the Pi 3B's Wi-Fi drops and delays packets (PPPP, MQTT, SSH).
+
+    Applies from the next connection (a reboot, or reconnecting the Wi-Fi profile); the task
+    does not reconnect, so a remote session is never cut.
+    """
+    if not NM_POWERSAVE_CONF.parent.is_dir():
+        skip(f"{NM_POWERSAVE_CONF.parent} not found (NetworkManager not installed)")
+        return
+    content = """\
+# Managed by provision_ankerctl_host.py
+# 2 = disable Wi-Fi power saving for every connection.
+[connection]
+wifi.powersave = 2
+"""
+    if write_file(ctx, NM_POWERSAVE_CONF, content) and not ctx.dry_run:
+        ctx.note("Wi-Fi power saving off from the next connection (reboot to apply)")
+
+
 @task("firewall", "Allow SSH, HTTPS, and PPPP replies from the printers under ufw")
 def t_firewall(ctx: Context) -> None:
     """Configure ufw so PPPP replies are not silently dropped.
@@ -1641,6 +1721,31 @@ def t_tailscale(ctx: Context) -> None:
     apt_install(ctx, ["tailscale"])
     systemd_enable(ctx, "tailscaled")
     warn("run 'sudo tailscale up' to join your tailnet (interactive)")
+
+
+@task("tailscale-cert", "Let Caddy fetch the *.ts.net certificate from tailscaled")
+def t_tailscale_cert(ctx: Context) -> None:
+    """Set TS_PERMIT_CERT_UID=caddy so Caddy can obtain the tailnet HTTPS certificate.
+
+    Runs whenever tailscaled is installed (with or without --install-tailscale): without the
+    setting, Caddy's TLS for <host>.<tailnet>.ts.net fails on a freshly built card. The line
+    is written exactly once (the reference Pi had it twice) and the file keeps its mode.
+    """
+    if not TAILSCALED_DEFAULTS.is_file():
+        skip(f"{TAILSCALED_DEFAULTS} not found (tailscale not installed)")
+        return
+    current = TAILSCALED_DEFAULTS.read_text()
+    wanted = with_env_line(current, "TS_PERMIT_CERT_UID", "caddy")
+    if wanted == current:
+        skip("tailscaled already lets caddy fetch certificates")
+        return
+    mode = stat.S_IMODE(TAILSCALED_DEFAULTS.stat().st_mode)
+    if write_file(ctx, TAILSCALED_DEFAULTS, wanted, mode=mode) and not ctx.dry_run:
+        warn(
+            "restarting tailscaled: a session over Tailscale reconnects after a few seconds"
+        )
+        run(ctx, ["systemctl", "try-restart", "tailscaled"], check=False)
+        ctx.note("tailscaled: TS_PERMIT_CERT_UID=caddy")
 
 
 @task("backup", "Install a nightly backup of ~/.config/ankerctl")
