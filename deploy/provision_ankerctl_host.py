@@ -827,8 +827,8 @@ def t_ankerctl_install(ctx: Context) -> None:
             target.parent / f".{target.name}-venv.bak.{time.strftime('%Y%m%d%H%M%S')}"
         )
         info(f"venv was built for another Python; moving it to {aside}")
-        if not ctx.dry_run:
-            venv.rename(aside)
+        # As the service user, like everything else here: root never moves paths that user controls.
+        run(ctx, as_user + ["mv", "-T", "--", str(venv), str(aside)])
     venv_changed = stale or not venv_python.exists()
     if venv_changed:
         run(ctx, as_user + ["python3", "-m", "venv", str(venv)])
@@ -1241,13 +1241,16 @@ def t_log2ram(ctx: Context) -> None:
         repo_line=f"deb [signed-by={{keyring}}] http://packages.azlux.fr/debian/ {suite} main",
     )
     # Prefer azlux's log2ram over any same-named Debian package, whatever its version.
-    if write_file(
-        ctx,
-        LOG2RAM_PIN,
-        "# Managed by provision_ankerctl_host.py\n"
-        "Package: log2ram\n"
-        "Pin: origin packages.azlux.fr\n"
-        "Pin-Priority: 1001\n",
+    if (
+        write_file(
+            ctx,
+            LOG2RAM_PIN,
+            "# Managed by provision_ankerctl_host.py\n"
+            "Package: log2ram\n"
+            "Pin: origin packages.azlux.fr\n"
+            "Pin-Priority: 1001\n",
+        )
+        and not ctx.dry_run
     ):
         ctx.note(f"pinned log2ram to azlux ({LOG2RAM_PIN})")
     apt_install(ctx, ["log2ram"], required=False)

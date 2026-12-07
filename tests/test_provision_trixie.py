@@ -316,11 +316,13 @@ def test_a_venv_for_another_python_is_moved_out_of_the_checkout(
     prov.t_ankerctl_install(
         _ctx(prov, ankerctl_dir=target, install_ankerctl=True, ankerctl_ref="main")
     )
-    assert not (target / ".venv/lib/python3.1").exists(), (
-        "the old venv left the checkout"
+    moves = [c for c in calls if c[4:6] == ["mv", "-T"]]
+    assert moves and moves[0][:4] == ["runuser", "-u", "pi", "--"], (
+        "moved by the service user"
     )
-    asides = list(tmp_path.glob(".ankerctl-venv.bak.*"))
-    assert asides and (asides[0] / "lib/python3.1").is_dir(), "kept beside the checkout"
+    assert moves[0][-2] == str(target / ".venv")
+    assert Path(moves[0][-1]).parent == tmp_path, "kept beside the checkout, not in it"
+    assert Path(moves[0][-1]).name.startswith(".ankerctl-venv.bak.")
     assert [
         "runuser",
         "-u",
@@ -537,3 +539,13 @@ def test_a_failed_install_never_removes_a_directory_it_did_not_create(
             _ctx(prov, ankerctl_dir=target, install_ankerctl=True, ankerctl_ref="x")
         )
     assert (target / "keep.txt").read_text() == "mine"
+
+
+def test_log2ram_dry_run_records_no_change(prov, tmp_path, monkeypatch):
+    monkeypatch.setattr(prov, "add_apt_repo", lambda *a, **k: None)
+    monkeypatch.setattr(prov, "apt_install", lambda *a, **k: None)
+    monkeypatch.setattr(prov, "LOG2RAM_PIN", tmp_path / "pin")
+    monkeypatch.setattr(prov, "LOG2RAM_CONF", tmp_path / "log2ram.conf")
+    ctx = _ctx(prov, dry_run=True)
+    prov.t_log2ram(ctx)
+    assert ctx.changed == [] and not (tmp_path / "pin").exists()
