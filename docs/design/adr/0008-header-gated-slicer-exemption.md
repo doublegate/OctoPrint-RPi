@@ -16,11 +16,17 @@ therefore occupy server threads and memory without credentials.
   Anonymous requests are answered by Caddy (401) and never reach ankerctl.
 - Upload bodies are capped at the proxy, 5 MB above `UPLOAD_MAX_MB` for multipart framing.
 - Caddy's server timeouts bound slow clients: 10 s to send request headers, 2 minutes idle.
+- `/ws/*` skips basic auth. Browsers do not answer a basic-auth challenge on a WebSocket
+  handshake, so the UI's sockets looped on the password dialog (found in sprint 3.4).
+  ankerctl 1.12 refuses a cross-origin handshake and an unauthenticated one before the upgrade
+  (session or API key, counted toward the same lockout), so Caddy can leave these paths to it.
 
 ## Consequences
 
 - Slicers are unaffected (they always send the header); `/api/version` stays open.
 - A peer that sends a wrong key still reaches ankerctl, so the drain remains possible for it;
   the production WSGI server planned for v1.17.0 removes the drain itself.
+- The WebSocket exemption needs ankerctl 1.12 or later; an older ankerctl must not run behind
+  this Caddyfile, because it accepts `/ws/*` handshakes without authentication.
 - The body cap must follow `UPLOAD_MAX_MB`; the provisioning script renders both from one
   constant.

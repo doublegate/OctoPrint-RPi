@@ -321,3 +321,47 @@ def test_hostname_tracks_nesting_not_indentation(prov, tmp_path):
         "pi.example-tailnet.ts.net {\nimport common\n}\n"
     )
     assert prov.default_hostname(caddyfile) == "pi.example-tailnet.ts.net"
+
+
+def _render_caddyfile(prov, monkeypatch, hostname="printer.example.ts.net"):
+    written = {}
+
+    def fake_write_file(ctx, path, content, **kw):
+        written[str(path)] = content
+        return False
+
+    monkeypatch.setattr(prov, "add_apt_repo", lambda *a, **k: None)
+    monkeypatch.setattr(prov, "apt_install", lambda *a, **k: None)
+    monkeypatch.setattr(prov, "write_file", fake_write_file)
+    monkeypatch.setattr(prov, "run", lambda *a, **k: "")
+    prov.t_caddy(prov.Context(assume_yes=True, dry_run=True, hostname=hostname))
+    return written["/etc/caddy/Caddyfile"]
+
+
+def _protected_block(caddyfile):
+    start = caddyfile.index("@protected {")
+    depth = 0
+    for i in range(start, len(caddyfile)):
+        if caddyfile[i] == "{":
+            depth += 1
+        elif caddyfile[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return caddyfile[start : i + 1]
+    raise AssertionError("unbalanced @protected block")
+
+
+def test_caddy_leaves_websockets_to_ankerctls_own_pre_upgrade_auth(prov, monkeypatch):
+    """Browsers do not answer basic auth on a WebSocket handshake, so the UI's /ws/* sockets
+    looped on the password dialog. ankerctl 1.12 authenticates /ws/* before the upgrade
+    (same origin, then a session or the API key, with the lockout), so Caddy skips them."""
+    block = _protected_block(_render_caddyfile(prov, monkeypatch))
+    assert "not path /ws/*" in block
+
+
+def test_caddy_still_protects_everything_else(prov, monkeypatch):
+    caddyfile = _render_caddyfile(prov, monkeypatch)
+    block = _protected_block(caddyfile)
+    # Exactly three exemptions: the version banner, keyed uploads and the websockets.
+    assert block.count("not ") == 3
+    assert "basic_auth @protected" in caddyfile

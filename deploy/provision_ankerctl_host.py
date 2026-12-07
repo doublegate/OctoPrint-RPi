@@ -1116,6 +1116,8 @@ def t_caddy(ctx: Context) -> None:
     certificate from Caddy's local CA so the browser is not training you to
     click through warnings.  Websockets are proxied transparently -- no special
     configuration is required for /ws/mqtt, /ws/ctrl, /ws/video or /ws/pppp-state.
+    Those skip basic auth (browsers do not send it on a WebSocket handshake); ankerctl 1.12
+    authenticates them itself before the upgrade.
     """
     add_apt_repo(
         ctx,
@@ -1189,8 +1191,11 @@ def t_caddy(ctx: Context) -> None:
     # cannot answer basic auth.  /api/version (a version banner) skips it; uploads to
     # /api/files/local skip it only when they carry an X-Api-Key header, which ankerctl then
     # validates.  Anonymous requests get basic auth here and never reach ankerctl.
+    # Browsers do not answer basic auth on a WebSocket handshake, so /ws/* is left to
+    # ankerctl, which refuses cross-origin and unauthenticated handshakes before the upgrade.
     @protected {{
         not path /api/version
+        not path /ws/*
         not {{
             path /api/files/local
             header X-Api-Key *
