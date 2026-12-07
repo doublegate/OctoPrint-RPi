@@ -39,10 +39,12 @@
       fix the code-generation pipeline, regenerate `libflagship` and confirm the output matches
       the committed files, or reconcile the hand edits into the templates.
       Done: fork PR [#11](https://github.com/doublegate/ankermake-m5-protocol/pull/11) pins 0.12.0 (the submodule's commit) in `requirements-codegen.txt`; regenerated output matches the committed files. Moving to 1.x is left for a later sprint.
-- [ ] **T-04.1-04** Replace or vendor-pin unmaintained packages (`tinyec`, `crcmod`) after
+- [x] **T-04.1-04** Replace or vendor-pin unmaintained packages (`tinyec`, `crcmod`) after
       checking for maintained equivalents; keep the protocol test vectors byte-identical.
-- [ ] **T-04.1-05** Add a lock file (`uv lock` or `pip-tools`) so CI, Docker and the Pi install
+      Done: fork PR [#13](https://github.com/doublegate/ankermake-m5-protocol/pull/13): pycryptodomex ECC for the login ECDH, `binascii.crc_hqx` for the PPPP CRC-16; golden vectors recorded from tinyec and crcmod keep the output byte-identical.
+- [x] **T-04.1-05** Add a lock file (`uv lock` or `pip-tools`) so CI, Docker and the Pi install
       the same versions.
+      Done: fork PR [#14](https://github.com/doublegate/ankermake-m5-protocol/pull/14): `requirements.lock` (uv, universal) used by CI, Docker and release bundles; CI fails when it disagrees with `requirements.txt`. The Pi: OctoPrint-RPi's `ankerctl-install` task installs from the lock whenever the checked-out release has one (older releases fall back to `requirements.txt`).
 
 - [x] **T-04.1-06** Require **Python 3.13+** (drop 3.10, 3.11 and 3.12; maintainer decision
       2026-12-06, ADR 0007): `requires-python`, the runtime check, CI, release bundles, Docker,
@@ -51,24 +53,31 @@
 
 ## Sprint 4.2: Python versions and CI
 
-- [ ] **T-04.2-01** OPS-21: the pinned pytest and dev tools match `requirements-dev.txt`, and stale
+- [x] **T-04.2-01** OPS-21: the pinned pytest and dev tools match `requirements-dev.txt`, and stale
       pins are gone. (The CI matrix, 3.13/3.14/3.15, is part of T-04.1-06.)
-- [ ] **T-04.2-02** An **armv7** CI job (QEMU or an ARM runner) installs and tests on Python 3.13,
+      Done: fork PRs [#14](https://github.com/doublegate/ankermake-m5-protocol/pull/14) and [#15](https://github.com/doublegate/ankermake-m5-protocol/pull/15): tool pins come from `requirements-dev.txt`; no stale pins left.
+- [x] **T-04.2-02** An **armv7** CI job (QEMU or an ARM runner) installs and tests on Python 3.13,
       the trixie target, so wheel gaps show up before the Pi rebuild.
-- [ ] **T-04.2-03** QUAL-10: one linter and formatter configuration (ruff), enforced in CI, with
+      Done: fork PR [#15](https://github.com/doublegate/ankermake-m5-protocol/pull/15): armv7 job (QEMU, `python:3.13-slim-trixie`, wheels only from piwheels/PyPI, full suite); first run green in about 3 minutes.
+- [x] **T-04.2-03** QUAL-10: one linter and formatter configuration (ruff), enforced in CI, with
       a recorded baseline so new code is clean.
-- [ ] **T-04.2-04** Pin every GitHub Action to a commit SHA (with the version in a comment);
+      Done: fork PR [#15](https://github.com/doublegate/ankermake-m5-protocol/pull/15): ruff config in `pyproject.toml` and a ratchet (`scripts/ruff_ratchet.py`, 624 findings and 90 unformatted files recorded); the fork-wide reformat that empties the baseline is [T-06.5-07](phase-06-v1.16.0-code-quality.md), after the v1.12/v1.13 merge. No conflicting linter configuration remains (`.editorconfig` sets only a final newline).
+- [x] **T-04.2-04** Pin every GitHub Action to a commit SHA (with the version in a comment);
       Dependabot for `pip`, `github-actions` and `docker`.
+      Done: fork PR [#15](https://github.com/doublegate/ankermake-m5-protocol/pull/15): every action pinned to a commit SHA; Dependabot also for Docker.
 
 ## Sprint 4.3: front end and containers
 
-- [ ] **T-04.3-01** SEC-15 (front-end part): Bootstrap 5.3.0-alpha3 → current 5.3.x stable,
+- [x] **T-04.3-01** SEC-15 (front-end part): Bootstrap 5.3.0-alpha3 → current 5.3.x stable,
       Bootstrap Icons → current, Chart.js → current 4.x; identify and pin versions of `jmuxer`
       and `cash`; record checksums in a vendor manifest.
-- [ ] **T-04.3-02** OPS-15: `.dockerignore`, non-root user, config mount ownership. (Build and
+      Done: fork PR [#16](https://github.com/doublegate/ankermake-m5-protocol/pull/16): Bootstrap 5.3.9, Bootstrap Icons 1.13.2, Chart.js 4.6.3, cash-dom 8.1.5, JMuxer 2.1.4; `static/vendor/MANIFEST.json` with registry integrity and per-file checksums, enforced by a test.
+- [x] **T-04.3-02** OPS-15: `.dockerignore`, non-root user, config mount ownership. (Build and
       runtime on the same Debian 13 base, `python:3.13-trixie` / `-slim-trixie`, is part of
       T-04.1-06.)
-- [ ] **T-04.3-03** SEC-15 (container part): image hardening and a vulnerability scan in CI.
+      Done: fork PR [#17](https://github.com/doublegate/ankermake-m5-protocol/pull/17): `.dockerignore` allowlist, config volume ownership fixed in the entrypoint (with DAC_READ_SEARCH), compose builds the local image and runs with no-new-privileges. Only the entrypoint holds capabilities (DAC_READ_SEARCH, CHOWN, SETUID, SETGID) to fix volume ownership; it then drops to the non-root `ankerctl` user (UID 1000) through gosu, and ankerctl runs with no effective capabilities (`CapEff 0`, verified).
+- [x] **T-04.3-03** SEC-15 (container part): image hardening and a vulnerability scan in CI.
+      Done: fork PR [#17](https://github.com/doublegate/ankermake-m5-protocol/pull/17): digest-pinned bases, Debian security updates, a clean venv without pip/setuptools; Trivy in CI fails on fixable HIGH/CRITICAL (0 at merge).
 
 ## Sprint 4.4: rebuild the Pi on trixie (OctoPrint-RPi)
 

@@ -569,3 +569,41 @@ def test_apt_keeps_config_files_placed_before_the_package(prov, monkeypatch):
         and "Dpkg::Options::=--force-confold" in cmd
     )
     assert cmd[-1] == "caddy"
+
+
+def test_install_uses_the_lock_file_when_the_ref_has_one(
+    prov, monkeypatch, tmp_path, user
+):
+    """T-04.1-05: the Pi installs the same versions as CI and Docker when the release has a lock."""
+    target = tmp_path / "ankerctl"
+    (target / ".git").mkdir(parents=True)
+    (target / "requirements.lock").write_text("flask==3.1.3\n")
+    outputs = {
+        " ".join(_git(target, "rev-parse", "HEAD")): "old000\n",
+        " ".join(_git(target, "rev-parse")): "abc123\n",
+    }
+    calls = _record(prov, monkeypatch, outputs=outputs)
+    monkeypatch.setattr(prov, "have_cmd", lambda name: False)
+    prov.t_ankerctl_install(
+        _ctx(prov, ankerctl_dir=target, install_ankerctl=True, ankerctl_ref="main")
+    )
+    pip = [c for c in calls if "pip" in c and "install" in c]
+    assert pip and pip[0][-1] == str(target / "requirements.lock")
+
+
+def test_install_falls_back_to_requirements_txt_without_a_lock(
+    prov, monkeypatch, tmp_path, user
+):
+    target = tmp_path / "ankerctl"
+    (target / ".git").mkdir(parents=True)
+    outputs = {
+        " ".join(_git(target, "rev-parse", "HEAD")): "old000\n",
+        " ".join(_git(target, "rev-parse")): "abc123\n",
+    }
+    calls = _record(prov, monkeypatch, outputs=outputs)
+    monkeypatch.setattr(prov, "have_cmd", lambda name: False)
+    prov.t_ankerctl_install(
+        _ctx(prov, ankerctl_dir=target, install_ankerctl=True, ankerctl_ref="main")
+    )
+    pip = [c for c in calls if "pip" in c and "install" in c]
+    assert pip and pip[0][-1] == str(target / "requirements.txt")
