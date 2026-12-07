@@ -14,6 +14,7 @@ set -euo pipefail
 REPO="${REPO:-doublegate/OctoPrint-RPi}"
 DESCRIPTION="Plug-and-play AnkerMake M5 host on a Raspberry Pi: ankerctl behind Caddy and Tailscale, one-command hardened provisioning for Raspberry Pi OS trixie, an encrypted SD-card state transplant, runbooks, and a roadmap to cloud independence, OctoPrint integration and desktop apps."
 HOMEPAGE="https://doublegate.github.io/OctoPrint-RPi/"
+# GitHub allows at most 20 topics per repository, and this list is at 20: replace one, do not add.
 TOPICS=(
   ankermake ankermake-m5 ankerctl 3d-printing 3d-printer raspberry-pi raspberry-pi-3
   octoprint octoprint-plugin caddy tailscale systemd self-hosted homelab mqtt

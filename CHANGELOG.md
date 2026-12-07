@@ -12,9 +12,6 @@ The first public release will be v1.12.0, alongside the fork's v1.12.0.
 
 ### Added
 
-- README: plug-and-play SD card highlight, status rows for the trixie rebuild and the fork's
-  v1.14.0 modernization, UFW active; `scripts/gh-repo-setup.sh` matches the repository's current
-  description and topics.
 - `deploy/pi_state_transplant.py`: carries the reference Pi's secrets and data to a newly built
   SD card in one gpg-encrypted archive (ankerctl env and data, Caddy password hash, SSH host
   and user keys, Tailscale node state, Wi-Fi profiles, login password hashes); plaintext only
@@ -67,6 +64,9 @@ The first public release will be v1.12.0, alongside the fork's v1.12.0.
 
 ### Changed
 
+- README: a plug-and-play SD card highlight (ready, with the first hardware rebuild in sprint
+  4.4), status rows for the trixie rebuild and the fork's v1.14.0 modernization, notes that UFW
+  is active, and a runnable quick-start example with `--install-ankerctl`.
 - Roadmap: the ankerctl fork requires **Python 3.13+ from v1.14.0** (was: drop 3.10/3.11 in
   v2.0.0), and the Pi's rebuild on Raspberry Pi OS trixie moves from v1.17.0 into v1.14.0
   (sprint 4.4) so the reference host can run it

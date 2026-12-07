@@ -36,7 +36,8 @@ from ankerctl v1.11.1 to v3.0.0.
   certificate, basic auth, secret-redacting access log), a sandboxed systemd unit with memory
   limits and clean shutdown, a RAM journal and log2ram for the SD card, a hardware watchdog,
   UFW and Tailscale. Idempotent, with `--dry-run`, and ruff-clean.
-- **Plug-and-play SD card:** a fresh Raspberry Pi OS trixie card becomes the same host. One
+- **Plug-and-play SD card** (ready; first hardware rebuild in sprint 4.4): a fresh Raspberry Pi
+  OS trixie card is built to become the same host. One
   command installs ankerctl at a chosen release (as the service user) and everything around it;
   an encrypted state transplant carries the keys, tokens, Tailscale identity, logins and data
   across. The old card stays an instant rollback.
@@ -90,16 +91,25 @@ flowchart LR
 
 ## Quick start
 
-On a Raspberry Pi (see
-[Install on the Pi](https://doublegate.github.io/OctoPrint-RPi/getting-started/install.html);
-add `--install-ankerctl --ankerctl-ref <release>` to have the script clone ankerctl and build its
-virtualenv, or [rebuild a whole card](https://doublegate.github.io/OctoPrint-RPi/operations/rebuild-on-trixie.html)):
+On a Raspberry Pi with ankerctl already cloned and configured (see
+[Install on the Pi](https://doublegate.github.io/OctoPrint-RPi/getting-started/install.html)):
 
 ```sh
 python3 deploy/provision_ankerctl_host.py --list
 python3 deploy/provision_ankerctl_host.py --dry-run --yes --hostname <pi-host>.<tailnet>.ts.net
 sudo python3 deploy/provision_ankerctl_host.py --hostname <pi-host>.<tailnet>.ts.net
 ```
+
+To have the script install ankerctl too, add the install flags to the run itself; the ref is a
+tag, branch or commit of the fork:
+
+```sh
+sudo python3 deploy/provision_ankerctl_host.py --install-ankerctl --ankerctl-ref v1.11.2 \
+    --hostname <pi-host>.<tailnet>.ts.net
+```
+
+For a whole new SD card, follow
+[Rebuilding on trixie](https://doublegate.github.io/OctoPrint-RPi/operations/rebuild-on-trixie.html).
 
 Then point your slicer at `https://<pi-host>.<tailnet>.ts.net` with host type **OctoPrint** and
 your API key ([Connect a slicer](https://doublegate.github.io/OctoPrint-RPi/getting-started/connect-slicer.html)).
