@@ -116,7 +116,7 @@ def test_ssh_drop_in_keeps_password_logins(prov, tmp_path, monkeypatch):
     text = drop_in.read_text()
     assert "PermitRootLogin no" in text
     assert "X11Forwarding no" in text
-    assert "PasswordAuthentication yes" in text, "password logins stay as a fallback"
+    assert "PasswordAuthentication" not in text, "left to the operator by default"
     assert ["sshd", "-t"] in calls
     assert ["systemctl", "reload", "ssh"] in calls
 
@@ -255,3 +255,14 @@ def test_unit_active_goes_through_run(prov, monkeypatch):
     )
     assert prov._unit_active(_ctx(prov), "ssh") is True
     assert calls == [["systemctl", "is-active", "ssh"]]
+
+
+def test_ssh_password_fallback_is_opt_in(prov, tmp_path, monkeypatch):
+    drop_in = tmp_path / "sshd_config.d" / "10-ankerctl.conf"
+    monkeypatch.setattr(prov, "SSHD_DROP_IN", drop_in)
+    _record(prov, monkeypatch)
+    monkeypatch.setattr(prov, "_unit_active", lambda ctx, unit: False)
+    prov.t_ssh(_ctx(prov, ssh_password_fallback=True))
+    assert "PasswordAuthentication yes" in drop_in.read_text()
+    assert prov.parse_args(["--ssh-password-fallback"]).ssh_password_fallback is True
+    assert prov.parse_args([]).ssh_password_fallback is False

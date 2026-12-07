@@ -51,8 +51,8 @@ In Raspberry Pi Imager choose the Pi 3, the image above and the card, then **Edi
 - user `pi` with a password (the import later restores the old password hash);
 - Wi-Fi: SSID, password and the Wi-Fi country;
 - locale: your time zone and keyboard layout;
-- Services: enable SSH with your public key. Password authentication stays available as a
-  fallback either way: the provisioning script's `ssh` task turns it on explicitly.
+- Services: enable SSH with your public key. Whether password logins stay available is decided
+  in step 4: `--ssh-password-fallback` keeps them as a fallback, whatever Imager set.
 
 On trixie, Imager writes this as cloud-init configuration on the boot partition; the first boot
 applies it. Put the card in the Pi and power it on. The first boot takes a few minutes.
@@ -73,11 +73,14 @@ everything around it:
 
 ```sh
 sudo python3 provision_ankerctl_host.py --dry-run --yes --install-ankerctl --ankerctl-ref <ref> \
-    --install-tailscale --enable-firewall --hostname <pi-host>.<tailnet>.ts.net
+    --install-tailscale --enable-firewall --ssh-password-fallback --hostname <pi-host>.<tailnet>.ts.net
 sudo python3 provision_ankerctl_host.py --yes --install-ankerctl --ankerctl-ref <ref> \
-    --install-tailscale --enable-firewall --hostname <pi-host>.<tailnet>.ts.net
+    --install-tailscale --enable-firewall --ssh-password-fallback --hostname <pi-host>.<tailnet>.ts.net
 sudo reboot   # the cgroup flag on the kernel command line takes effect
 ```
+
+`--ssh-password-fallback` keeps SSH password logins as a fallback for when no key is at hand.
+Leave it out for key-only SSH; then password logins follow what Imager set.
 
 Add `--captures-dir` and `--backup-dir` if the old card used them. The Tailscale state came with
 the import, so `tailscaled` comes up as the old node: no `tailscale up` is needed.
@@ -94,7 +97,7 @@ the import, so `tailscaled` comes up as the old node: no `tailscale up` is neede
 | MQTT | the UI's status (temperatures, progress) | updates every few seconds |
 | Tailscale | `tailscale status` | the old node name and IP, no new device in the admin console |
 | Caddy | `systemctl status caddy`; `grep TS_PERMIT_CERT_UID /etc/default/tailscaled` | active; the certificate is valid; exactly one line, `=caddy` |
-| SSH | `sudo sshd -T \| grep -E 'permitrootlogin\|x11forwarding\|passwordauthentication'` | `no`, `no`, `yes` (passwords stay as a fallback) |
+| SSH | `sudo sshd -T \| grep -E 'permitrootlogin\|x11forwarding\|passwordauthentication'` | `no`, `no`, and `yes` with `--ssh-password-fallback` (else Imager's choice) |
 | Wi-Fi power saving | `sudo iw dev wlan0 get power_save` | `Power save: off` |
 | Memory limits | `systemctl show ankerctl -p MemoryHigh -p MemoryMax` and `cat /sys/fs/cgroup/system.slice/ankerctl.service/memory.max` | 448M, 640M, and the cgroup file shows a number, not `max` |
 | Watchdog | `systemctl show -p RuntimeWatchdogUSec` | 15s |

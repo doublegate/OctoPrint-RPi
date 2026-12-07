@@ -216,6 +216,7 @@ class Context:
     enable_firewall: bool = False
     install_tailscale: bool = False
     install_ankerctl: bool = False
+    ssh_password_fallback: bool = False
     ankerctl_repo: str = DEFAULT_ANKERCTL_REPO
     ankerctl_ref: str = "main"
     changed: list[str] = field(default_factory=list)
@@ -1529,27 +1530,34 @@ def ephemeral_port_range() -> tuple[int, int]:
     return low, high
 
 
-@task("ssh", "SSH: no root login, no X11; password logins kept as a fallback")
+@task(
+    "ssh",
+    "SSH: no root login, no X11 (password logins only with --ssh-password-fallback)",
+)
 def t_ssh(ctx: Context) -> None:
     """Narrow sshd without risking a lockout.
 
-    Password logins are enabled explicitly: they are the maintainer's fallback when no key is
-    at hand, and Raspberry Pi Imager's "public-key only" choice would otherwise turn them off
-    (its cloud-init drop-in sorts after this one, and sshd keeps the first value it reads).
-    Root login and X11 forwarding go. The drop-in is checked with `sshd -t` before sshd is
+    Root login and X11 forwarding go. Password authentication is left to the operator (or
+    Imager's cloud-init choice) unless --ssh-password-fallback asks for it: then it is enabled
+    explicitly, overriding a key-only choice (cloud-init's drop-in sorts after this one, and
+    sshd keeps the first value it reads). That is a deliberate trade: a fallback login when no
+    key is at hand, against password guessing from wherever port 22 is reachable. The drop-in is checked with `sshd -t` before sshd is
     reloaded; if that fails for any reason the previous state is restored.
     """
     if not have_cmd("sshd") or not SSHD_DROP_IN.parent.parent.is_dir():
         skip("openssh-server not installed")
         return
-    content = """\
-# Managed by provision_ankerctl_host.py
-# Read before cloud-init's 50-cloud-init.conf; sshd keeps the first value it reads.
-# Password logins stay enabled on purpose, as a fallback when no SSH key is at hand.
-PasswordAuthentication yes
-PermitRootLogin no
-X11Forwarding no
-"""
+    content = (
+        "# Managed by provision_ankerctl_host.py\n"
+        "# Read before cloud-init's 50-cloud-init.conf; sshd keeps the first value it reads.\n"
+    )
+    if ctx.ssh_password_fallback:
+        content += (
+            "# --ssh-password-fallback: password logins on purpose, as a fallback when no SSH\n"
+            "# key is at hand.\n"
+            "PasswordAuthentication yes\n"
+        )
+    content += "PermitRootLogin no\nX11Forwarding no\n"
     previous = SSHD_DROP_IN.read_text() if SSHD_DROP_IN.is_file() else None
     if not write_file(ctx, SSHD_DROP_IN, content) or ctx.dry_run:
         return
@@ -1563,8 +1571,11 @@ X11Forwarding no
         raise
     if _unit_active(ctx, "ssh"):
         run(ctx, ["systemctl", "reload", "ssh"])
+    login_mode = (
+        "with a password fallback" if ctx.ssh_password_fallback else "as configured"
+    )
     ctx.note(
-        f"sshd: root login and X11 forwarding off, passwords kept ({SSHD_DROP_IN})"
+        f"sshd: root login and X11 forwarding off, logins {login_mode} ({SSHD_DROP_IN})"
     )
 
 
@@ -1988,6 +1999,11 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         help="add the Tailscale repo and install the daemon",
     )
     p.add_argument(
+        "--ssh-password-fallback",
+        action="store_true",
+        help="keep SSH password logins enabled (overrides a key-only choice); off by default",
+    )
+    p.add_argument(
         "--install-ankerctl",
         action="store_true",
         help="clone or update the ankerctl checkout and build its virtualenv",
@@ -2046,6 +2062,7 @@ def main(argv: list[str] | None = None) -> int:
         enable_firewall=args.enable_firewall,
         install_tailscale=args.install_tailscale,
         install_ankerctl=args.install_ankerctl,
+        ssh_password_fallback=args.ssh_password_fallback,
         ankerctl_repo=args.ankerctl_repo,
         ankerctl_ref=args.ankerctl_ref,
     )
