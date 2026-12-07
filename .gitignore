@@ -20,6 +20,35 @@ AGENTS.local.md
 login.json
 *.login.json
 
+# --- Host state, secrets and transplant archives (deploy/pi_state_transplant.py) -------
+# The encrypted state archive and anything that could be its plaintext: never commit,
+# even encrypted.
+*.gpg
+pi-state-*
+*.bundle
+*.nmconnection
+tailscaled.state
+ssh_host_*_key
+ssh_host_*_key.pub
+id_rsa
+id_ecdsa
+id_ed25519
+id_dsa
+shadow
+shadow.json
+ankerctl.env
+ankerctl.env.bak*
+default.json
+default.json.*
+api_key.json
+api_key.json.*
+*.db
+*.db-wal
+*.db-shm
+*.db.corrupt-*
+*passphrase*
+*secret*.txt
+
 # --- Build output -----------------------------------------------------------------------
 # Zensical site build and cache.
 /site/
