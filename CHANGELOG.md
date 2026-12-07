@@ -64,6 +64,8 @@ The first public release will be v1.12.0, alongside the fork's v1.12.0.
 
 ### Changed
 
+- Provisioning: `ankerctl-install` installs from the fork's `requirements.lock` when the
+  checked-out release has one, so the Pi gets the versions CI tested (T-04.1-05).
 - README: a plug-and-play SD card highlight (ready, with the first hardware rebuild in sprint
   4.4), status rows for the trixie rebuild and the fork's v1.14.0 modernization, notes that UFW
   is active, and a runnable quick-start example with `--install-ankerctl`.

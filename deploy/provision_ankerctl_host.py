@@ -888,18 +888,14 @@ def t_ankerctl_install(ctx: Context) -> None:
     if not (code_changed or venv_changed) and want and installed == want:
         skip(f"ankerctl already at {ref} ({want[:12]}) with a matching venv")
         return
-    run(
-        ctx,
-        as_user
-        + [
-            str(venv_python),
-            "-m",
-            "pip",
-            "install",
-            "-r",
-            str(target / "requirements.txt"),
-        ],
+    # The lock pins every package to what CI tested (fork v1.14.0 on); older releases have none.
+    lock = target / "requirements.lock"
+    reqs = (
+        lock
+        if lock.is_file() and not lock.is_symlink()
+        else target / "requirements.txt"
     )
+    run(ctx, as_user + [str(venv_python), "-m", "pip", "install", "-r", str(reqs)])
     if ctx.dry_run:
         return
     # Written by the service user: root must not write into a directory that user controls.

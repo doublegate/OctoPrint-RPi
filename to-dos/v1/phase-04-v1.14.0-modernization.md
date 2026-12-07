@@ -44,7 +44,7 @@
       Done: fork PR [#13](https://github.com/doublegate/ankermake-m5-protocol/pull/13): pycryptodomex ECC for the login ECDH, `binascii.crc_hqx` for the PPPP CRC-16; golden vectors recorded from tinyec and crcmod keep the output byte-identical.
 - [x] **T-04.1-05** Add a lock file (`uv lock` or `pip-tools`) so CI, Docker and the Pi install
       the same versions.
-      Done: fork PR [#14](https://github.com/doublegate/ankermake-m5-protocol/pull/14): `requirements.lock` (uv, universal) used by CI, Docker and release bundles; CI fails when it disagrees with `requirements.txt`.
+      Done: fork PR [#14](https://github.com/doublegate/ankermake-m5-protocol/pull/14): `requirements.lock` (uv, universal) used by CI, Docker and release bundles; CI fails when it disagrees with `requirements.txt`. The Pi: OctoPrint-RPi's `ankerctl-install` task installs from the lock whenever the checked-out release has one (older releases fall back to `requirements.txt`).
 
 - [x] **T-04.1-06** Require **Python 3.13+** (drop 3.10, 3.11 and 3.12; maintainer decision
       2026-12-06, ADR 0007): `requires-python`, the runtime check, CI, release bundles, Docker,
@@ -61,7 +61,7 @@
       Done: fork PR [#15](https://github.com/doublegate/ankermake-m5-protocol/pull/15): armv7 job (QEMU, `python:3.13-slim-trixie`, wheels only from piwheels/PyPI, full suite); first run green in about 3 minutes.
 - [x] **T-04.2-03** QUAL-10: one linter and formatter configuration (ruff), enforced in CI, with
       a recorded baseline so new code is clean.
-      Done: fork PR [#15](https://github.com/doublegate/ankermake-m5-protocol/pull/15): ruff config in `pyproject.toml` and a ratchet (`scripts/ruff_ratchet.py`, 624 findings and 90 unformatted files recorded); a fork-wide reformat waits for the v1.12/v1.13 merge.
+      Done: fork PR [#15](https://github.com/doublegate/ankermake-m5-protocol/pull/15): ruff config in `pyproject.toml` and a ratchet (`scripts/ruff_ratchet.py`, 624 findings and 90 unformatted files recorded); the fork-wide reformat that empties the baseline is [T-06.5-07](phase-06-v1.16.0-code-quality.md), after the v1.12/v1.13 merge. No conflicting linter configuration remains (`.editorconfig` sets only a final newline).
 - [x] **T-04.2-04** Pin every GitHub Action to a commit SHA (with the version in a comment);
       Dependabot for `pip`, `github-actions` and `docker`.
       Done: fork PR [#15](https://github.com/doublegate/ankermake-m5-protocol/pull/15): every action pinned to a commit SHA; Dependabot also for Docker.
@@ -75,7 +75,7 @@
 - [x] **T-04.3-02** OPS-15: `.dockerignore`, non-root user, config mount ownership. (Build and
       runtime on the same Debian 13 base, `python:3.13-trixie` / `-slim-trixie`, is part of
       T-04.1-06.)
-      Done: fork PR [#17](https://github.com/doublegate/ankermake-m5-protocol/pull/17): `.dockerignore` allowlist, config volume ownership fixed in the entrypoint (with DAC_READ_SEARCH), compose builds the local image and runs with no-new-privileges and four capabilities.
+      Done: fork PR [#17](https://github.com/doublegate/ankermake-m5-protocol/pull/17): `.dockerignore` allowlist, config volume ownership fixed in the entrypoint (with DAC_READ_SEARCH), compose builds the local image and runs with no-new-privileges. Only the entrypoint holds capabilities (DAC_READ_SEARCH, CHOWN, SETUID, SETGID) to fix volume ownership; it then drops to the non-root `ankerctl` user (UID 1000) through gosu, and ankerctl runs with no effective capabilities (`CapEff 0`, verified).
 - [x] **T-04.3-03** SEC-15 (container part): image hardening and a vulnerability scan in CI.
       Done: fork PR [#17](https://github.com/doublegate/ankermake-m5-protocol/pull/17): digest-pinned bases, Debian security updates, a clean venv without pip/setuptools; Trivy in CI fails on fixable HIGH/CRITICAL (0 at merge).
 

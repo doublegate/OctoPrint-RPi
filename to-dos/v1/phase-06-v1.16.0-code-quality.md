@@ -77,6 +77,10 @@ own pull request. A behavior bug found along the way gets its own ticket.
       `type ==`.
 - [ ] **T-06.5-06** QUAL-16: exclude generated `libflagship/` modules from lint, or fix the
       templates that produce `import *`.
+- [ ] **T-06.5-07** QUAL-10 follow-up: once v1.12.0 and v1.13.0 are merged into the fork's `main`
+      (so no private branch conflicts), run `ruff format` and the safe `ruff --fix` across the
+      fork, fix the remaining findings, and shrink `ruff-baseline.json` to empty. Regenerate
+      upstream PR #132 from the result.
 
 ## Sprint 6.6: release v1.16.0
 
