@@ -1,0 +1,71 @@
+# Moving to a new SD card
+
+A new SD card is built from scratch: a fresh Raspberry Pi OS image, then
+`deploy/provision_ankerctl_host.py`. Two kinds of thing cannot be rebuilt that way: **secrets**
+(keys, tokens, password hashes, the Wi-Fi password) and **accumulated data** (print history,
+filament profiles, timelapses). `deploy/pi_state_transplant.py` carries exactly those from the
+old card to the new one, encrypted, so the new card comes up as the same host.
+
+## What it carries
+
+| Category | What | Why |
+|---|---|---|
+| `ankerctl-env` | `/etc/ankerctl.env` | API key, Flask secret and settings: slicers and browsers keep working |
+| `ankerctl-data` | `~pi/.config/ankerctl` | Printer keys and cloud token, camera token, history and filament databases, timelapses, G-code archive (`--no-media` leaves the last two out) |
+| `caddy` | `/etc/caddy/Caddyfile` | The basic-auth password hash, which the provisioning script reuses |
+| `ssh-host-keys` | `/etc/ssh/ssh_host_*_key{,.pub}` | The host keeps its SSH identity: no "host key changed" warning |
+| `ssh-authorized` | `~pi/.ssh/authorized_keys` | Your SSH keys keep working |
+| `tailscale` | `/var/lib/tailscale/tailscaled.state` | The same tailnet node, name, IP and HTTPS certificate, without logging in again |
+| `wifi` | `/etc/NetworkManager/system-connections/*.nmconnection` | Wi-Fi profiles with their passwords |
+| `logins` | password hashes of `pi` and `root`, `pi`'s groups | The same passwords on the new card |
+| `octoprint` | `~pi/.octoprint` | Only with `--with-octoprint` |
+
+Every category can be left out with `--skip <category>`, or chosen with `--only <category>`.
+
+## How it keeps the secrets safe
+
+- The archive is encrypted with `gpg --symmetric --cipher-algo AES256`. The passphrase is asked
+  twice (or read from a file readable only by its owner, `--passphrase-file`) and reaches gpg on a
+  pipe, never on a command line.
+- Plaintext is staged only in memory (`/dev/shm`) and removed afterwards. The tool prints paths,
+  sizes and checksums, never contents.
+- A SHA-256 manifest inside the archive is checked before anything is written; a damaged or
+  altered archive is refused. Archive members that would escape the target directory are refused.
+- Every file the import replaces is kept as `<file>.bak-<time>`.
+- The archive is written with mode `0600`. Keep it off the card and out of any repository
+  (`.gitignore` excludes `*.gpg` and `pi-state-*`).
+
+!!! warning "One Tailscale identity, one card"
+    After the import the new card **is** the old card's tailnet node. Never run both cards at the
+    same time: power the old card off before the new one joins the network. The old card stays a
+    rollback: swap it back in, with the new one out.
+
+## Use
+
+On the **old** card:
+
+```sh
+sudo python3 pi_state_transplant.py export --list   # what would go in; writes nothing
+sudo python3 pi_state_transplant.py export          # writes ~pi/pi-state-<host>-<date>.tar.gpg
+```
+
+Copy the archive off the card (for example `scp octopi:pi-state-*.tar.gpg .`) and keep it next to
+your other backups.
+
+On the **new** card, after the first boot and before the provisioning script:
+
+```sh
+sudo python3 pi_state_transplant.py import pi-state-<host>-<date>.tar.gpg --dry-run
+sudo python3 pi_state_transplant.py import pi-state-<host>-<date>.tar.gpg
+```
+
+The import stops `tailscaled` and `ankerctl` while it writes their files, restarts SSH so the
+host keys take effect, reloads NetworkManager and Caddy, and starts the services again.
+
+## Notes
+
+- Databases are copied with SQLite's backup API, so a running ankerctl gives a consistent copy;
+  stopping it first is not needed.
+- A user that does not exist on the new card is skipped with a warning; create it first (the
+  first-boot configuration does this for `pi`).
+- Groups that do not exist on the new card are left out; the rest are added to `pi`.

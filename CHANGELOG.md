@@ -12,6 +12,14 @@ The first public release will be v1.12.0, alongside the fork's v1.12.0.
 
 ### Added
 
+- `deploy/pi_state_transplant.py`: carries the reference Pi's secrets and data to a newly built
+  SD card in one gpg-encrypted archive (ankerctl env and data, Caddy password hash, SSH host
+  and user keys, Tailscale node state, Wi-Fi profiles, login password hashes); plaintext only
+  in RAM, a verified SHA-256 manifest, owners and modes restored, replaced files kept, and
+  nothing secret printed. Documented in `docs/operations/state-transplant.md`; 10 tests.
+- `.gitignore` excludes state archives, git bundles, NetworkManager profiles, Tailscale and SSH
+  identities, env files, databases and passphrase files.
+
 - Provisioning script (`deploy/provision_ankerctl_host.py`) for a hardened ankerctl host on a
   Raspberry Pi: sandboxed systemd unit with `KillSignal=SIGINT`, `MemoryHigh=448M` and
   `MemoryMax=640M`; Caddy with TLS, basic auth, a two-path exemption for slicers and access-log
