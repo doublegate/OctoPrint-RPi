@@ -44,6 +44,7 @@ nav = [
     { "Logging and redaction" = "operations/logging.md" },
     { "Backup and restore" = "operations/backup-and-restore.md" },
     { "Moving to a new SD card" = "operations/state-transplant.md" },
+    { "Rebuilding on trixie" = "operations/rebuild-on-trixie.md" },
     { "Upgrades and rollback" = "operations/upgrades.md" },
     { "Troubleshooting" = "operations/troubleshooting.md" },
   ] },

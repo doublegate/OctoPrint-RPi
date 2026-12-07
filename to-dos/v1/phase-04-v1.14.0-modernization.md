@@ -28,20 +28,23 @@
 
 ## Sprint 4.1: Python dependencies
 
-- [ ] **T-04.1-01** SEC-15 (dependency part) + FORK-10: upgrade every pinned package to its newest
+- [x] **T-04.1-01** SEC-15 (dependency part) + FORK-10: upgrade every pinned package to its newest
       compatible release (baseline: click, paho-mqtt, platformdirs, pycryptodomex, setuptools,
       tqdm, Werkzeug, pip, pytest). Read the changelog for each; full suite green.
-- [ ] **T-04.1-02** OPS-22 + QUAL-09 + BUG-24 (paho part): migrate to paho-mqtt's callback API
+      Done: every direct dependency is at its newest release on `dev/v1.14` (fork PRs #8, #9).
+- [x] **T-04.1-02** OPS-22 + QUAL-09 + BUG-24 (paho part): migrate to paho-mqtt's callback API
       v2 everywhere; no deprecation warnings in the test run.
-- [ ] **T-04.1-03** ARCH-01: pin `transwarp` to a released version (0.12.0 today, 1.0.2 latest),
+      Done: fork PR [#9](https://github.com/doublegate/ankermake-m5-protocol/pull/9) (paho-mqtt 2.2.0, callback API v2; the suite runs with `-W error`).
+- [x] **T-04.1-03** ARCH-01: pin `transwarp` to a released version (0.12.0 today, 1.0.2 latest),
       fix the code-generation pipeline, regenerate `libflagship` and confirm the output matches
       the committed files, or reconcile the hand edits into the templates.
+      Done: fork PR [#11](https://github.com/doublegate/ankermake-m5-protocol/pull/11) pins 0.12.0 (the submodule's commit) in `requirements-codegen.txt`; regenerated output matches the committed files. Moving to 1.x is left for a later sprint.
 - [ ] **T-04.1-04** Replace or vendor-pin unmaintained packages (`tinyec`, `crcmod`) after
       checking for maintained equivalents; keep the protocol test vectors byte-identical.
 - [ ] **T-04.1-05** Add a lock file (`uv lock` or `pip-tools`) so CI, Docker and the Pi install
       the same versions.
 
-- [ ] **T-04.1-06** Require **Python 3.13+** (drop 3.10, 3.11 and 3.12; maintainer decision
+- [x] **T-04.1-06** Require **Python 3.13+** (drop 3.10, 3.11 and 3.12; maintainer decision
       2026-12-06, ADR 0007): `requires-python`, the runtime check, CI, release bundles, Docker,
       docs and upgrade notes. Fork PR
       [#8](https://github.com/doublegate/ankermake-m5-protocol/pull/8) (merged into `dev/v1.14`).
@@ -71,14 +74,17 @@
 
 Moved forward from phase 7 (ADR 0007): v1.14.0 needs Python 3.13, which bookworm does not have.
 
-- [ ] **T-04.4-01** Make `deploy/provision_ankerctl_host.py` trixie-ready: package names, Caddy
+- [x] **T-04.4-01** Make `deploy/provision_ankerctl_host.py` trixie-ready: package names, Caddy
       repository, Python 3.13 venv, systemd and journald settings. Test with `--dry-run` in a
       trixie container.
-- [ ] **T-04.4-02** Check piwheels coverage for the locked dependency set on trixie/armv7
+      Done: [#6](https://github.com/doublegate/OctoPrint-RPi/pull/6).
+- [x] **T-04.4-02** Check piwheels coverage for the locked dependency set on trixie/armv7
       (`pycryptodomex`, `MarkupSafe` and the rest); measure any source builds.
-- [ ] **T-04.4-03** Write the rebuild runbook (`docs/operations/rebuild-on-trixie.md`): new SD
+      Done: every package resolves to a `cp313` `linux_armv7l` wheel from piwheels or PyPI (compiled: `crcmod`, `MarkupSafe`, `pycryptodomex`); no source builds on 32-bit. On 64-bit, `tinyec` and `crcmod` are source-only, hence the 32-bit image in the runbook.
+- [x] **T-04.4-03** Write the rebuild runbook (`docs/operations/rebuild-on-trixie.md`): new SD
       card, provisioning, restore from the phase 3 export, verification, rollback by swapping
       the old card back.
+      Done: [`docs/operations/rebuild-on-trixie.md`](../../docs/operations/rebuild-on-trixie.md), with [`state-transplant.md`](../../docs/operations/state-transplant.md) for secrets and data.
 - [ ] **T-04.4-04** Rebuild on a **new SD card** with Raspberry Pi OS trixie: provision with
       the untagged v1.14.0 pre-release from the fork's `main` (by then `dev/v1.14` has merged;
       v1.13.0 is not tested or supported on Python 3.13, and v1.14.0 is tagged only in sprint

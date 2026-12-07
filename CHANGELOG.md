@@ -20,7 +20,16 @@ The first public release will be v1.12.0, alongside the fork's v1.12.0.
   modes come from fixed per-category rules). Documented in `docs/operations/state-transplant.md`.
 - `.gitignore` excludes state archives, git bundles, NetworkManager profiles, Tailscale and SSH
   identities, env files, databases and passphrase files.
-
+- Provisioning for Raspberry Pi OS trixie (T-04.4-01): the release comes from `/etc/os-release`
+  (trixie Lite has no `lsb_release`); Tailscale from its `raspbian` (32-bit) or `debian` (64-bit)
+  repository for that release; log2ram from azlux's matching suite, pinned with an apt
+  preference; new `sysctl` task (`/etc/sysctl.d`, which trixie reads instead of
+  `/etc/sysctl.conf`) and `cgroup` task (`cgroup_enable=memory` on the kernel command line, so
+  the unit's memory limits apply). New opt-in `ankerctl-install` task (`--install-ankerctl`,
+  `--ankerctl-ref`, `--ankerctl-repo`): clones or updates the fork and builds its venv as the
+  service user, refuses a dirty checkout or a Python older than the checkout needs, and rebuilds
+  a venv made for another Python. `git` and `python3-venv` join the packages. A dry run works
+  where systemd or procps are missing (checked in a trixie container).
 - Provisioning script (`deploy/provision_ankerctl_host.py`) for a hardened ankerctl host on a
   Raspberry Pi: sandboxed systemd unit with `KillSignal=SIGINT`, `MemoryHigh=448M` and
   `MemoryMax=640M`; Caddy with TLS, basic auth, a two-path exemption for slicers and access-log
