@@ -12,12 +12,12 @@
 set -euo pipefail
 
 REPO="${REPO:-doublegate/OctoPrint-RPi}"
-DESCRIPTION="Run ankerctl (AnkerMake M5 control) on a Raspberry Pi: hardened provisioning, runbooks, design specs and a roadmap to cloud independence, OctoPrint integration and desktop apps."
+DESCRIPTION="Plug-and-play AnkerMake M5 host on a Raspberry Pi: ankerctl behind Caddy and Tailscale, one-command hardened provisioning for Raspberry Pi OS trixie, an encrypted SD-card state transplant, runbooks, and a roadmap to cloud independence, OctoPrint integration and desktop apps."
 HOMEPAGE="https://doublegate.github.io/OctoPrint-RPi/"
 TOPICS=(
   ankermake ankermake-m5 ankerctl 3d-printing 3d-printer raspberry-pi raspberry-pi-3
   octoprint octoprint-plugin caddy tailscale systemd self-hosted homelab mqtt
-  cloud-independence zensical documentation
+  cloud-independence zensical documentation provisioning raspberry-pi-os
 )
 
 DRY_RUN=0

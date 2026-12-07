@@ -36,6 +36,10 @@ from ankerctl v1.11.1 to v3.0.0.
   certificate, basic auth, secret-redacting access log), a sandboxed systemd unit with memory
   limits and clean shutdown, a RAM journal and log2ram for the SD card, a hardware watchdog,
   UFW and Tailscale. Idempotent, with `--dry-run`, and ruff-clean.
+- **Plug-and-play SD card:** a fresh Raspberry Pi OS trixie card becomes the same host. One
+  command installs ankerctl at a chosen release (as the service user) and everything around it;
+  an encrypted state transplant carries the keys, tokens, Tailscale identity, logins and data
+  across. The old card stays an instant rollback.
 - **Slicer uploads that just work:** OrcaSlicer, PrusaSlicer and friends connect with a URL and an
   API key; browser logins last a year and are bound to that key.
 - **Measured, not guessed:** a seven-viewpoint audit of the fork (122 findings, adversarially
@@ -74,7 +78,9 @@ flowchart LR
 
 | Area | Status |
 |---|---|
-| Deployment on the Pi | running: provisioned, hardened, memory limits enforced, watchdog on |
+| Deployment on the Pi | running: provisioned, hardened, memory limits enforced, watchdog on, UFW active |
+| Rebuild on trixie | provisioning, [state transplant](https://doublegate.github.io/OctoPrint-RPi/operations/state-transplant.html) and [runbook](https://doublegate.github.io/OctoPrint-RPi/operations/rebuild-on-trixie.html) ready; the rebuild itself is sprint 4.4 |
+| Fork modernization (v1.14.0) | in progress on the fork's `dev/v1.14`: Python 3.13+, `requirements.lock`, armv7 CI, ruff ratchet, current front-end libraries, hardened container |
 | Slicer uploads | working; 1.11.2 streams uploads (peak ~1.5x the file on the Pi), cap 100 MB |
 | Authentication fix | shipped in the fork (`a8910f2`, `2d176d6`) |
 | Audit of the fork | done; [summary](docs/reviews/agy-audit/index.md), [traceability](to-dos/traceability.md) |
@@ -84,8 +90,10 @@ flowchart LR
 
 ## Quick start
 
-On a Raspberry Pi with ankerctl already cloned and configured (see
-[Install on the Pi](https://doublegate.github.io/OctoPrint-RPi/getting-started/install.html)):
+On a Raspberry Pi (see
+[Install on the Pi](https://doublegate.github.io/OctoPrint-RPi/getting-started/install.html);
+add `--install-ankerctl --ankerctl-ref <release>` to have the script clone ankerctl and build its
+virtualenv, or [rebuild a whole card](https://doublegate.github.io/OctoPrint-RPi/operations/rebuild-on-trixie.html)):
 
 ```sh
 python3 deploy/provision_ankerctl_host.py --list
