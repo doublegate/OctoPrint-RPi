@@ -32,10 +32,10 @@ ships when its phase's exit criteria are met, not on a date.
 | 1 | v1.11.2 | Critical fixes (data loss, OOM, packet stealing) | [phase-01](v1/phase-01-v1.11.2-critical-fixes.md) |
 | 2 | v1.12.0 | Security and correctness, cheap fork adoptions | [phase-02](v1/phase-02-v1.12.0-security-correctness.md) |
 | 3 | v1.13.0 | Cloud-independence safety net | [phase-03](v1/phase-03-v1.13.0-cloud-safety-net.md) |
-| 4 | v1.14.0 | Modernization | [phase-04](v1/phase-04-v1.14.0-modernization.md) |
+| 4 | v1.14.0 | Modernization, Python 3.13+, Pi rebuild on trixie | [phase-04](v1/phase-04-v1.14.0-modernization.md) |
 | 5 | v1.15.0 | Performance | [phase-05](v1/phase-05-v1.15.0-performance.md) |
 | 6 | v1.16.0 | Code quality and structure | [phase-06](v1/phase-06-v1.16.0-code-quality.md) |
-| 7 | v1.17.0 | Operations, deployment, Pi rebuild on trixie | [phase-07](v1/phase-07-v1.17.0-operations.md) |
+| 7 | v1.17.0 | Operations and deployment | [phase-07](v1/phase-07-v1.17.0-operations.md) |
 | 8 | v1.18.0 | Local MQTT broker (full cloud independence) | [phase-08](v1/phase-08-v1.18.0-local-mqtt-broker.md) |
 | 9 | v1.19.0 | OctoPrint integration: ankerctl's OctoPrint API, and an OctoPrint 2.0 connector plugin for the M5 | [phase-09](v1/phase-09-v1.19.0-octoprint-api.md) |
 | 10 | v1.20.0 | Desktop apps (macOS menu bar, Linux tray) | [phase-10](v1/phase-10-v1.20.0-desktop-apps.md) |
@@ -98,6 +98,10 @@ sub-reports carry the reproduction steps and the recommended fix.
   GitHub temporary private fork or unpushed local branches, reviewed locally, never a public
   pull request, until the coordinated release (phase 2). Full write-ups are published after the
   fix ships (see [`SECURITY.md`](../SECURITY.md)).
+- **Integration branch for the next release.** Until a release is tagged from the fork's `main`,
+  work for the release after it merges into `dev/<version>` (today `dev/v1.14`) so it cannot
+  ship early; `dev/<version>` merges into `main` once the earlier release is tagged
+  ([ADR 0007](../docs/design/adr/0007-python-313-and-trixie-in-v1.14.md)).
 - **No dates in file names.** Dates go inside documents.
 
 ## Definition of done (every ticket)

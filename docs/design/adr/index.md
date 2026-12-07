@@ -8,7 +8,8 @@ it and links back.
 |---|---|---|
 | [0001](0001-pi-stays-the-server.md) | The Pi stays the server; desktop apps and OctoPrint are its clients | accepted |
 | [0002](0002-coordinated-disclosure.md) | Hold the detailed audit; fix security issues privately; disclose in coordination with upstream | accepted |
-| [0003](0003-rebuild-pi-on-trixie.md) | Move the Pi to Raspberry Pi OS trixie by rebuilding, not upgrading in place | accepted |
+| [0003](0003-rebuild-pi-on-trixie.md) | Move the Pi to Raspberry Pi OS trixie by rebuilding, not upgrading in place | accepted; timing superseded by 0007 |
 | [0004](0004-caddy-exemption-for-slicers.md) | Let two OctoPrint-API paths skip Caddy's password prompt | accepted |
 | [0005](0005-matched-version-numbers.md) | This repository and the ankerctl fork share version numbers | accepted |
 | [0006](0006-octoprint-connector-plugin.md) | Drive the M5 from OctoPrint through a 2.0 connector plugin that talks to ankerctl | accepted |
+| [0007](0007-python-313-and-trixie-in-v1.14.md) | Require Python 3.13 in v1.14.0 and rebuild the Pi on trixie then | accepted |

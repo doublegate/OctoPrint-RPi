@@ -1,10 +1,10 @@
-# Phase 7: v1.17.0, operations, deployment and the Pi rebuild
+# Phase 7: v1.17.0, operations and deployment
 
 **Release:** v1.17.0 (minor)
 **Goal:** production-grade operation on the Pi (clean shutdown, a real WSGI server, bounded
-disk use, health checks, working packaging and release automation), then rebuild the Pi on
-Raspberry Pi OS trixie.
-**Entry criteria:** v1.16.0 released; phase 4's trixie readiness (T-04.4-01 to 03) done.
+disk use, health checks, working packaging and release automation), on the trixie Pi rebuilt
+in phase 4 (ADR 0007).
+**Entry criteria:** v1.16.0 released.
 
 ## Sources
 
@@ -56,18 +56,15 @@ Raspberry Pi OS trixie.
 - [ ] **T-07.3-04** OPS-23: PyInstaller packaging gaps; keep the Windows binary out of the
       source archives.
 
-## Sprint 7.4: rebuild the Pi on trixie (OctoPrint-RPi)
+## Sprint 7.4: fold operations into the provisioning script (OctoPrint-RPi)
 
 - [ ] **T-07.4-01** Fold every operations change of this phase into
       `deploy/provision_ankerctl_host.py` and the templates in `deploy/`, then run the drift
       check against the live Pi.
-- [ ] **T-07.4-02** Rebuild on a **new SD card** with Raspberry Pi OS trixie: provision,
-      restore from the phase 3 export, verify (web UI, OrcaSlicer upload, camera, MQTT,
-      Tailscale, Caddy). Keep the bookworm card as an instant rollback.
-- [ ] **T-07.4-03** One-week soak on trixie before the release sprint; record CPU, memory,
-      temperature and disk use.
+- **T-07.4-02** Moved to [T-04.4-04](phase-04-v1.14.0-modernization.md) (ADR 0007).
+- **T-07.4-03** Moved to [T-04.4-05](phase-04-v1.14.0-modernization.md) (ADR 0007).
 
 ## Sprint 7.5: release v1.17.0
 
 - [ ] Release ceremony from [`../README.md`](../README.md#release-ceremony-every-release-sprint),
-      with the staging run on the rebuilt trixie Pi.
+      with the staging run on the trixie Pi.

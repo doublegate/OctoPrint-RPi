@@ -15,10 +15,10 @@ the overview.
 | v1.11.2 | Critical fixes | upload memory, database safety, PPPP port |
 | v1.12.0 | Security and correctness | coordinated disclosure to upstream |
 | v1.13.0 | Cloud safety net | export, restore, manual config |
-| v1.14.0 | Modernization | dependencies, Python 3.13 and 3.14, front-end libraries |
+| v1.14.0 | Modernization | Python 3.13+ (breaking), dependencies, front-end libraries, Pi rebuild on trixie |
 | v1.15.0 | Performance | PPPP hot path, caching, SQLite |
 | v1.16.0 | Code quality | break up the 6,000-line web module |
-| v1.17.0 | Operations | production server, quotas, Pi rebuild on trixie |
+| v1.17.0 | Operations | production server, quotas |
 | v1.18.0 | Local MQTT broker | full cloud independence |
 | v1.19.0 | OctoPrint integration | complete OctoPrint REST API; OctoPrint 2.0 connector plugin |
 | v1.20.0 | Desktop apps | macOS menu bar, Linux tray |
