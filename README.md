@@ -36,7 +36,7 @@ from ankerctl v1.11.1 to v3.0.0.
   certificate, basic auth, secret-redacting access log), a sandboxed systemd unit with memory
   limits and clean shutdown, a RAM journal and log2ram for the SD card, a hardware watchdog,
   UFW and Tailscale. Idempotent, with `--dry-run`, and ruff-clean.
-- **Plug-and-play SD card** (ready; first hardware rebuild in sprint 4.4): a fresh Raspberry Pi
+- **Plug-and-play SD card** (used for the trixie rebuild, 2026-12-06): a fresh Raspberry Pi
   OS trixie card is built to become the same host. One
   command installs ankerctl at a chosen release (as the service user) and everything around it;
   an encrypted state transplant carries the keys, tokens, Tailscale identity, logins and data
@@ -80,7 +80,7 @@ flowchart LR
 | Area | Status |
 |---|---|
 | Deployment on the Pi | running: provisioned, hardened, memory limits enforced, watchdog on, UFW active |
-| Rebuild on trixie | provisioning, [state transplant](https://doublegate.github.io/OctoPrint-RPi/operations/state-transplant.html) and [runbook](https://doublegate.github.io/OctoPrint-RPi/operations/rebuild-on-trixie.html) ready; the rebuild itself is sprint 4.4 |
+| Rebuild on trixie | done 2026-12-06 on a new SD card ([runbook](https://doublegate.github.io/OctoPrint-RPi/operations/rebuild-on-trixie.html), [state transplant](https://doublegate.github.io/OctoPrint-RPi/operations/state-transplant.html)); one-week soak under way, the bookworm card kept as rollback |
 | Fork modernization (v1.14.0) | in progress on the fork's `dev/v1.14`: Python 3.13+, `requirements.lock`, armv7 CI, ruff ratchet, current front-end libraries, hardened container |
 | Slicer uploads | working; 1.11.2 streams uploads (peak ~1.5x the file on the Pi), cap 100 MB |
 | Authentication fix | shipped in the fork (`a8910f2`, `2d176d6`) |
