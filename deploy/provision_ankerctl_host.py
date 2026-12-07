@@ -1121,7 +1121,7 @@ def t_caddy(ctx: Context) -> None:
     )
     apt_install(ctx, ["caddy"])
 
-    caddyfile_path = Path("/etc/caddy/Caddyfile")
+    caddyfile_path = CADDYFILE
 
     # Reuse the existing bcrypt hash so a re-run keeps the password the user
     # already has.  Generating a fresh one every run (the old behaviour) changed
@@ -1946,6 +1946,35 @@ def t_verify(ctx: Context) -> None:
 # ---------------------------------------------------------------------------
 
 
+CADDYFILE = Path("/etc/caddy/Caddyfile")
+DEFAULT_HOSTNAME = "printer.lan"
+
+
+def default_hostname(caddyfile: Path) -> str:
+    """The site name the Caddyfile already serves, so a partial re-run keeps it.
+
+    Without this, `--only caddy` without --hostname rewrote the site as printer.lan and took
+    HTTPS off the Pi's real name. Caddy ignores indentation, so nesting is tracked by braces:
+    the first block opened at the top level that is neither the global options block (`{`)
+    nor a snippet (`(name) {`) is the site.
+    """
+    try:
+        text = caddyfile.read_text()
+    except (FileNotFoundError, PermissionError, UnicodeDecodeError):
+        return DEFAULT_HOSTNAME
+    depth = 0
+    for raw in text.splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if not line:
+            continue
+        if depth == 0 and line.endswith("{"):
+            name = line[:-1].strip()
+            if re.fullmatch(r"[A-Za-z0-9*][A-Za-z0-9.*-]*(?::\d+)?", name):
+                return name
+        depth = max(0, depth + line.count("{") - line.count("}"))
+    return DEFAULT_HOSTNAME
+
+
 def parse_args(argv: list[str]) -> argparse.Namespace:
     """Build the CLI.  Defaults match a stock OctoPi-derived image."""
     p = argparse.ArgumentParser(
@@ -1979,7 +2008,10 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         "--service-user", default="pi", help="user the ankerctl service runs as"
     )
     p.add_argument(
-        "--hostname", default="printer.lan", help="hostname Caddy serves the UI on"
+        "--hostname",
+        default=None,
+        help="hostname Caddy serves the UI on (default: the site already in the Caddyfile, "
+        "else printer.lan)",
     )
     p.add_argument(
         "--captures-dir",
@@ -2061,7 +2093,7 @@ def main(argv: list[str] | None = None) -> int:
         assume_yes=args.assume_yes,
         ankerctl_dir=args.ankerctl_dir,
         service_user=args.service_user,
-        hostname=args.hostname,
+        hostname=args.hostname or default_hostname(CADDYFILE),
         captures_dir=args.captures_dir,
         backup_dir=args.backup_dir,
         log2ram_size=args.log2ram_size,

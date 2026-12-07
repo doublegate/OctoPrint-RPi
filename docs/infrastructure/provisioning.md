@@ -50,7 +50,7 @@ manual steps.
 | `--only A,B` / `--skip A,B` | all | select tasks |
 | `--ankerctl-dir` | `/home/pi/ankerctl` | the ankerctl checkout |
 | `--service-user` | `pi` | the account ankerctl runs as |
-| `--hostname` | `printer.lan` | Caddy's site name: use `<pi-host>.<tailnet>.ts.net` |
+| `--hostname` | the site already in `/etc/caddy/Caddyfile`, else `printer.lan` | Caddy's site name: use `<pi-host>.<tailnet>.ts.net`. A re-run without it keeps the existing name |
 | `--captures-dir`, `--backup-dir` | none | relocate timelapse captures; enable nightly backups |
 | `--log2ram-size` | `40M` | size of the `/var/log` tmpfs |
 | `--enable-firewall`, `--install-tailscale`, `--install-ankerctl` | off | opt-in tasks |

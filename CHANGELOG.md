@@ -115,6 +115,9 @@ For ankerctl 1.11.2:
 
 ### Fixed
 
+- Provisioning: `--hostname` now defaults to the site name already in `/etc/caddy/Caddyfile`
+  (`printer.lan` only when there is none). A partial re-run such as `--only caddy` without the
+  flag used to rewrite the site as `printer.lan`, taking HTTPS off the Pi's tailnet name.
 - Provisioning: package installs keep configuration files that are already in place
   (`--force-confdef --force-confold`). The rebuild runbook imports the state transplant before
   provisioning, so `/etc/caddy/Caddyfile` existed when Caddy was installed: dpkg stopped at its
