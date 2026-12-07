@@ -32,11 +32,11 @@ manual steps.
 | `watchdog` | enables the BCM2835 hardware watchdog through systemd (on trixie this drop-in overrides the image's own `40-rpi-enable-watchdog.conf`) |
 | `sysctl` | writes `/etc/sysctl.d/90-ankerctl.conf` (`vm.min_free_kbytes = 16384`); trixie no longer reads `/etc/sysctl.conf` |
 | `cgroup` | adds `cgroup_enable=memory` to `/boot/firmware/cmdline.txt` so the unit's memory limits are enforced; takes effect after a reboot |
-| `ssh` | writes `/etc/ssh/sshd_config.d/50-ankerctl.conf`: `PermitRootLogin no`, `X11Forwarding no`. Password logins stay enabled as a fallback. Checked with `sshd -t` before the reload; a config sshd rejects is removed again |
-| `wifi-powersave` | writes a NetworkManager `conf.d` file that keeps Wi-Fi power saving off (it drops and delays packets on the Pi 3B); applies from the next connection, so a remote session is never cut |
+| `ssh` | writes `/etc/ssh/sshd_config.d/10-ankerctl.conf` (read before cloud-init's `50-cloud-init.conf`; sshd keeps the first value): `PermitRootLogin no`, `X11Forwarding no`, and `PasswordAuthentication yes` on purpose, as a fallback when no key is at hand (it overrides Imager's "public-key only"). Checked with `sshd -t` before the reload; on failure the previous state is restored. Skipped without openssh-server |
+| `wifi-powersave` | writes `/etc/NetworkManager/conf.d/90-ankerctl-wifi-powersave.conf` (`wifi.powersave = 2`; power saving drops and delays packets on the Pi 3B) and runs `nmcli general reload conf`, which keeps connections up; it applies at the next Wi-Fi activation, at the latest after a reboot |
 | `firewall` | adds UFW rules for SSH, HTTPS and UDP from each printer (source port 32108 to the ephemeral range; addresses read from ankerctl's config, no PPPP rule until one is configured); turns UFW on only with `--enable-firewall` |
 | `tailscale` | installs Tailscale (only with `--install-tailscale`) from `pkgs.tailscale.com/stable/raspbian` on 32-bit Raspberry Pi OS or `.../debian` on 64-bit, for the running release |
-| `tailscale-cert` | whenever tailscaled is installed: sets `TS_PERMIT_CERT_UID=caddy` in `/etc/default/tailscaled` exactly once, so Caddy can fetch the `*.ts.net` certificate, and restarts tailscaled (a session over Tailscale reconnects after a few seconds) |
+| `tailscale-cert` | whenever tailscaled is installed: sets `TS_PERMIT_CERT_UID=caddy` in `/etc/default/tailscaled` exactly once (left alone when already right), so Caddy can fetch the `*.ts.net` certificate, then restarts tailscaled and reloads Caddy. Restarting tailscaled ends a Tailscale SSH session: run it over the LAN or the console |
 | `backup` | nightly backup of `~/.config/ankerctl` (only with `--backup-dir`): archives are created `0600` but **not encrypted**, so the destination must be trusted |
 | `verify` | reports service health and the remaining manual steps |
 
