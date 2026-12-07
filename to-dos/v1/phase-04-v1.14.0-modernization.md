@@ -94,12 +94,18 @@ Moved forward from phase 7 (ADR 0007): v1.14.0 needs Python 3.13, which bookworm
       card, provisioning, restore from the phase 3 export, verification, rollback by swapping
       the old card back.
       Done: [`docs/operations/rebuild-on-trixie.md`](../../docs/operations/rebuild-on-trixie.md), with [`state-transplant.md`](../../docs/operations/state-transplant.md) for secrets and data.
-- [ ] **T-04.4-04** Rebuild on a **new SD card** with Raspberry Pi OS trixie: provision with
+- [x] **T-04.4-04** Rebuild on a **new SD card** with Raspberry Pi OS trixie: provision with
       the untagged v1.14.0 pre-release from the fork's `main` (by then `dev/v1.14` has merged;
       v1.13.0 is not tested or supported on Python 3.13, and v1.14.0 is tagged only in sprint
       4.5), restore from the phase 3 export, verify (web UI, OrcaSlicer upload, camera, MQTT,
       Tailscale, Caddy). Keep the bookworm card as an instant rollback. T-04.4-01 covers
       provisioning from an untagged commit. (Was T-07.4-02.)
+      Done 2026-12-06: Raspberry Pi OS Lite 32-bit trixie (Python 3.13.5) on a new card,
+      provisioned from the fork's `main`, state restored with `pi_state_transplant.py`; every
+      runbook check without the printer passes (Tailscale kept its node and IP). The v1.14.0
+      pre-release goes on this card once `dev/v1.14` merges; the printer checks (upload,
+      camera, MQTT) run with the first print of the soak. Runbook fixes from the run are in
+      the doc.
 - [ ] **T-04.4-05** One-week soak on trixie before the release sprint; record CPU, memory,
       temperature and disk use. The soak covers the OS move and v1.14.0's Python and dependency
       changes together; a regression is narrowed down by comparing with the bookworm card

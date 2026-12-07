@@ -59,12 +59,15 @@ applies it. Put the card in the Pi and power it on. The first boot takes a few m
 
 ## 3. Restore the secrets and data
 
-Your SSH client warns that the host key changed: this card has new keys until the import puts
-the old ones back. Remove the old entry (`ssh-keygen -R <pi-host>`), log in, copy the two scripts
+This card has new SSH host keys until the import puts the old ones back, so your client would
+refuse it. Leave your `known_hosts` entry alone and log in once without it:
+`ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null pi@<pi-address>` (the same
+options work for `scp`). Copy the two scripts
 and the archive over, then run the import with `--dry-run` first and then for real, as described
 in [Moving to a new SD card](state-transplant.md#use). Add `--skip wifi`: Imager has already
 written the Wi-Fi profile, and the old card's profiles would sit next to it as duplicates. After
-the import, SSH presents the old host key again; remove the temporary entry the same way.
+the import, SSH presents the old host key again, so the existing entry (and any `ssh` alias)
+works unchanged. `sudo` asks for the old card's password from then on.
 
 ## 4. Build the host
 
@@ -96,15 +99,15 @@ the import, so `tailscaled` comes up as the old node: no `tailscale up` is neede
 | Camera | the UI's camera view | live picture |
 | MQTT | the UI's status (temperatures, progress) | updates every few seconds |
 | Tailscale | `tailscale status` | the old node name and IP, no new device in the admin console |
-| Caddy | `systemctl status caddy`; `grep TS_PERMIT_CERT_UID /etc/default/tailscaled` | active; the certificate is valid; exactly one line, `=caddy` |
+| Caddy | `systemctl status caddy`; `grep TS_PERMIT_CERT_UID /etc/default/tailscaled` | active; the certificate is valid; exactly one line, `=caddy`. The first HTTPS request after provisioning can fail (curl exit 35) while Caddy fetches the certificate from `tailscaled`; retry after a few seconds |
 | SSH | `sudo sshd -T \| grep -E 'permitrootlogin\|x11forwarding\|passwordauthentication'` | `no`, `no`, and `yes` with `--ssh-password-fallback` (else Imager's choice) |
-| Wi-Fi power saving | `sudo iw dev wlan0 get power_save` | `Power save: off` |
+| Wi-Fi power saving | `grep -r powersave /etc/NetworkManager/conf.d/` (Lite has no `iw`) | `wifi.powersave = 2` in `90-ankerctl-wifi-powersave.conf`; the profile itself says `default`, which defers to it |
 | Memory limits | `systemctl show ankerctl -p MemoryHigh -p MemoryMax` and `cat /sys/fs/cgroup/system.slice/ankerctl.service/memory.max` | 448M, 640M, and the cgroup file shows a number, not `max` |
 | Watchdog | `systemctl show -p RuntimeWatchdogUSec` | 15s |
 | Logs in RAM | `findmnt /var/log`; `ls /run/log/journal /var/log/journal` | `/var/log` is the log2ram mount; the journal exists only under `/run` |
-| Sysctl | `sysctl vm.min_free_kbytes` | 16384 |
+| Sysctl | `cat /proc/sys/vm/min_free_kbytes` (`sysctl` is not on a normal user's `PATH`) | 16384 |
 | Firewall | `sudo ufw status verbose` | `Status: active` (the old card had the rules staged but UFW off), SSH, HTTPS and the printer's PPPP rule |
-| Secrets | `sudo journalctl -b \| grep -c <first 6 characters of the API key>` | 0 |
+| Secrets | `sudo sh -c 'k=$(sed -n "s/^ANKERCTL_API_KEY=//p" /etc/ankerctl.env); [ ${#k} -ge 16 ] && journalctl -b --no-pager \| grep -cF "$k"'` (prints a count, never the key) | 0 |
 
 Then keep an eye on it for a week (sprint 4.4's soak): CPU, memory, temperature and SD-card
 writes, compared with the old card.

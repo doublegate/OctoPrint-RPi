@@ -64,6 +64,11 @@ The first public release will be v1.12.0, alongside the fork's v1.12.0.
 
 ### Changed
 
+- The reference Pi now runs Raspberry Pi OS trixie (Python 3.13) on a new SD card, rebuilt with
+  the runbook and the state transplant (T-04.4-04); the bookworm card is the rollback. The runbook
+  gained what the run taught: a first login that leaves `known_hosts` alone, checks that work on
+  Lite (no `iw`, `sysctl` off the user `PATH`), a secrets check that never shows the key, and the
+  certificate delay on the first HTTPS request.
 - Provisioning: `ankerctl-install` installs from the fork's `requirements.lock` when the
   checked-out release has one, so the Pi gets the versions CI tested (T-04.1-05).
 - README: a plug-and-play SD card highlight (ready, with the first hardware rebuild in sprint
