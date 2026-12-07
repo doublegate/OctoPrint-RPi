@@ -39,9 +39,13 @@ shadow.json
 ankerctl.env
 ankerctl.env.bak*
 default.json
+default.json.*
+api_key.json
+api_key.json.*
 *.db
 *.db-wal
 *.db-shm
+*.db.corrupt-*
 *passphrase*
 *secret*.txt
 
