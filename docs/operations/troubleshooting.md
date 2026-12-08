@@ -26,6 +26,19 @@ commit `a8910f2` the cookie lasts a year. Details:
 3. MQTT goes through the AnkerMake cloud today: check the Pi's internet access.
 4. Restart: `sudo systemctl restart ankerctl`.
 
+## Console messages while the printer is switched off
+
+Normal with the printer off; nothing to fix:
+
+| Message | Meaning |
+|---|---|
+| `MQTT: No messages for 90 s (... silent_count=N) — reconnecting in S s` | The printer has not spoken through the broker. After three silent periods ankerctl backs off (60 s, doubling to 5 min) and logs at INFO from then on. With ankerctl before 1.13.1, an open browser tab kept cancelling the back-off, so this repeated every 90 s |
+| `POST /api/printer/z-offset/refresh` 503 | Answered at once while the printer is silent (1.13.1; before, a 504 after the timeout) |
+| `GET /api/history/<n>/thumbnail` 404 | The print's preview image was a link to the AnkerMake cloud, and those links expire. Prints sent through ankerctl since 1.12 keep a local copy; older ones show no preview. Before 1.13.1 this was a 502 on every page load |
+| `WARNING: This is a development server` | ankerctl runs on Werkzeug's server behind Caddy; a production WSGI server is planned for v1.17.0 |
+
+After switching the printer on, the Reconnect button on the Home tab ends the back-off at once.
+
 ## ankerctl restarted on its own
 
 - `journalctl -u ankerctl -b` around the restart. `Main process exited` with a memory message
