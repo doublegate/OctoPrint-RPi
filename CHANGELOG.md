@@ -19,6 +19,8 @@ below accumulated since the repository was published.
   adversarial review and the raw evidence under `docs/reviews/agy-audit/`, with host names,
   addresses, paths and key material replaced by placeholders. The to-dos and the traceability
   table link to it, and security findings carry their original titles again.
+- **ADR 0009:** each fork release contains upstream's release of the same number; the
+  release checklist compares the two before tagging.
 - `.gitignore`: coverage data (`.coverage`, `htmlcov/`). Seven benchmark `default.json` files in
   the audit evidence stay out by the existing rule that keeps ankerctl configs out of commits.
 

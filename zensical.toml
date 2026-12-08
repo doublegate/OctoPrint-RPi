@@ -67,6 +67,7 @@ nav = [
       "design/adr/0006-octoprint-connector-plugin.md",
       "design/adr/0007-python-313-and-trixie-in-v1.14.md",
       "design/adr/0008-header-gated-slicer-exemption.md",
+      "design/adr/0009-fork-versions-contain-upstream.md",
     ] },
   ] },
   { "Roadmap" = "roadmap.md" },

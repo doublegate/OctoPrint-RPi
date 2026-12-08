@@ -1,6 +1,6 @@
 # ADR 0005: This repository and the ankerctl fork share version numbers
 
-**Status:** accepted · **Date:** 2026-11-28
+**Status:** accepted · **Date:** 2026-11-28 · **Extended by:** [ADR 0009](0009-fork-versions-contain-upstream.md)
 
 ## Context
 

@@ -120,6 +120,9 @@ Every release follows the same gated checklist, recorded in its phase file:
 - [ ] All phase tickets done or explicitly deferred (deferrals moved to a named later phase).
 - [ ] Clean tree; full suite green on every supported Python; lint and docs build green; CI green.
 - [ ] No open dependency advisories without a written exception.
+- [ ] If upstream has released the same version number, the fork's release carries all of it
+      ([ADR 0009](../docs/design/adr/0009-fork-versions-contain-upstream.md)): `git cherry`
+      against upstream's tag, each upstream-only commit picked with `-x` or shown present.
 - [ ] Versions consistent across `pyproject.toml`, `hassio-addon/config.yaml`, `CHANGELOG.md`
       (fork) and this repository's `CHANGELOG.md`.
 - [ ] Staging deployment on the Pi: provisioning script run, smoke test (web UI, slicer
