@@ -26,7 +26,9 @@ therefore occupy server threads and memory without credentials.
 - Slicers are unaffected (they always send the header); `/api/version` stays open.
 - A peer that sends a wrong key still reaches ankerctl, so the drain remains possible for it;
   the production WSGI server planned for v1.17.0 removes the drain itself.
-- The WebSocket exemption needs ankerctl 1.12 or later; an older ankerctl must not run behind
-  this Caddyfile, because it accepts `/ws/*` handshakes without authentication.
+- The WebSocket exemption needs ankerctl 1.12 or later, because an older ankerctl accepts
+  `/ws/*` handshakes without authentication. The provisioning script reads the checkout's
+  version and renders the exemption only for 1.12 or later; otherwise `/ws/*` stays behind
+  basic auth and the script warns (amended 2026-12-08, after review).
 - The body cap must follow `UPLOAD_MAX_MB`; the provisioning script renders both from one
   constant.

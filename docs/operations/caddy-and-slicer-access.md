@@ -50,7 +50,8 @@ rejected every slicer request before it reached ankerctl.
 ## Caddyfile change (live 2026-11-28)
 
 In `/etc/caddy/Caddyfile`, `basic_auth` applies to everything except `/api/version` and the
-WebSockets under `/ws/*` (ankerctl authenticates those before the upgrade), and to
+WebSockets under `/ws/*` (ankerctl 1.12 and later authenticates those before the upgrade; with
+an older or unreadable checkout the provisioning script leaves them behind basic auth), and to
 uploads that carry no `X-Api-Key` header (so anonymous requests never reach ankerctl; see
 [ADR 0008](../design/adr/0008-header-gated-slicer-exemption.md)). Upload bodies are capped at
 105 MB:

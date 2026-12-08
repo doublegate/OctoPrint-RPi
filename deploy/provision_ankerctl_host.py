@@ -602,6 +602,20 @@ def required_python_text(text: str) -> tuple[int, int] | None:
     return (int(m.group(1)), int(m.group(2))) if m else None
 
 
+_PROJECT_VERSION = re.compile(r'^version\s*=\s*"(\d+)\.(\d+)', re.MULTILINE)
+# ankerctl authenticates WebSocket handshakes itself (Origin, then session or key) from 1.12.
+WS_SELF_AUTH_VERSION = (1, 12)
+
+
+def ankerctl_version(checkout: Path) -> tuple[int, int] | None:
+    """The (major, minor) version of the ankerctl checkout, from its pyproject.toml."""
+    try:
+        m = _PROJECT_VERSION.search((checkout / "pyproject.toml").read_text())
+    except OSError:
+        return None
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
 def required_python(checkout: Path) -> tuple[int, int] | None:
     """The minimum (major, minor) from the checkout's pyproject.toml requires-python, if any."""
     try:
@@ -1156,6 +1170,20 @@ def t_caddy(ctx: Context) -> None:
                 ctx, ["caddy", "hash-password", "--plaintext", password], capture=True
             ).strip()
 
+    # Only ankerctl 1.12+ authenticates /ws/* before the upgrade (ADR 0008); for an older or
+    # unknown checkout the WebSockets stay behind basic auth (the UI then asks for the password).
+    version = ankerctl_version(ctx.ankerctl_dir)
+    ws_self_auth = version is not None and version >= WS_SELF_AUTH_VERSION
+    if ws_self_auth:
+        ws_exemption = "\n        not path /ws/*"
+    else:
+        ws_exemption = ""
+        found = ".".join(map(str, version)) if version else "unknown"
+        warn(
+            f"ankerctl at {ctx.ankerctl_dir} is {found}, older than 1.12 or unreadable: keeping "
+            "/ws/* behind basic auth. Upgrade ankerctl, then re-run --only caddy."
+        )
+
     # *.ts.net names get a publicly trusted certificate from Tailscale
     # automatically; any other name falls back to Caddy's internal CA.
     if ctx.hostname.endswith(".ts.net"):
@@ -1194,8 +1222,7 @@ def t_caddy(ctx: Context) -> None:
     # Browsers do not answer basic auth on a WebSocket handshake, so /ws/* is left to
     # ankerctl, which refuses cross-origin and unauthenticated handshakes before the upgrade.
     @protected {{
-        not path /api/version
-        not path /ws/*
+        not path /api/version{ws_exemption}
         not {{
             path /api/files/local
             header X-Api-Key *

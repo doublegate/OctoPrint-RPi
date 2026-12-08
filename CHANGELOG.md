@@ -118,8 +118,10 @@ For ankerctl 1.11.2:
   client instead of Caddy's loopback address. Older ankerctl ignores it.
 - **WebSockets work through Caddy.** `/ws/*` is exempt from basic auth, because browsers do
   not answer a basic-auth challenge on a WebSocket handshake; ankerctl 1.12 refuses
-  cross-origin and unauthenticated handshakes before the upgrade. This Caddyfile needs
-  ankerctl 1.12 or later (ADR 0008).
+  cross-origin and unauthenticated handshakes before the upgrade. The provisioning script
+  reads the checkout's version and renders the exemption only for 1.12 or later; otherwise
+  `/ws/*` stays behind basic auth with a warning (ADR 0008). The README quick start installs
+  v1.12.0.
 - SECURITY.md records the coordinated disclosure: reported 2026-11-29, fixed in ankerctl
   1.12.0, report published with this release.
 - The provisioning script never prints secrets: it printed `ANKERCTL_API_KEY` whenever it
