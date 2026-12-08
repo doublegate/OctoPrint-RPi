@@ -8,6 +8,17 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ## [Unreleased]
 
+## [1.13.1] - 2026-12-08
+
+Paired with ankerctl 1.13.1 (quiet handling of a switched-off printer). No change to the
+provisioning script or templates.
+
+### Added
+
+- Troubleshooting: what the console shows while the printer is switched off (the MQTT
+  back-off, the Z-offset 503, 404 previews for old cloud links, the development-server
+  warning).
+
 ## [1.13.0] - 2026-12-08
 
 Paired with ankerctl 1.13.0, the cloud safety net: back up and restore the configuration with
