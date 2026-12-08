@@ -7,16 +7,16 @@ measured before and after, against the audit's baselines.
 
 ## Sources
 
-- **Original report** (maintainer-only): `private/reviews/agy-audit/original/report-as-written.md`,
+- **Original report**: [`original/report-as-written.md`](../../docs/reviews/agy-audit/original/report-as-written.md),
   Viewpoint 4 and Appendix A (benchmarks and profiling).
-- `private/reviews/agy-audit/viewpoints/performance.md` (maintainer-only): PERF-03 to
+- [`viewpoints/performance.md`](../../docs/reviews/agy-audit/viewpoints/performance.md): PERF-03 to
   PERF-14, with methods, x86 numbers and expected Pi 3B factors.
-- `private/reviews/agy-audit/evidence/performance/` (maintainer-only): benchmark
+- [`evidence/performance/`](../../docs/reviews/agy-audit/evidence/performance/): benchmark
   scripts (`bench_*.py`), `hyperfine` JSON, import-time logs, profiles. Re-run these unchanged
   for the before numbers.
-- `private/reviews/agy-audit/viewpoints/adversarial-review.md` (maintainer-only):
+- [`viewpoints/adversarial-review.md`](../../docs/reviews/agy-audit/viewpoints/adversarial-review.md):
   PERF-04, 06, 07 High → Medium and PERF-05 High → Low, with the reasons.
-- `private/reviews/agy-audit/viewpoints/features.md` (maintainer-only): FEAT-05, FEAT-06.
+- [`viewpoints/features.md`](../../docs/reviews/agy-audit/viewpoints/features.md): FEAT-05, FEAT-06.
 
 ## Method
 

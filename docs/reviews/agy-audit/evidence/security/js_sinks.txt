@@ -1,0 +1,170 @@
+185:        body.append(messageText);
+193:            body.append(ackBtn);
+200:            body.append(closeBtn);
+203:        alert.append(body);
+204:        messages.append(alert);
+224:    function escapeHtml(str) {
+228:        return div.innerHTML;
+341:            .html(`<i class="bi bi-${icon}"></i> ${label}`);
+374:                content.innerHTML = "Console cleared. New output will appear here.";
+376:                content.innerHTML = "No console lines match the current filter.";
+378:                content.innerHTML = "No console output captured yet.";
+381:            content.innerHTML = visibleEntries
+382:                .map((entry) => escapeHtml(entry && entry.text ? entry.text : ""))
+849:            controls.append(row);
+864:                row.append(toggleCol);
+869:            row.append(`
+888:            buttons.html('<i class="bi bi-camera-video-off"></i> Disable Preview').attr("aria-pressed", "true");
+890:            buttons.html('<i class="bi bi-camera-video"></i> Enable Preview').attr("aria-pressed", "false");
+1434:            el.innerHTML = "";
+1437:        el.innerHTML = `<div class="alert alert-${category} py-2 small mb-0">${escapeHtml(message)}</div>`;
+1667:                    statusEl.innerHTML =
+1670:                        `<span>Auto-Leveling… Punkt ${escapeHtml(point)} / ${total}</span>` +
+1672:                        `<div class="progress" style="height:6px;">` +
+1674:                        `style="width:${pct}%" aria-valuenow="${pct}"></div></div></div>`;
+1867:            $("#player").attr("src", "");
+2060:            $("#video-toggle").html('<i class="bi bi-camera-video-off"></i> Disable Video');
+2068:            $("#video-toggle").html('<i class="bi bi-camera-video"></i> Enable Video');
+2305:            const originalButtonHtml = submitBtn.html();
+2309:                form_data.append(pair[0], pair[1]);
+2313:            submitBtn.html(
+2338:                        $("#loginCaptchaImg").attr("src", data["captcha_url"]);
+2346:                submitBtn.html(originalButtonHtml);
+2354:        form_data.append("upload_rate_mbps", rate);
+2455:            highlightsEl.innerHTML = '<div class="text-muted small">No stable highlights available.</div>';
+2457:            highlightsEl.innerHTML = highlights
+2461:                    <div class="text-muted small">${escapeHtml(item.label || item.command || "Value")}</div>
+2462:                    <div class="fw-semibold">${escapeHtml(item.value || "unknown")}</div>
+2463:                    <div class="small font-monospace text-body-secondary">${escapeHtml(item.command || "")}</div>
+2476:                    <div class="text-muted small mb-1">${escapeHtml(titleCaseWords(name))}</div>
+2482:                                <span class="text-body-secondary me-2">${escapeHtml(entry.command || "")}</span>
+2483:                                <span>${escapeHtml(entry.value || "")}</span>
+2494:        groupsEl.innerHTML = groupHtml || '<div class="text-muted small">No grouped settings available.</div>';
+2882:            wrap.innerHTML = "";
+2960:            selA.innerHTML = "";
+2962:                selA.innerHTML = '<option value="" disabled selected>No bed maps saved yet</option>';
+2978:            selB.innerHTML = '<option value="live">Read live from printer</option>';
+2992:                listEl.innerHTML = '<span class="text-muted small">No bed maps saved yet.</span>';
+2994:                listEl.innerHTML = "";
+2998:                    row.innerHTML =
+2999:                        `<span class="small">${escapeHtml(s.label)}</span>` +
+3001:                        `data-snap-id="${escapeHtml(s.id)}">` +
+3039:        statusEl.innerHTML =
+3051:                statusEl.innerHTML =
+3053:                    `Error ${resp.status}: ${escapeHtml(data.error || "Unknown error")}</div>`;
+3060:                statsEl.innerHTML =
+3069:            statusEl.innerHTML = "";
+3073:            statusEl.innerHTML =
+3074:                `<div class="alert alert-danger py-2 small mb-0">` + `Request failed: ${escapeHtml(String(err))}</div>`;
+3091:        statusEl.innerHTML = "";
+3096:            statusEl.innerHTML =
+3104:            statusEl.innerHTML = '<div class="alert alert-danger py-2 small mb-0">Bed Map A not found.</div>';
+3112:            statusEl.innerHTML =
+3120:                    statusEl.innerHTML =
+3122:                        `Printer error: ${escapeHtml(parsed.error || "Unknown error")}</div>`;
+3127:                statusEl.innerHTML =
+3129:                    `Request failed: ${escapeHtml(String(err))}</div>`;
+3135:                statusEl.innerHTML = '<div class="alert alert-danger py-2 small mb-0">Bed Map B not found.</div>';
+3145:            statusEl.innerHTML =
+3166:            diffStatsEl.innerHTML =
+3172:        statusEl.innerHTML = "";
+3183:        statusEl.innerHTML =
+3194:                statusEl.innerHTML =
+3196:                    `${escapeHtml(data.error || "No saved map found")}</div>`;
+3206:                statsEl.innerHTML =
+3214:            statusEl.innerHTML = "";
+3218:            statusEl.innerHTML =
+3219:                `<div class="alert alert-danger py-2 small mb-0">` + `Request failed: ${escapeHtml(String(err))}</div>`;
+3272:                statusEl.innerHTML =
+3295:        btn.prop("disabled", true).html('<i class="bi bi-hourglass-split"></i> Leveling...');
+3306:                    statusEl.innerHTML =
+3318:                            statusEl.innerHTML =
+3332:            btn.prop("disabled", false).html('<i class="bi bi-rulers"></i> Start Auto-Level');
+3707:        log.append(line);
+3760:        const safeAlt = escapeHtml(altText || "GCode thumbnail");
+3761:        const safeUrl = url ? escapeHtml(url) : "";
+3829:            .html(
+3833:                    `<div class="fw-semibold">${escapeHtml(file.name || "Unnamed file")}</div>` +
+3834:                    `<div class="text-break"><code>${escapeHtml(file.path || "-")}</code></div>` +
+3835:                    `<div class="text-muted">Modified: ${escapeHtml(formatStorageTimestamp(file.timestamp))} · Source: ${escapeHtml(source)}</div>` +
+3854:            list.append(
+3855:                `<div class="list-group-item text-muted small">No files found on ${escapeHtml(gcodeStorageSourceLabel(source))}.</div>`,
+3872:                            <div class="fw-semibold text-truncate">${escapeHtml(name)}</div>
+3873:                            <div class="small text-muted text-truncate"><code>${escapeHtml(path)}</code></div>
+3874:                            <div class="small text-muted">Modified: ${escapeHtml(formatStorageTimestamp(file.timestamp))}</div>
+3884:            list.append(item);
+3928:            $("#gcode-storage-list").html(
+3929:                `<div class="list-group-item text-danger small">Failed to load ${escapeHtml(gcodeStorageSourceLabel(source))}: ${escapeHtml(err.message)}</div>`,
+3977:        formData.append("file", file, file.name);
+3978:        formData.append("print", startPrint ? "true" : "false");
+4378:        sel.append('<option value="active">Active printer</option>');
+4379:        sel.append('<option value="__all__">All printers</option>');
+4381:            const label = escapeHtml(p.name || `Printer ${p.index}`);
+4382:            sel.append(`<option value="${p.index}">${label}</option>`);
+4411:        return map[status] || `<span class="badge bg-secondary">${escapeHtml(status)}</span>`;
+4419:            .html(`<i class="bi bi-trash3"></i> Delete Selected${count > 0 ? ` (${count})` : ""}`);
+4452:                    tbody.html('<tr><td colspan="7" class="text-center text-muted py-4">No history yet</td></tr>');
+4456:                    const safeFilename = escapeHtml(e.filename);
+4466:                            : ` data-history-printer-index="${escapeHtml(String(e.printer_index))}"`;
+4470:                    const printerCell = `<td class="small text-nowrap text-muted">${escapeHtml(e.printer_name || "—")}</td>`;
+4477:                                <div class="text-truncate" style="max-width:200px;">${safeFilename}</div>
+4485:                    tbody.append(row);
+4683:        deleteBtn.innerHTML =
+4865:        collectionSelect.innerHTML = "";
+4866:        frameSelect.innerHTML = "";
+4869:            collectionSelect.innerHTML = '<option value="" selected>No snapshots available</option>';
+4871:            frameSelect.innerHTML = '<option value="" selected>No snapshots available</option>';
+4898:            frameSelect.innerHTML = '<option value="" selected>No snapshots available</option>';
+4997:            .html(`<i class="bi bi-trash3"></i> Delete Selected${count > 0 ? ` (${count})` : ""}`);
+5042:                list.innerHTML = "";
+5046:                    list.innerHTML = '<div class="text-center text-muted py-4">No timelapse videos yet</div>';
+5062:                    const safeFilename = escapeHtml(v.filename);
+5067:                    item.innerHTML = `
+5071:                        <div class="overflow-hidden me-2" style="cursor:pointer; flex:1; min-width:0;">
+5073:                            <div class="text-muted" style="font-size:0.75em;">${created} · ${formatSize(v.size_bytes)}</div>
+5561:                    tdVal.innerHTML = '<span class="text-success">true</span>';
+5563:                    tdVal.innerHTML = '<span class="text-danger">false</span>';
+5565:                    tdVal.innerHTML = '<span class="text-muted">null</span>';
+5594:                container.innerHTML = "";
+5811:                    $("#dbg-services-grid").html(
+5855:                                <strong>${escapeHtml(name)}</strong>
+5856:                                <span class="badge ${badgeClass}">${escapeHtml(svc.state)}</span>
+5860:                                    <span class="me-2">Type: <code>${escapeHtml(svc.type)}</code></span>
+5868:                                        data-svc-name="${escapeHtml(name)}"
+5875:                                        data-svc-name="${escapeHtml(name)}">
+5878:                                    <div class="dbg-test-result small text-center" data-svc-name="${escapeHtml(name)}">${savedTestHtml}</div>`
+5885:                    grid.append(card);
+5891:                $("#dbg-services-grid").html(
+5892:                    `<div class="col-12 text-danger small">Error: ${escapeHtml(String(err))}</div>`,
+5927:            $(this).prop("disabled", true).html('<i class="bi-hourglass-split"></i> Testing...');
+5928:            resultDiv.html('<span class="text-muted">running...</span>');
+5940:                    resultDiv.html(`<span class="${ok ? "text-success" : "text-danger"}">
+5955:                    resultDiv.html(`<span class="text-danger small">${escapeHtml(data.error || "Error")}</span>`);
+5958:                resultDiv.html(`<span class="text-danger small">${escapeHtml(String(err))}</span>`);
+5960:                $(this).prop("disabled", false).html('<i class="bi-wifi"></i> Test');
+6031:                    const opt = $(`<option value="${escapeHtml(file)}">${escapeHtml(file)}</option>`);
+6033:                    dbgLogFileSelect.append(opt);
+6062:                dbgLogContent.innerHTML = filtered.map((l) => escapeHtml(l)).join("\n");
+6067:                dbgLogContent.innerHTML = filtered.map((l) => escapeHtml(l).replace(re, "<mark>$1</mark>")).join("\n");
+6155:            statusEl.innerHTML =
+6167:                    statusEl.innerHTML =
+6169:                        `Error ${resp.status}: ${escapeHtml(data.error || "Unknown error")}</div>`;
+6175:                    statsEl.innerHTML =
+6184:                statusEl.innerHTML = "";
+6187:                statusEl.innerHTML =
+6189:                    `Request failed: ${escapeHtml(String(err))}</div>`;
+6217:                resultEl.innerHTML = ok
+6218:                    ? `<span class="text-success">Copied via <strong>${escapeHtml(method)}</strong> — paste somewhere to verify.</span>`
+6219:                    : `<span class="text-danger">Copy failed via <strong>${escapeHtml(method)}</strong>.</span>`;
+6269:                    camResultEl.innerHTML =
+6290:                    camResultEl.innerHTML =
+6493:        tbody.innerHTML = `<tr><td colspan="8" class="text-center ${textClass} py-4">${escapeHtml(message)}</td></tr>`;
+6515:        select.innerHTML = '<option value="">Select profile...</option>';
+6751:        tbody.innerHTML = "";
+6753:            const safeName = escapeHtml(p.name);
+6754:            const safeMaterial = escapeHtml(p.material || "");
+6755:            const safeBrand = escapeHtml(p.brand || "");
+6757:            const dotColor = escapeHtml(p.color || "#FFFFFF");
+6758:            const colorDot = `<span style="display:inline-block;width:1.1rem;height:1.1rem;border-radius:50%;background:${dotColor};border:1px solid #aaa;vertical-align:middle;box-shadow:inset 0 0 0 1px rgba(0,0,0,0.08);"></span>`;
+6760:            tr.innerHTML = `
+6768:                        <td class="text-end" style="white-space:nowrap;">

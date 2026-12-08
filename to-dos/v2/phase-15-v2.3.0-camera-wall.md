@@ -10,7 +10,7 @@ status overlays.
 - [`fork-survey`](../../docs/reviews/fork-survey/index.md) §5 item 1: P0k3sm0t `f060157` and
   `1d94bde` (`/cameras` page, `remaining_seconds` and `telemetry.age_seconds` in
   `MqttQueue.get_state()`).
-- `private/reviews/agy-audit/viewpoints/performance.md` (maintainer-only): PERF-13 (per-client
+- [`viewpoints/performance.md`](../../docs/reviews/agy-audit/viewpoints/performance.md): PERF-13 (per-client
   transcodes), already addressed by phase 5's shared broadcaster.
 
 ## Sprints

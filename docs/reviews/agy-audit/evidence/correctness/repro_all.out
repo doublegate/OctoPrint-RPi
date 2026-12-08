@@ -1,0 +1,81 @@
+Timelapse: previous capture for 'old.gcode' was never finalized (3 frames), recovering it
+Exception in thread Thread-7:
+Traceback (most recent call last):
+  File "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/threading.py", line 1045, in _bootstrap_inner
+    self.run()
+  File "<scratch>/agy-audit-wt/libflagship/ppppapi.py", line 398, in run
+    msg = self.recv(timeout=0.05)
+          ^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/agy-audit-wt/libflagship/ppppapi.py", line 496, in recv
+    msg = Message.parse(data)[0]
+          ^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/agy-audit-wt/libflagship/pppp.py", line 316, in parse
+    assert magic == 0xF1
+           ^^^^^^^^^^^^^
+AssertionError
+CRITICAL:root:Config file <scratch>/agy-scratch/vp2/tmpj7x2qgdw/default.json is corrupt (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)); moving aside to <scratch>/agy-scratch/vp2/tmpj7x2qgdw/default.json.corrupt-1795891648 and using defaults
+<scratch>/agy-scratch/vp2/repro_all.py:646: DeprecationWarning: Callback API version 1 is deprecated, update to latest version
+  mc = paho_mqtt.Client()
+WARNING:history:History: database corruption detected at <scratch>/agy-scratch/vp2/tmpz7j9s3ys/ro/history.db: disk malformed. Recreating database.
+
+==================== 1_timelapse_h1_deadlock ====================
+RESULT [1_timelapse_h1_deadlock]: CONFIRMED -> finish_capture stalled for 2.50s (full _SNAPSHOT_TIMEOUT+2=2.5s deadlock; 12.0s in production)
+
+==================== 2_timelapse_sync_finalize ====================
+RESULT [2_timelapse_sync_finalize]: CONFIRMED -> fail_capture ran _finalize_capture_dir synchronously on caller thread (0.30s); start_capture(stale_dir) ran _finalize_now synchronously on caller thread (0.30s)
+
+==================== 3_pppp_port_32108_collision ====================
+RESULT [3_pppp_port_32108_collision]: ERROR -> AssertionError: Expected RuntimeError on second bind
+
+==================== 4_filament_store_lock_race ====================
+RESULT [4_filament_store_lock_race]: CONFIRMED -> Case A (tx race) errors=[]; Case B (_connect vs close)=[('ProgrammingError', 'Cannot operate on a closed database.')]
+
+==================== 5_ha_and_timelapse_none ====================
+RESULT [5_ha_and_timelapse_none]: CONFIRMED -> All 3 crashed with AttributeError when self._ha=None: {'_forward_to_ha': "'NoneType' object has no attribute 'enabled'", '_record_failure': "'NoneType' object has no attribute 'update_state'", 'worker_stop': "'NoneType' object has no attribute 'update_state'"}
+
+==================== 6_m4_quadratic_and_ram ====================
+RESULT [6_m4_quadratic_and_ram]: CONFIRMED -> split_chunks timings: {'5MB': '0.030s (160 chunks)', '10MB': '0.680s (320 chunks)', '20MB': '2.442s (640 chunks)'}; 15MB GCode (15.0 MiB) -> tracemalloc peak=97.6 MiB (6.5x amplification)
+
+==================== 7_ha_deadlock_and_state_drop ====================
+RESULT [7_ha_deadlock_and_state_drop]: CONFIRMED -> Pre-connect update_state silently dropped=True; stop() deadlocked with _handle_light_command for full 1.00s join timeout (infinite in real paho)
+
+==================== 8_pppp_api_stop_hang ====================
+RESULT [8_pppp_api_stop_hang]: CONFIRMED -> Malformed UDP packet killed AnkerPPPPApi thread (alive=False, stopped.is_set()=False) -> api.stop() hung indefinitely!
+
+==================== 9_service_framework_races ====================
+RESULT [9_service_framework_races]: ERROR -> AssertionError: Expected AssertionError, got [('ServiceStoppedError', 'SlowStartSvc: Waiting for stopped thread')]
+
+==================== 10_exit_on_critical_corrupt ====================
+RESULT [10_exit_on_critical_corrupt]: CONFIRMED -> load() raised SystemExit(127) BEFORE rename; corrupt file still exists=True, moved=0
+
+==================== 11_config_save_race_and_wipe ====================
+RESULT [11_config_save_race_and_wipe]: CONFIRMED -> Concurrent save() errors (3): [('FileNotFoundError', "[Errno 2] No such file or directory: '<scratch>/agy-scratch/vp2/tmp3xe4sbzi/default.json.tmp-3445944' -> '<scratch>/agy-scratch/vp2/tmp3xe4sbzi/default.json'"), ('FileNotFoundError', "[Errno 2] No such file or directory: '<scratch>/agy-scratch/vp2/tmp3xe4sbzi/default.json.tmp-3445944' -> '<scratch>/agy-scratch/vp2/tmp3xe4sbzi/default.json'")]; merge_config_preferences wiped={'timelapse_enabled': False, 'ha_enabled': False, 'all_metal_hotend': {}, 'camera_per_printer': {}, 'active_printer_index': 0}
+
+==================== 12_camera_buffer_zombie_temp ====================
+RESULT [12_camera_buffer_zombie_temp]: CONFIRMED -> MJPEG buffer bypassed 16KB max_buffer -> grew to 163842B; stop_external_mjpeg_stream left zombie=True, stdout_still_open=True; _capture_selected_camera_snapshot_temp leaked temp file on TimeoutExpired=True
+
+==================== 13_mqttapi_disconnect_and_json ====================
+RESULT [13_mqttapi_disconnect_and_json]: CONFIRMED -> After TCP drop: connected=False, fetch(timeout=1.0) returned [] in 0.000s without raising (paho loop() rc=7); _on_message raised uncaught JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+==================== 14_protocol_and_cyclic ====================
+RESULT [14_protocol_and_cyclic]: CONFIRMED -> CyclicU16(0xFFF0)>CyclicU16(0x0100)=True, rx_drw_dropped_new=True, wrap_kw=CyclicU16.__new__() got an unexpected keyword argument 'wrap' | Xzyh.parse(len=1000, actual=5) returned len=1000, len(data)=5 | Zeroes.parse(b'', 8) succeeded with len=0 | String.pack('ééééé', 6) produced 11 bytes (expected 6) | M5C MqttMsg.parse accepted corrupted size=65535 (actual=41) | MqttMsgType.pack() -> error: ubyte format requires 0 <= number <= 255 | mqtt_checksum_remove(b'')=b'', simple_decrypt(b'')->IndexError: index out of range
+
+==================== 15_misc_confirmed ====================
+RESULT [15_misc_confirmed]: CONFIRMED -> A:_enrich_camera_integration_dead_urls=True | B:dotdot_in_dir=True,utf8_long_filename=OSError(errno=36) | C:history_prune_after_close=History: database connection is closed | D:layer0_dropped=True,total_layer_ignored(got='5'),status_at_100='printing' | E:L7_second_init_db_uncaught=disk malformed
+
+=== SUMMARY ===
+  1_timelapse_h1_deadlock: CONFIRMED
+  2_timelapse_sync_finalize: CONFIRMED
+  3_pppp_port_32108_collision: ERROR
+  4_filament_store_lock_race: CONFIRMED
+  5_ha_and_timelapse_none: CONFIRMED
+  6_m4_quadratic_and_ram: CONFIRMED
+  7_ha_deadlock_and_state_drop: CONFIRMED
+  8_pppp_api_stop_hang: CONFIRMED
+  9_service_framework_races: ERROR
+  10_exit_on_critical_corrupt: CONFIRMED
+  11_config_save_race_and_wipe: CONFIRMED
+  12_camera_buffer_zombie_temp: CONFIRMED
+  13_mqttapi_disconnect_and_json: CONFIRMED
+  14_protocol_and_cyclic: CONFIRMED
+  15_misc_confirmed: CONFIRMED

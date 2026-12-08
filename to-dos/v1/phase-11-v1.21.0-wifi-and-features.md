@@ -10,11 +10,11 @@ both reviews.
 - [`fork-survey`](../../docs/reviews/fork-survey/index.md) §5 item 6: Ankermgmt's
   `chrivers/wifi-signal-strength` branch (`6056479`..`c838f62`), which decodes
   `APP_CMD_WIFI_CONFIG` on PPPP channel 2; untested on current firmware since 2023.
-- `private/reviews/agy-audit/viewpoints/features.md` (maintainer-only): FEAT-09, FEAT-10,
+- [`viewpoints/features.md`](../../docs/reviews/agy-audit/viewpoints/features.md): FEAT-09, FEAT-10,
   FEAT-14, FEAT-15, with priority and effort.
 - [`fork-survey`](../../docs/reviews/fork-survey/index.md): FORK-12 (AnkerMake PLA+ profiles
   with a schema v2 migration).
-- **Original report** (maintainer-only): `private/reviews/agy-audit/original/report-as-written.md`
+- **Original report**: [`original/report-as-written.md`](../../docs/reviews/agy-audit/original/report-as-written.md)
   (Viewpoint 7 ranking).
 
 ## Sprint 11.1: Wi-Fi signal strength

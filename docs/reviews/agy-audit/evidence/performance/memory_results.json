@@ -1,0 +1,501 @@
+{
+  "bare": {
+    "stage": "bare_python",
+    "rss_mib": 18.96,
+    "hwm_mib": 18.96,
+    "traced_cur_mib": 0.0,
+    "traced_peak_mib": 0.0
+  },
+  "import_user_agents": {
+    "stage": "import_user_agents",
+    "import_ms": 954.08,
+    "rss_mib": 29.12,
+    "hwm_mib": 29.14,
+    "traced_cur_mib": 3.09,
+    "traced_peak_mib": 3.25,
+    "top_allocs": [
+      {
+        "file": "<frozen importlib._bootstrap_external>:729",
+        "size_kib": 1218.4,
+        "count": 10606
+      },
+      {
+        "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/re/_compiler.py:761",
+        "size_kib": 763.7,
+        "count": 1273
+      },
+      {
+        "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/re/_parser.py:552",
+        "size_kib": 90.2,
+        "count": 1649
+      },
+      {
+        "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/re/__init__.py:302",
+        "size_kib": 67.3,
+        "count": 502
+      },
+      {
+        "file": "<frozen abc>:106",
+        "size_kib": 46.8,
+        "count": 198
+      },
+      {
+        "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/dataclasses.py:433",
+        "size_kib": 36.0,
+        "count": 361
+      },
+      {
+        "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/collections/__init__.py:503",
+        "size_kib": 23.9,
+        "count": 126
+      },
+      {
+        "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/dataclasses.py:1190",
+        "size_kib": 13.2,
+        "count": 71
+      },
+      {
+        "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/re/_parser.py:227",
+        "size_kib": 12.9,
+        "count": 236
+      },
+      {
+        "file": "<frozen importlib._bootstrap_external>:128",
+        "size_kib": 11.3,
+        "count": 58
+      }
+    ]
+  },
+  "import_flask": {
+    "stage": "import_flask",
+    "import_ms": 399.77,
+    "rss_mib": 61.94,
+    "hwm_mib": 62.91,
+    "traced_cur_mib": 11.7,
+    "traced_peak_mib": 11.73,
+    "top_allocs": [
+      {
+        "file": "<frozen importlib._bootstrap_external>:729",
+        "size_kib": 6932.1,
+        "count": 55452
+      },
+      {
+        "file": "<frozen importlib._bootstrap>:241",
+        "size_kib": 558.2,
+        "count": 5552
+      },
+      {
+        "file": "<frozen abc>:106",
+        "size_kib": 193.6,
+        "count": 715
+      },
+      {
+        "file": "<scratch>/venv/lib/python3.11/site-packages/jinja2/nodes.py:68",
+        "size_kib": 159.2,
+        "count": 572
+      },
+      {
+        "file": "<frozen importlib._bootstrap_external>:128",
+        "size_kib": 74.1,
+        "count": 369
+      },
+      {
+        "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/html/entities.py:265",
+        "size_kib": 51.1,
+        "count": 3
+      },
+      {
+        "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/collections/__init__.py:503",
+        "size_kib": 40.3,
+        "count": 188
+      },
+      {
+        "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/re/_compiler.py:761",
+        "size_kib": 38.5,
+        "count": 82
+      },
+      {
+        "file": "<frozen abc>:107",
+        "size_kib": 37.3,
+        "count": 183
+      },
+      {
+        "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/enum.py:1803",
+        "size_kib": 34.0,
+        "count": 484
+      }
+    ]
+  },
+  "import_ankerctl": {
+    "stage": "import_ankerctl",
+    "import_ms": 839.25,
+    "rss_mib": 89.18,
+    "hwm_mib": 92.21,
+    "traced_cur_mib": 19.55,
+    "traced_peak_mib": 20.54,
+    "top_allocs": [
+      {
+        "file": "<frozen importlib._bootstrap_external>:729",
+        "size_kib": 10715.5,
+        "count": 84528
+      },
+      {
+        "file": "<frozen importlib._bootstrap>:241",
+        "size_kib": 1634.2,
+        "count": 14132
+      },
+      {
+        "file": "<frozen abc>:106",
+        "size_kib": 259.6,
+        "count": 943
+      },
+      {
+        "file": "<scratch>/venv/lib/python3.11/site-packages/jinja2/nodes.py:68",
+        "size_kib": 159.2,
+        "count": 572
+      },
+      {
+        "file": "<frozen importlib._bootstrap_external>:128",
+        "size_kib": 144.4,
+        "count": 697
+      },
+      {
+        "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/dataclasses.py:433",
+        "size_kib": 133.7,
+        "count": 1414
+      },
+      {
+        "file": "<scratch>/venv/lib/python3.11/site-packages/charset_normalizer/constant.py:2480",
+        "size_kib": 114.6,
+        "count": 82
+      },
+      {
+        "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/re/_compiler.py:761",
+        "size_kib": 83.9,
+        "count": 158
+      },
+      {
+        "file": "<scratch>/venv/lib/python3.11/site-packages/charset_normalizer/constant.py:989",
+        "size_kib": 71.7,
+        "count": 534
+      },
+      {
+        "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/enum.py:562",
+        "size_kib": 58.6,
+        "count": 183
+      }
+    ]
+  },
+  "import_web": {
+    "stage": "import_web",
+    "import_ms": 2152.7,
+    "rss_mib": 107.07,
+    "hwm_mib": 109.97,
+    "traced_cur_mib": 24.97,
+    "traced_peak_mib": 28.77,
+    "top_allocs": [
+      {
+        "file": "<frozen importlib._bootstrap_external>:729",
+        "size_kib": 12164.5,
+        "count": 96925
+      },
+      {
+        "file": "<frozen importlib._bootstrap>:241",
+        "size_kib": 2844.2,
+        "count": 22665
+      },
+      {
+        "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/re/_compiler.py:761",
+        "size_kib": 847.4,
+        "count": 1437
+      },
+      {
+        "file": "<frozen abc>:106",
+        "size_kib": 339.7,
+        "count": 1237
+      },
+      {
+        "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/dataclasses.py:433",
+        "size_kib": 241.6,
+        "count": 2533
+      },
+      {
+        "file": "<frozen importlib._bootstrap_external>:128",
+        "size_kib": 179.8,
+        "count": 873
+      },
+      {
+        "file": "<scratch>/venv/lib/python3.11/site-packages/jinja2/nodes.py:68",
+        "size_kib": 159.2,
+        "count": 572
+      },
+      {
+        "file": "<scratch>/venv/lib/python3.11/site-packages/charset_normalizer/constant.py:2480",
+        "size_kib": 114.6,
+        "count": 82
+      },
+      {
+        "file": "<scratch>/venv/lib/python3.11/site-packages/werkzeug/routing/rules.py:836",
+        "size_kib": 91.6,
+        "count": 1085
+      },
+      {
+        "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/enum.py:562",
+        "size_kib": 89.1,
+        "count": 271
+      }
+    ]
+  },
+  "app_and_reqs": {
+    "stage": "app_init_and_100_reqs",
+    "init_ms": 2112.05,
+    "after_init": {
+      "rss_mib": 77.85,
+      "hwm_mib": 77.85,
+      "traced_cur_mib": 25.09,
+      "traced_peak_mib": 28.77,
+      "top_allocs": [
+        {
+          "file": "<frozen importlib._bootstrap_external>:729",
+          "size_kib": 12164.6,
+          "count": 96926
+        },
+        {
+          "file": "<frozen importlib._bootstrap>:241",
+          "size_kib": 2840.8,
+          "count": 22602
+        },
+        {
+          "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/re/_compiler.py:761",
+          "size_kib": 847.4,
+          "count": 1437
+        },
+        {
+          "file": "<frozen abc>:106",
+          "size_kib": 339.7,
+          "count": 1237
+        },
+        {
+          "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/dataclasses.py:433",
+          "size_kib": 241.6,
+          "count": 2533
+        },
+        {
+          "file": "<frozen importlib._bootstrap_external>:128",
+          "size_kib": 179.8,
+          "count": 873
+        },
+        {
+          "file": "<scratch>/venv/lib/python3.11/site-packages/jinja2/nodes.py:68",
+          "size_kib": 159.2,
+          "count": 572
+        },
+        {
+          "file": "<scratch>/venv/lib/python3.11/site-packages/charset_normalizer/constant.py:2480",
+          "size_kib": 114.6,
+          "count": 82
+        }
+      ]
+    },
+    "after_100_reqs": {
+      "rss_mib": 109.81,
+      "hwm_mib": 111.11,
+      "traced_cur_mib": 26.31,
+      "traced_peak_mib": 28.77,
+      "top_allocs": [
+        {
+          "file": "<frozen importlib._bootstrap_external>:729",
+          "size_kib": 12540.5,
+          "count": 99932
+        },
+        {
+          "file": "<frozen importlib._bootstrap>:241",
+          "size_kib": 2823.1,
+          "count": 22403
+        },
+        {
+          "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/re/_compiler.py:761",
+          "size_kib": 851.2,
+          "count": 1449
+        },
+        {
+          "file": "<frozen abc>:106",
+          "size_kib": 339.7,
+          "count": 1237
+        },
+        {
+          "file": "<scratch>/venv/lib/python3.11/site-packages/jinja2/environment.py:709",
+          "size_kib": 336.3,
+          "count": 734
+        },
+        {
+          "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/dataclasses.py:433",
+          "size_kib": 241.6,
+          "count": 2533
+        },
+        {
+          "file": "<scratch>/venv/lib/python3.11/site-packages/werkzeug/wrappers/response.py:297",
+          "size_kib": 196.1,
+          "count": 1
+        },
+        {
+          "file": "<frozen importlib._bootstrap_external>:128",
+          "size_kib": 183.1,
+          "count": 893
+        }
+      ]
+    }
+  },
+  "upload_20mb": {
+    "stage": "upload_20mb",
+    "payload_mib": 20.0,
+    "upload_elapsed_ms": 22900.19,
+    "rss_before_mib": 56.61,
+    "rss_after_mib": 144.85,
+    "hwm_peak_mib": 254.41,
+    "peak_rss_delta_mib": 197.79,
+    "ram_multiplier_hwm_delta": 9.89,
+    "traced_peak_mib": 132.66,
+    "traced_multiplier": 6.63,
+    "stage_breakdown": {
+      "extract_layer_count": {
+        "ms": 381.56,
+        "traced_peak_mib": 92.37,
+        "rss_delta_mib": 20.53
+      },
+      "extract_filament_info": {
+        "ms": 1781.63,
+        "traced_peak_mib": 92.37,
+        "rss_delta_mib": 1.44
+      },
+      "patch_gcode_time": {
+        "ms": 1650.25,
+        "traced_peak_mib": 132.92,
+        "rss_delta_mib": 41.01
+      },
+      "extract_gcode_thumbnail": {
+        "ms": 714.78,
+        "traced_peak_mib": 112.4,
+        "rss_delta_mib": 1.01
+      },
+      "FileUploadInfo.from_data": {
+        "ms": 21.25,
+        "traced_peak_mib": 41.17,
+        "rss_delta_mib": 0.0
+      },
+      "cli.util.split_chunks_32k": {
+        "ms": 1193.67,
+        "traced_peak_mib": 81.13,
+        "rss_delta_mib": 0.0
+      }
+    },
+    "top_retained_allocs": [
+      {
+        "file": "<frozen importlib._bootstrap_external>:729",
+        "size_kib": 523.6,
+        "count": 4437
+      },
+      {
+        "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/mimetypes.py:99",
+        "size_kib": 85.7,
+        "count": 1101
+      },
+      {
+        "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/mimetypes.py:230",
+        "size_kib": 77.5,
+        "count": 1076
+      },
+      {
+        "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/mimetypes.py:239",
+        "size_kib": 67.6,
+        "count": 1290
+      },
+      {
+        "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/mimetypes.py:98",
+        "size_kib": 51.0,
+        "count": 3
+      },
+      {
+        "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/mimetypes.py:101",
+        "size_kib": 35.1,
+        "count": 1098
+      }
+    ]
+  },
+  "upload_50mb": {
+    "stage": "upload_50mb",
+    "payload_mib": 50.0,
+    "upload_elapsed_ms": 62669.25,
+    "rss_before_mib": 56.59,
+    "rss_after_mib": 229.18,
+    "hwm_peak_mib": 541.02,
+    "peak_rss_delta_mib": 484.43,
+    "ram_multiplier_hwm_delta": 9.69,
+    "traced_peak_mib": 330.62,
+    "traced_multiplier": 6.61,
+    "stage_breakdown": {
+      "extract_layer_count": {
+        "ms": 1046.04,
+        "traced_peak_mib": 229.49,
+        "rss_delta_mib": 0.17
+      },
+      "extract_filament_info": {
+        "ms": 4440.44,
+        "traced_peak_mib": 229.49,
+        "rss_delta_mib": 0.99
+      },
+      "patch_gcode_time": {
+        "ms": 4815.47,
+        "traced_peak_mib": 330.88,
+        "rss_delta_mib": 50.99
+      },
+      "extract_gcode_thumbnail": {
+        "ms": 2444.68,
+        "traced_peak_mib": 279.52,
+        "rss_delta_mib": 1.03
+      },
+      "FileUploadInfo.from_data": {
+        "ms": 66.81,
+        "traced_peak_mib": 101.17,
+        "rss_delta_mib": 0.0
+      },
+      "cli.util.split_chunks_32k": {
+        "ms": 17095.79,
+        "traced_peak_mib": 201.13,
+        "rss_delta_mib": 31.85
+      }
+    },
+    "top_retained_allocs": [
+      {
+        "file": "<frozen importlib._bootstrap_external>:729",
+        "size_kib": 523.6,
+        "count": 4437
+      },
+      {
+        "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/mimetypes.py:99",
+        "size_kib": 85.7,
+        "count": 1101
+      },
+      {
+        "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/mimetypes.py:230",
+        "size_kib": 77.5,
+        "count": 1076
+      },
+      {
+        "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/mimetypes.py:239",
+        "size_kib": 67.6,
+        "count": 1290
+      },
+      {
+        "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/mimetypes.py:98",
+        "size_kib": 51.0,
+        "count": 3
+      },
+      {
+        "file": "<workstation>/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/mimetypes.py:101",
+        "size_kib": 35.1,
+        "count": 1098
+      }
+    ]
+  }
+}

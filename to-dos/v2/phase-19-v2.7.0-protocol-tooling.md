@@ -10,9 +10,9 @@ docs, and broaden printer-model support (M5C and others).
 - [`fork-survey`](../../docs/reviews/fork-survey/index.md) §5 item 9: bobbyb `78b4547`,
   `0f48bf2` (capture and MITM tooling, M5C findings); bigminer `examples/decode-pppp-pcap.py`,
   `documentation/printer-findings.md`.
-- `private/reviews/agy-audit/viewpoints/architecture.md` (maintainer-only): ARCH-06
+- [`viewpoints/architecture.md`](../../docs/reviews/agy-audit/viewpoints/architecture.md): ARCH-06
   (`commandType` literals vs the `.stf` spec), addressed in phase 6.
-- `private/reviews/agy-audit/viewpoints/features.md` (maintainer-only): FEAT-08 (M5/M5C parity,
+- [`viewpoints/features.md`](../../docs/reviews/agy-audit/viewpoints/features.md): FEAT-08 (M5/M5C parity,
   phase 2).
 
 ## Sprints

@@ -85,10 +85,11 @@ flowchart LR
 | Performance (v1.15.0) | done on the fork's `dev/v1.15`: PPPP packets 2x cheaper, web requests read no config file, history pages flat at ~0.3 ms, one camera transcode for any number of viewers ([numbers](https://doublegate.github.io/OctoPrint-RPi/reference/performance.html)); Pi figures with the staging run |
 | Slicer uploads | working; 1.11.2 streams uploads (peak ~1.5x the file on the Pi), cap 100 MB |
 | Authentication fix | shipped in the fork (`a8910f2`, `2d176d6`) |
-| Audit of the fork | done; [summary](docs/reviews/agy-audit/index.md), [traceability](to-dos/traceability.md) |
-| Security fixes | private track, coordinated with upstream; target v1.12.0 ([policy](SECURITY.md)) |
+| Audit of the fork | done and published with v1.12.0: [summary](docs/reviews/agy-audit/index.md), [full report](docs/reviews/agy-audit/report.md), [traceability](to-dos/traceability.md) |
+| Security fixes | released in ankerctl 1.12.0 (2026-12-08), coordinated with upstream, which shipped them on 2026-12-07 ([policy](SECURITY.md)) |
 | OctoPrint | 2.0.2 installed on the Pi, disabled until the connector plugin (v1.19.0) |
-| Cloud independence, OctoPrint API, desktop apps, UI overhaul | planned (v1.13.0 → v3.0.0) |
+| Cloud safety net (v1.13.0) | backup, restore and setup without a cloud account; release follows v1.12.0 |
+| Local MQTT broker, OctoPrint API, desktop apps, UI overhaul | planned (v1.18.0 → v3.0.0) |
 
 ## Quick start
 

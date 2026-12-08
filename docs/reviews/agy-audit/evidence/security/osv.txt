@@ -1,0 +1,53 @@
+=== OSV-SCANNER ===
+Scanning dir <scratch>/agy-audit-wt
+Starting filesystem walk for root: /
+Scanned <scratch>/agy-audit-wt/static/vendor/bootstrap-icons-1.10.5 file and found 0 packages
+Scanned <scratch>/agy-audit-wt/static/vendor/bootstrap-5.3.0-alpha3-dist file and found 0 packages
+Scanned <scratch>/agy-audit-wt/requirements.txt file and found 15 packages
+Scanned <scratch>/agy-audit-wt/requirements-dev.txt file and found 17 packages
+End status: 57 dirs visited, 279 inodes visited, 4 Extract calls, 170.951577ms elapsed, 170.951935ms wall time
+Filtered 3 local/unscannable package/s from the scan.
+
+Total 6 packages affected by 6 known vulnerabilities (2 Critical, 0 High, 2 Medium, 2 Low, 0 Unknown) from 1 ecosystem.
+6 vulnerabilities can be fixed.
+
++-------------------------------------+------+-----------+------------+-----------+---------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------+
+| OSV URL                             | CVSS | ECOSYSTEM | PACKAGE    | VERSION   | FIXED VERSION | SOURCE                                                                                                                                                    |
++-------------------------------------+------+-----------+------------+-----------+---------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------+
+| https://osv.dev/GHSA-xmj3-9gf7-h52w | 1.0  | PyPI      | setuptools | 84.0.0    | 84.1.0        | tmp/claude-1000/-home-<user>-Code-Local-Only-Projects-OctoPrint-RPi-3B/8617623e-6e32-4540-b5b4-d4b7c5aaae9d/scratchpad/agy-audit-wt/requirements-dev.txt |
+| https://osv.dev/PYSEC-2026-4320     | 9.1  | PyPI      | certifi    | 2026.7.22 | 2026.10.18    | tmp/claude-1000/-home-<user>-Code-Local-Only-Projects-OctoPrint-RPi-3B/8617623e-6e32-4540-b5b4-d4b7c5aaae9d/scratchpad/agy-audit-wt/requirements-dev.txt |
+| https://osv.dev/GHSA-6q48-6c7w-9gw2 |      |           |            |           |               |                                                                                                                                                           |
+| https://osv.dev/PYSEC-2026-215      | 6.9  | PyPI      | idna       | 3.9.0     | 3.15          | tmp/claude-1000/-home-<user>-Code-Local-Only-Projects-OctoPrint-RPi-3B/8617623e-6e32-4540-b5b4-d4b7c5aaae9d/scratchpad/agy-audit-wt/requirements-dev.txt |
+| https://osv.dev/GHSA-65pc-fj4g-8rjx |      |           |            |           |               |                                                                                                                                                           |
+| https://osv.dev/GHSA-xmj3-9gf7-h52w | 1.0  | PyPI      | setuptools | 84.0.0    | 84.1.0        | tmp/claude-1000/-home-<user>-Code-Local-Only-Projects-OctoPrint-RPi-3B/8617623e-6e32-4540-b5b4-d4b7c5aaae9d/scratchpad/agy-audit-wt/requirements.txt     |
+| https://osv.dev/PYSEC-2026-4320     | 9.1  | PyPI      | certifi    | 2026.7.22 | 2026.10.18    | tmp/claude-1000/-home-<user>-Code-Local-Only-Projects-OctoPrint-RPi-3B/8617623e-6e32-4540-b5b4-d4b7c5aaae9d/scratchpad/agy-audit-wt/requirements.txt     |
+| https://osv.dev/GHSA-6q48-6c7w-9gw2 |      |           |            |           |               |                                                                                                                                                           |
+| https://osv.dev/PYSEC-2026-215      | 6.9  | PyPI      | idna       | 3.9.0     | 3.15          | tmp/claude-1000/-home-<user>-Code-Local-Only-Projects-OctoPrint-RPi-3B/8617623e-6e32-4540-b5b4-d4b7c5aaae9d/scratchpad/agy-audit-wt/requirements.txt     |
+| https://osv.dev/GHSA-65pc-fj4g-8rjx |      |           |            |           |               |                                                                                                                                                           |
++-------------------------------------+------+-----------+------------+-----------+---------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------+
+Scanning dir <scratch>/agy-audit-wt
+Starting filesystem walk for root: /
+Scanned <scratch>/agy-audit-wt/static/vendor/bootstrap-icons-1.10.5 file and found 0 packages
+Scanned <scratch>/agy-audit-wt/static/vendor/bootstrap-5.3.0-alpha3-dist file and found 0 packages
+Scanned <scratch>/agy-audit-wt/requirements.txt file and found 15 packages
+Scanned <scratch>/agy-audit-wt/requirements-dev.txt file and found 17 packages
+End status: 57 dirs visited, 279 inodes visited, 4 Extract calls, 151.144391ms elapsed, 151.144501ms wall time
+Filtered 3 local/unscannable package/s from the scan.
+
+Total 6 packages affected by 6 known vulnerabilities (2 Critical, 0 High, 2 Medium, 2 Low, 0 Unknown) from 1 ecosystem.
+6 vulnerabilities can be fixed.
+
++-------------------------------------+------+-----------+------------+-----------+---------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------+
+| OSV URL                             | CVSS | ECOSYSTEM | PACKAGE    | VERSION   | FIXED VERSION | SOURCE                                                                                                                                                    |
++-------------------------------------+------+-----------+------------+-----------+---------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------+
+| https://osv.dev/GHSA-xmj3-9gf7-h52w | 1.0  | PyPI      | setuptools | 84.0.0    | 84.1.0        | tmp/claude-1000/-home-<user>-Code-Local-Only-Projects-OctoPrint-RPi-3B/8617623e-6e32-4540-b5b4-d4b7c5aaae9d/scratchpad/agy-audit-wt/requirements-dev.txt |
+| https://osv.dev/PYSEC-2026-4320     | 9.1  | PyPI      | certifi    | 2026.7.22 | 2026.10.18    | tmp/claude-1000/-home-<user>-Code-Local-Only-Projects-OctoPrint-RPi-3B/8617623e-6e32-4540-b5b4-d4b7c5aaae9d/scratchpad/agy-audit-wt/requirements-dev.txt |
+| https://osv.dev/GHSA-6q48-6c7w-9gw2 |      |           |            |           |               |                                                                                                                                                           |
+| https://osv.dev/PYSEC-2026-215      | 6.9  | PyPI      | idna       | 3.9.0     | 3.15          | tmp/claude-1000/-home-<user>-Code-Local-Only-Projects-OctoPrint-RPi-3B/8617623e-6e32-4540-b5b4-d4b7c5aaae9d/scratchpad/agy-audit-wt/requirements-dev.txt |
+| https://osv.dev/GHSA-65pc-fj4g-8rjx |      |           |            |           |               |                                                                                                                                                           |
+| https://osv.dev/GHSA-xmj3-9gf7-h52w | 1.0  | PyPI      | setuptools | 84.0.0    | 84.1.0        | tmp/claude-1000/-home-<user>-Code-Local-Only-Projects-OctoPrint-RPi-3B/8617623e-6e32-4540-b5b4-d4b7c5aaae9d/scratchpad/agy-audit-wt/requirements.txt     |
+| https://osv.dev/PYSEC-2026-4320     | 9.1  | PyPI      | certifi    | 2026.7.22 | 2026.10.18    | tmp/claude-1000/-home-<user>-Code-Local-Only-Projects-OctoPrint-RPi-3B/8617623e-6e32-4540-b5b4-d4b7c5aaae9d/scratchpad/agy-audit-wt/requirements.txt     |
+| https://osv.dev/GHSA-6q48-6c7w-9gw2 |      |           |            |           |               |                                                                                                                                                           |
+| https://osv.dev/PYSEC-2026-215      | 6.9  | PyPI      | idna       | 3.9.0     | 3.15          | tmp/claude-1000/-home-<user>-Code-Local-Only-Projects-OctoPrint-RPi-3B/8617623e-6e32-4540-b5b4-d4b7c5aaae9d/scratchpad/agy-audit-wt/requirements.txt     |
+| https://osv.dev/GHSA-65pc-fj4g-8rjx |      |           |            |           |               |                                                                                                                                                           |
++-------------------------------------+------+-----------+------------+-----------+---------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------+

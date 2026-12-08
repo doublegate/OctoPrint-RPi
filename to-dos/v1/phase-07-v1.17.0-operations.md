@@ -8,14 +8,14 @@ in phase 4 (ADR 0007).
 
 ## Sources
 
-- **Original report** (maintainer-only): `private/reviews/agy-audit/original/report-as-written.md`,
+- **Original report**: [`original/report-as-written.md`](../../docs/reviews/agy-audit/original/report-as-written.md),
   Viewpoint 6 and the zero-code Pi 3B mitigations in its summary.
-- `private/reviews/agy-audit/viewpoints/operations.md` (maintainer-only): OPS-03, 05, 06, 12
+- [`viewpoints/operations.md`](../../docs/reviews/agy-audit/viewpoints/operations.md): OPS-03, 05, 06, 12
   to 15, 17, 18, 20, 23 (deployment matrix, environment-variable matrix, disk-growth vectors).
-- `private/reviews/agy-audit/viewpoints/architecture.md` (maintainer-only): ARCH-04
+- [`viewpoints/architecture.md`](../../docs/reviews/agy-audit/viewpoints/architecture.md): ARCH-04
   (release automation, Home Assistant image pin, Compose mismatch).
-- `private/reviews/agy-audit/viewpoints/features.md` (maintainer-only): FEAT-03, 05, 11, 13.
-- `private/reviews/agy-audit/evidence/operations/` (maintainer-only): environment and
+- [`viewpoints/features.md`](../../docs/reviews/agy-audit/viewpoints/features.md): FEAT-03, 05, 11, 13.
+- [`evidence/operations/`](../../docs/reviews/agy-audit/evidence/operations/): environment and
   log-sensitivity scans.
 - Runbook from phase 4: `docs/operations/rebuild-on-trixie.md`.
 

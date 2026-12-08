@@ -1,0 +1,87 @@
+
+  _     ._   __/__   _ _  _  _ _/_   Recorded: 13:49:57  Samples:  674
+ /_//_/// /_\ / //_// / //_'/ //     Duration: 0.338     CPU time: 0.337
+/   _/                      v5.1.4
+
+Profile at <scratch>/agy-scratch/vp4/bench_flask.py:275
+
+0.3379 main  bench_flask.py:145
+`- 0.3379 <lambda>  bench_flask.py:262
+   `- 0.3379 FlaskClient.get  werkzeug/test.py:1163
+         [43 frames hidden]  flask, werkzeug
+            0.2128 Flask.dispatch_request  flask/app.py:879
+            `- 0.2128 app_api_settings_filament_service  web/__init__.py:3682
+               |- 0.0880 _requested_printer_index  web/__init__.py:426
+               |  |- 0.0590 _GeneratorContextManager.__enter__  contextlib.py:132
+               |  |  `- 0.0590 AnkerConfigManager._borrow  cli/config.py:43
+               |  |     `- 0.0590 counting_load  bench_flask.py:137
+               |  |        `- 0.0585 AnkerConfigManager.load  cli/config.py:76
+               |  |           `- 0.0510 load  json/__init__.py:274
+               |  |                 [3 frames hidden]  json
+               |  |                    0.0440 JSONDecoder.raw_decode  json/decoder.py:343
+               |  |                    `- 0.0359 AnkerConfigManager._load_json  cli/config.py:57
+               |  |                       |- 0.0279 Config.from_dict  cli/model.py:237
+               |  |                       |  |- 0.0110 default_timelapse_config  cli/model.py:52
+               |  |                       |  |  |- 0.0040 getenv  <frozen os>:773
+               |  |                       |  |  |  `- 0.0035 _Environ.get  <frozen _collections_abc>:771
+               |  |                       |  |  `- 0.0040 Unix.user_config_path  platformdirs/api.py:280
+               |  |                       |  `- 0.0109 merge_dict_defaults  cli/model.py:108
+               |  |                       |     |- 0.0060 [self]  cli/model.py
+               |  |                       |     `- 0.0035 merge_dict_defaults  cli/model.py:108
+               |  |                       `- 0.0055 Printer.from_dict  cli/model.py:184
+               |  |                          `- 0.0050 Printer.from_dict  cli/model.py:128
+               |  `- 0.0255 AnkerConfigManager.open  cli/config.py:106
+               |     `- 0.0245 Config.__init__  <string>:2
+               |        `- 0.0185 default_timelapse_config  cli/model.py:52
+               |           `- 0.0125 Unix.user_config_path  platformdirs/api.py:280
+               |                 [3 frames hidden]  platformdirs
+               |- 0.0572 _GeneratorContextManager.__enter__  contextlib.py:132
+               |  `- 0.0572 AnkerConfigManager._borrow  cli/config.py:43
+               |     `- 0.0572 counting_load  bench_flask.py:137
+               |        `- 0.0572 AnkerConfigManager.load  cli/config.py:76
+               |           `- 0.0491 load  json/__init__.py:274
+               |                 [3 frames hidden]  json
+               |                    0.0445 JSONDecoder.raw_decode  json/decoder.py:343
+               |                    `- 0.0385 AnkerConfigManager._load_json  cli/config.py:57
+               |                       |- 0.0290 Config.from_dict  cli/model.py:237
+               |                       |  |- 0.0130 default_timelapse_config  cli/model.py:52
+               |                       |  |  |- 0.0065 Unix.user_config_path  platformdirs/api.py:280
+               |                       |  |  |     [4 frames hidden]  platformdirs, <frozen posixpath>
+               |                       |  |  `- 0.0035 getenv  <frozen os>:773
+               |                       |  |- 0.0060 merge_dict_defaults  cli/model.py:108
+               |                       |  `- 0.0055 default_filament_service_config  cli/model.py:81
+               |                       |     `- 0.0045 getenv  <frozen os>:773
+               |                       |        `- 0.0045 _Environ.get  <frozen _collections_abc>:771
+               |                       `- 0.0065 Printer.from_dict  cli/model.py:184
+               |                          `- 0.0045 Printer.from_dict  cli/model.py:128
+               |- 0.0271 _resolve_filament_service_settings  web/__init__.py:1107
+               |  `- 0.0211 _load_filament_swap_commands  web/__init__.py:1481
+               |     |- 0.0106 _default_filament_swap_commands  web/__init__.py:1385
+               |     |  |- 0.0066 dumps  json/__init__.py:183
+               |     |  |     [2 frames hidden]  json
+               |     |  `- 0.0035 loads  json/__init__.py:299
+               |     `- 0.0100 _filament_swap_advanced_config_path  web/__init__.py:1372
+               |        |- 0.0050 AnkerConfigManager.config_path  cli/config.py:54
+               |        `- 0.0045 PosixPath.__new__  pathlib.py:868
+               |              [3 frames hidden]  pathlib
+               |- 0.0260 AnkerConfigManager.open  cli/config.py:106
+               |  `- 0.0245 Config.__init__  <string>:2
+               |     |- 0.0180 default_timelapse_config  cli/model.py:52
+               |     |  |- 0.0105 Unix.user_config_path  platformdirs/api.py:280
+               |     |  |     [4 frames hidden]  platformdirs, <frozen posixpath>
+               |     |  `- 0.0045 getenv  <frozen os>:773
+               |     |     `- 0.0035 _Environ.get  <frozen _collections_abc>:771
+               |     `- 0.0035 default_home_assistant_config  cli/model.py:67
+               |        `- 0.0035 getenv  <frozen os>:773
+               |- 0.0100 _normalize_filament_service_settings  web/__init__.py:1326
+               |  |- 0.0050 _filament_service_setting_length  web/__init__.py:1297
+               |  `- 0.0045 _filament_service_manual_swap_temp  web/__init__.py:1939
+               |     `- 0.0045 _hotend_nozzle_max_c  web/__init__.py:1235
+               |        `- 0.0040 _resolve  web/__init__.py:1244
+               |           `- 0.0035 _hotend_all_metal_enabled  web/__init__.py:1221
+               `- 0.0035 _hotend_all_metal_enabled  web/__init__.py:1221
+            0.0105 Flask.process_response  flask/app.py:1298
+            `- 0.0065 add_security_headers  web/__init__.py:5981
+               `- 0.0060 Headers.__setitem__  werkzeug/datastructures/headers.py:495
+                  `- 0.0060 Headers.set  werkzeug/datastructures/headers.py:388
+

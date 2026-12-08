@@ -1,0 +1,1026 @@
+{
+  "env_audit": {
+    "code_envs": {
+      "FLASK_HOST": [
+        [
+          "ankerctl.py",
+          797,
+          "click.envvar"
+        ],
+        [
+          "web/__init__.py",
+          4502,
+          "os.getenv"
+        ],
+        [
+          "web/service/homeassistant.py",
+          553,
+          "os.getenv"
+        ],
+        [
+          "web/service/homeassistant.py",
+          587,
+          "os.getenv"
+        ],
+        [
+          "web/service/timelapse.py",
+          820,
+          "os.getenv"
+        ]
+      ],
+      "FLASK_PORT": [
+        [
+          "ankerctl.py",
+          798,
+          "click.envvar"
+        ],
+        [
+          "web/__init__.py",
+          4505,
+          "os.getenv"
+        ],
+        [
+          "web/service/homeassistant.py",
+          556,
+          "os.getenv"
+        ],
+        [
+          "web/service/homeassistant.py",
+          590,
+          "os.getenv"
+        ],
+        [
+          "web/service/timelapse.py",
+          823,
+          "os.getenv"
+        ]
+      ],
+      "ANKERCTL_API_KEY": [
+        [
+          "cli/config.py",
+          143,
+          "os.getenv"
+        ],
+        [
+          "web/service/homeassistant.py",
+          601,
+          "os.getenv"
+        ]
+      ],
+      "TIMELAPSE_CAPTURES_DIR": [
+        [
+          "cli/model.py",
+          58,
+          "os.getenv"
+        ],
+        [
+          "web/service/timelapse.py",
+          51,
+          "os.getenv"
+        ]
+      ],
+      "TIMELAPSE_LIGHT": [
+        [
+          "cli/model.py",
+          62,
+          "os.getenv"
+        ]
+      ],
+      "TIMELAPSE_CAMERA_SOURCE": [
+        [
+          "cli/model.py",
+          63,
+          "os.getenv"
+        ]
+      ],
+      "HA_MQTT_HOST": [
+        [
+          "cli/model.py",
+          70,
+          "os.getenv"
+        ]
+      ],
+      "HA_MQTT_USER": [
+        [
+          "cli/model.py",
+          72,
+          "os.getenv"
+        ]
+      ],
+      "HA_MQTT_PASSWORD": [
+        [
+          "cli/model.py",
+          73,
+          "os.getenv"
+        ]
+      ],
+      "HA_MQTT_DISCOVERY_PREFIX": [
+        [
+          "cli/model.py",
+          74,
+          "os.getenv"
+        ]
+      ],
+      "HA_BASE_URL": [
+        [
+          "cli/model.py",
+          76,
+          "os.getenv"
+        ],
+        [
+          "web/service/homeassistant.py",
+          141,
+          "os.getenv"
+        ]
+      ],
+      "HA_TOKEN": [
+        [
+          "cli/model.py",
+          77,
+          "os.getenv"
+        ],
+        [
+          "web/service/homeassistant.py",
+          142,
+          "os.getenv"
+        ]
+      ],
+      "TIMELAPSE_INTERVAL_SEC": [
+        [
+          "cli/model.py",
+          55,
+          "os.getenv"
+        ]
+      ],
+      "TIMELAPSE_MAX_VIDEOS": [
+        [
+          "cli/model.py",
+          56,
+          "os.getenv"
+        ]
+      ],
+      "HA_MQTT_PORT": [
+        [
+          "cli/model.py",
+          71,
+          "os.getenv"
+        ]
+      ],
+      "FILAMENT_MANUAL_SWAP_PREHEAT_TEMP_C": [
+        [
+          "cli/model.py",
+          84,
+          "os.getenv"
+        ]
+      ],
+      "FILAMENT_QUICK_MOVE_LENGTH_MM": [
+        [
+          "cli/model.py",
+          85,
+          "os.getenv"
+        ]
+      ],
+      "FILAMENT_SWAP_PRIME_LENGTH_MM": [
+        [
+          "cli/model.py",
+          86,
+          "os.getenv"
+        ]
+      ],
+      "FILAMENT_SWAP_UNLOAD_LENGTH_MM": [
+        [
+          "cli/model.py",
+          87,
+          "os.getenv"
+        ]
+      ],
+      "FILAMENT_SWAP_LOAD_LENGTH_MM": [
+        [
+          "cli/model.py",
+          88,
+          "os.getenv"
+        ]
+      ],
+      "FILAMENT_SWAP_HOME_PAUSE_S": [
+        [
+          "cli/model.py",
+          89,
+          "os.getenv"
+        ],
+        [
+          "web/__init__.py",
+          1136,
+          "os.getenv"
+        ]
+      ],
+      "FILAMENT_SWAP_HOME_SETTLE_S": [
+        [
+          "cli/model.py",
+          91,
+          "os.getenv"
+        ],
+        [
+          "web/__init__.py",
+          1138,
+          "os.getenv"
+        ]
+      ],
+      "TIMELAPSE_ENABLED": [
+        [
+          "cli/model.py",
+          54,
+          "os.getenv"
+        ]
+      ],
+      "TIMELAPSE_SAVE_PERSISTENT": [
+        [
+          "cli/model.py",
+          57,
+          "os.getenv"
+        ]
+      ],
+      "HA_MQTT_ENABLED": [
+        [
+          "cli/model.py",
+          69,
+          "os.getenv"
+        ]
+      ],
+      "FILAMENT_ALLOW_LEGACY_SWAP": [
+        [
+          "cli/model.py",
+          83,
+          "os.getenv"
+        ]
+      ],
+      "FLASK_PERMANENT_SESSION_LIFETIME": [
+        [
+          "web/__init__.py",
+          626,
+          "in os.environ"
+        ]
+      ],
+      "UPLOAD_MAX_MB": [
+        [
+          "web/__init__.py",
+          555,
+          "helper:_env_int"
+        ]
+      ],
+      "UPLOAD_MAX_FORM_MEMORY_KB": [
+        [
+          "web/__init__.py",
+          556,
+          "helper:_env_int"
+        ]
+      ],
+      "UPLOAD_MAX_FORM_PARTS": [
+        [
+          "web/__init__.py",
+          557,
+          "helper:_env_int"
+        ]
+      ],
+      "ANKERCTL_LOG_DIR": [
+        [
+          "web/__init__.py",
+          670,
+          "os.getenv"
+        ]
+      ],
+      "FILAMENT_SWAP_HOME_READY_TEMP_C": [
+        [
+          "web/__init__.py",
+          1135,
+          "os.getenv"
+        ]
+      ],
+      "FILAMENT_SWAP_COOLDOWN_DELAY_S": [
+        [
+          "web/__init__.py",
+          1140,
+          "os.getenv"
+        ]
+      ],
+      "FILAMENT_SWAP_MOTION_SETTLE_S": [
+        [
+          "web/__init__.py",
+          1141,
+          "os.getenv"
+        ]
+      ],
+      "FILAMENT_SWAP_PARK_MIN_TRAVEL_MM": [
+        [
+          "web/__init__.py",
+          1142,
+          "os.getenv"
+        ]
+      ],
+      "FILAMENT_SERVICE_TARGET_ACK_TIMEOUT_S": [
+        [
+          "web/__init__.py",
+          1144,
+          "os.getenv"
+        ]
+      ],
+      "FILAMENT_SERVICE_TEMP_MAX_AGE_S": [
+        [
+          "web/__init__.py",
+          1148,
+          "os.getenv"
+        ]
+      ],
+      "ANKERCTL_CONSOLE_BUFFER_LINES": [
+        [
+          "web/__init__.py",
+          570,
+          "helper:_env_int"
+        ]
+      ],
+      "ANKERCTL_PRINTER_ALERT_BUFFER_SIZE": [
+        [
+          "web/__init__.py",
+          594,
+          "helper:_env_int"
+        ]
+      ],
+      "FLASK_SECRET_KEY": [
+        [
+          "web/__init__.py",
+          5775,
+          "os.getenv"
+        ]
+      ],
+      "PRINTER_INDEX": [
+        [
+          "web/__init__.py",
+          5791,
+          "os.getenv"
+        ]
+      ],
+      "ANKERCTL_DEV_MODE": [
+        [
+          "web/__init__.py",
+          5839,
+          "os.getenv"
+        ],
+        [
+          "web/__init__.py",
+          5833,
+          "os.getenv"
+        ]
+      ],
+      "UPLOAD_RATE_MBPS": [
+        [
+          "web/__init__.py",
+          2936,
+          "os.getenv"
+        ]
+      ],
+      "PRINT_HISTORY_RETENTION_DAYS": [
+        [
+          "web/service/history.py",
+          61,
+          "os.getenv"
+        ]
+      ],
+      "PRINT_HISTORY_MAX_ENTRIES": [
+        [
+          "web/service/history.py",
+          62,
+          "os.getenv"
+        ]
+      ],
+      "HA_MQTT_TOPIC_PREFIX": [
+        [
+          "web/service/homeassistant.py",
+          113,
+          "os.getenv"
+        ]
+      ],
+      "ANKERCTL_MQTT_CA_CERT": [
+        [
+          "cli/model.py",
+          11,
+          "string_literal"
+        ]
+      ],
+      "APPRISE_ENABLED": [
+        [
+          "libflagship/notifications/apprise_client.py",
+          105,
+          "string_literal"
+        ]
+      ],
+      "APPRISE_SERVER_URL": [
+        [
+          "libflagship/notifications/apprise_client.py",
+          109,
+          "string_literal"
+        ]
+      ],
+      "APPRISE_KEY": [
+        [
+          "libflagship/notifications/apprise_client.py",
+          113,
+          "string_literal"
+        ]
+      ],
+      "APPRISE_TAG": [
+        [
+          "libflagship/notifications/apprise_client.py",
+          117,
+          "string_literal"
+        ]
+      ],
+      "APPRISE_PROGRESS_INTERVAL": [
+        [
+          "libflagship/notifications/apprise_client.py",
+          126,
+          "string_literal"
+        ]
+      ],
+      "APPRISE_PROGRESS_INCLUDE_IMAGE": [
+        [
+          "libflagship/notifications/apprise_client.py",
+          130,
+          "string_literal"
+        ]
+      ],
+      "APPRISE_SNAPSHOT_QUALITY": [
+        [
+          "libflagship/notifications/apprise_client.py",
+          134,
+          "string_literal"
+        ]
+      ],
+      "APPRISE_SNAPSHOT_FALLBACK": [
+        [
+          "libflagship/notifications/apprise_client.py",
+          138,
+          "string_literal"
+        ]
+      ],
+      "APPRISE_SNAPSHOT_LIGHT": [
+        [
+          "libflagship/notifications/apprise_client.py",
+          142,
+          "string_literal"
+        ]
+      ],
+      "APPRISE_PROGRESS_MAX": [
+        [
+          "libflagship/notifications/apprise_client.py",
+          147,
+          "string_literal"
+        ]
+      ],
+      "APPRISE_EVENT_PRINT_STARTED": [
+        [
+          "libflagship/notifications/events.py",
+          24,
+          "string_literal"
+        ]
+      ],
+      "APPRISE_EVENT_PRINT_FINISHED": [
+        [
+          "libflagship/notifications/events.py",
+          25,
+          "string_literal"
+        ]
+      ],
+      "APPRISE_EVENT_PRINT_FAILED": [
+        [
+          "libflagship/notifications/events.py",
+          26,
+          "string_literal"
+        ]
+      ],
+      "APPRISE_EVENT_GCODE_UPLOADED": [
+        [
+          "libflagship/notifications/events.py",
+          27,
+          "string_literal"
+        ]
+      ],
+      "APPRISE_EVENT_PRINT_PROGRESS": [
+        [
+          "libflagship/notifications/events.py",
+          28,
+          "string_literal"
+        ]
+      ]
+    },
+    "env_example": {
+      "FLASK_HOST": [
+        20,
+        "<lan-ip>"
+      ],
+      "FLASK_SECRET_KEY": [
+        27,
+        "REPLACE_WITH_GENERATED_KEY"
+      ],
+      "ANKERCTL_API_KEY": [
+        39,
+        "REPLACE_WITH_SECURE_KEY"
+      ],
+      "FLASK_PORT": [
+        47,
+        "4470"
+      ],
+      "UPLOAD_MAX_MB": [
+        50,
+        "512"
+      ],
+      "UPLOAD_RATE_MBPS": [
+        53,
+        "10"
+      ],
+      "ANKERCTL_PRINT_CONTROLS": [
+        62,
+        "1"
+      ],
+      "PRINT_HISTORY_RETENTION_DAYS": [
+        70,
+        "90"
+      ],
+      "PRINT_HISTORY_MAX_ENTRIES": [
+        73,
+        "500"
+      ],
+      "TIMELAPSE_ENABLED": [
+        82,
+        "false"
+      ],
+      "TIMELAPSE_INTERVAL_SEC": [
+        85,
+        "30"
+      ],
+      "TIMELAPSE_MAX_VIDEOS": [
+        88,
+        "10"
+      ],
+      "TIMELAPSE_SAVE_PERSISTENT": [
+        91,
+        "true"
+      ],
+      "TIMELAPSE_CAPTURES_DIR": [
+        94,
+        "/captures"
+      ],
+      "TIMELAPSE_LIGHT": [
+        99,
+        "snapshot"
+      ],
+      "TIMELAPSE_CAMERA_SOURCE": [
+        105,
+        "follow"
+      ],
+      "HA_MQTT_ENABLED": [
+        117,
+        "false"
+      ],
+      "HA_MQTT_HOST": [
+        118,
+        "localhost"
+      ],
+      "HA_MQTT_PORT": [
+        119,
+        "1883"
+      ],
+      "HA_MQTT_USER": [
+        120,
+        ""
+      ],
+      "HA_MQTT_PASSWORD": [
+        121,
+        "REPLACE_WITH_MQTT_PASSWORD"
+      ],
+      "HA_MQTT_DISCOVERY_PREFIX": [
+        122,
+        "homeassistant"
+      ],
+      "HA_MQTT_TOPIC_PREFIX": [
+        123,
+        "ankerctl"
+      ],
+      "APPRISE_ENABLED": [
+        132,
+        "false"
+      ],
+      "APPRISE_SERVER_URL": [
+        133,
+        "http://apprise:8000"
+      ],
+      "APPRISE_KEY": [
+        134,
+        "ankerctl"
+      ],
+      "APPRISE_TAG": [
+        135,
+        ""
+      ],
+      "APPRISE_EVENT_PRINT_STARTED": [
+        138,
+        "true"
+      ],
+      "APPRISE_EVENT_PRINT_FINISHED": [
+        139,
+        "true"
+      ],
+      "APPRISE_EVENT_PRINT_FAILED": [
+        140,
+        "true"
+      ],
+      "APPRISE_EVENT_GCODE_UPLOADED": [
+        141,
+        "true"
+      ],
+      "APPRISE_EVENT_PRINT_PROGRESS": [
+        142,
+        "true"
+      ],
+      "APPRISE_PROGRESS_INTERVAL": [
+        145,
+        "25"
+      ],
+      "APPRISE_PROGRESS_INCLUDE_IMAGE": [
+        146,
+        "false"
+      ],
+      "APPRISE_PROGRESS_MAX": [
+        147,
+        "0"
+      ],
+      "APPRISE_SNAPSHOT_QUALITY": [
+        150,
+        "hd"
+      ],
+      "APPRISE_SNAPSHOT_FALLBACK": [
+        151,
+        "true"
+      ],
+      "APPRISE_SNAPSHOT_LIGHT": [
+        152,
+        "false"
+      ],
+      "ANKERCTL_DEV_MODE": [
+        159,
+        "false"
+      ],
+      "ANKERCTL_LOG_DIR": [
+        167,
+        "/logs"
+      ]
+    },
+    "cfg_doc": [
+      "ANKERCTL_API_KEY",
+      "ANKERCTL_CONSOLE_BUFFER_LINES",
+      "ANKERCTL_DEV_MODE",
+      "ANKERCTL_LOG_DIR",
+      "ANKERCTL_MQTT_CA_CERT",
+      "ANKERCTL_PRINTER_ALERT_BUFFER_SIZE",
+      "APPRISE_ENABLED",
+      "APPRISE_EVENT_GCODE_UPLOADED",
+      "APPRISE_EVENT_PRINT_FAILED",
+      "APPRISE_EVENT_PRINT_FINISHED",
+      "APPRISE_EVENT_PRINT_PROGRESS",
+      "APPRISE_EVENT_PRINT_STARTED",
+      "APPRISE_KEY",
+      "APPRISE_PROGRESS_INCLUDE_IMAGE",
+      "APPRISE_PROGRESS_INTERVAL",
+      "APPRISE_PROGRESS_MAX",
+      "APPRISE_SERVER_URL",
+      "APPRISE_SNAPSHOT_FALLBACK",
+      "APPRISE_SNAPSHOT_LIGHT",
+      "APPRISE_SNAPSHOT_QUALITY",
+      "APPRISE_TAG",
+      "FILAMENT_ALLOW_LEGACY_SWAP",
+      "FILAMENT_MANUAL_SWAP_PREHEAT_TEMP_C",
+      "FILAMENT_QUICK_MOVE_LENGTH_MM",
+      "FILAMENT_SERVICE_TARGET_ACK_TIMEOUT_S",
+      "FILAMENT_SERVICE_TEMP_MAX_AGE_S",
+      "FILAMENT_SWAP_COOLDOWN_DELAY_S",
+      "FILAMENT_SWAP_HOME_PAUSE_S",
+      "FILAMENT_SWAP_HOME_READY_TEMP_C",
+      "FILAMENT_SWAP_HOME_SETTLE_S",
+      "FILAMENT_SWAP_LOAD_LENGTH_MM",
+      "FILAMENT_SWAP_MOTION_SETTLE_S",
+      "FILAMENT_SWAP_PARK_MIN_TRAVEL_MM",
+      "FILAMENT_SWAP_PRIME_LENGTH_MM",
+      "FILAMENT_SWAP_UNLOAD_LENGTH_MM",
+      "FLASK_HOST",
+      "FLASK_PORT",
+      "FLASK_SECRET_KEY",
+      "HA_BASE_URL",
+      "HA_MQTT_DISCOVERY_PREFIX",
+      "HA_MQTT_ENABLED",
+      "HA_MQTT_HOST",
+      "HA_MQTT_PASSWORD",
+      "HA_MQTT_PORT",
+      "HA_MQTT_TOPIC_PREFIX",
+      "HA_MQTT_USER",
+      "HA_TOKEN",
+      "PRINTER_INDEX",
+      "PRINT_HISTORY_MAX_ENTRIES",
+      "PRINT_HISTORY_RETENTION_DAYS",
+      "TIMELAPSE_CAMERA_SOURCE",
+      "TIMELAPSE_CAPTURES_DIR",
+      "TIMELAPSE_ENABLED",
+      "TIMELAPSE_INTERVAL_SEC",
+      "TIMELAPSE_LIGHT",
+      "TIMELAPSE_MAX_VIDEOS",
+      "TIMELAPSE_SAVE_PERSISTENT",
+      "UPLOAD_MAX_FORM_MEMORY_KB",
+      "UPLOAD_MAX_FORM_PARTS",
+      "UPLOAD_MAX_MB",
+      "UPLOAD_RATE_MBPS"
+    ],
+    "readme_doc": [
+      "ANKERCTL_API_KEY",
+      "ANKERCTL_DEV_MODE",
+      "ANKERCTL_LOG_DIR",
+      "APPRISE_SERVER_URL",
+      "FLASK_HOST",
+      "FLASK_PERMANENT_SESSION_LIFETIME",
+      "FLASK_PORT",
+      "FLASK_SECRET_KEY",
+      "PRINTER_INDEX",
+      "PRINT_HISTORY_MAX_ENTRIES",
+      "PRINT_HISTORY_RETENTION_DAYS",
+      "TIMELAPSE_ENABLED",
+      "UPLOAD_MAX_MB",
+      "UPLOAD_RATE_MBPS"
+    ]
+  },
+  "cli_cmds": [
+    {
+      "func": "main",
+      "line": 91,
+      "decorators": [
+        "click.group(context_settings=dict(help_option_names=['-h', '--help']))",
+        "click.option('--pppp-dump', required=False, metavar='<file.log>', type=click.Path(), help='Enable logging of PPPP data to <file.log>')",
+        "click.option('--insecure', '-k', is_flag=True, help='Disable TLS certificate validation')",
+        "click.option('--mqtt-ca-cert', envvar=cli.model.MQTT_CA_CERT_ENVVAR, type=click.Path(exists=True), default=None, help='Path to CA certificate for local MQTT broker TLS verification')",
+        "click.option('--verbose', '-v', count=True, help='Increase verbosity')",
+        "click.option('--quiet', '-q', count=True, help='Decrease verbosity')",
+        "click.option('--printer', '-p', type=click.IntRange(min=0), default=environ.get('PRINTER_INDEX') or 0, help='Select printer number')",
+        "click.pass_context"
+      ]
+    },
+    {
+      "func": "mqtt",
+      "line": 131,
+      "decorators": [
+        "main.group('mqtt', help='Low-level mqtt api access')",
+        "pass_env"
+      ]
+    },
+    {
+      "func": "mqtt_monitor",
+      "line": 147,
+      "decorators": [
+        "mqtt.command('monitor')",
+        "click.option('--command-topics', is_flag=True, help='Also subscribe to app-to-printer command/query topics when broker ACLs permit it.')",
+        "click.option('--sniff-topics', is_flag=True, help='Also subscribe to broad app-to-printer topic wildcards when broker ACLs permit it.')",
+        "pass_env"
+      ]
+    },
+    {
+      "func": "mqtt_send",
+      "line": 184,
+      "decorators": [
+        "mqtt.command('send')",
+        "click.argument('command-type', type=cli.util.EnumType(MqttMsgType), required=True, metavar='<cmd>')",
+        "click.argument('args', type=cli.util.json_key_value, nargs=-1, metavar='[key=value] ...')",
+        "click.option('--force', '-f', default=False, is_flag=True, help='Allow dangerous commands')",
+        "pass_env"
+      ]
+    },
+    {
+      "func": "mqtt_file_list_probe",
+      "line": 245,
+      "decorators": [
+        "mqtt.command('file-list-probe')",
+        "click.option('--source', type=click.Choice(['onboard', 'usb']), default='onboard', show_default=True, help='Storage source to probe when --value is not provided.')",
+        "click.option('--value', 'source_value', type=int, default=None, help='Raw value for ZZ_MQTT_CMD_FILE_LIST_REQUEST. value=1 probes printer storage; any non-1 value probes alternate storage such as USB/thumb drive.')",
+        "click.option('--timeout', '-t', type=float, default=10.0, show_default=True, help='Seconds to wait for the first response.')",
+        "click.option('--window', '-w', type=float, default=3.0, show_default=True, help='Seconds to keep collecting after the first response.')",
+        "pass_env"
+      ]
+    },
+    {
+      "func": "mqtt_rename_printer",
+      "line": 282,
+      "decorators": [
+        "mqtt.command('rename-printer')",
+        "click.argument('newname', type=str, required=True, metavar='<newname>')",
+        "pass_env"
+      ]
+    },
+    {
+      "func": "mqtt_gcode_dump",
+      "line": 310,
+      "decorators": [
+        "mqtt.command('gcode-dump')",
+        "click.argument('gcode', required=True)",
+        "click.option('--window', '-w', default=3.0, show_default=True, help='Seconds to keep collecting after first response')",
+        "click.option('--drain', '-d', default=0, show_default=True, help='After main response, send this many M114 drain probes to read accumulated ring-buffer output. Useful for long commands like M503 when no print is running.')",
+        "pass_env"
+      ]
+    },
+    {
+      "func": "mqtt_gcode",
+      "line": 358,
+      "decorators": [
+        "mqtt.command('gcode')",
+        "pass_env"
+      ]
+    },
+    {
+      "func": "pppp",
+      "line": 388,
+      "decorators": [
+        "main.group('pppp', help='Low-level pppp api access')"
+      ]
+    },
+    {
+      "func": "pppp_lan_search",
+      "line": 393,
+      "decorators": [
+        "pppp.command('lan-search')",
+        "pass_env"
+      ]
+    },
+    {
+      "func": "pppp_print_file",
+      "line": 415,
+      "decorators": [
+        "pppp.command('print-file')",
+        "click.argument('file', required=True, type=click.File('rb'), metavar='<file>')",
+        "click.option('--no-act', '-n', is_flag=True, help='Test upload only (do not print)')",
+        "click.option('--upload-rate-mbps', type=int, default=None, help='Upload rate limit in Mbps (choices: 5, 10, 25, 50, 100)')",
+        "pass_env"
+      ]
+    },
+    {
+      "func": "pppp_capture_video",
+      "line": 458,
+      "decorators": [
+        "pppp.command('capture-video')",
+        "click.argument('file', required=True, type=click.File('wb'), metavar='<output.h264>')",
+        "click.option('--max-size', '-m', required=True, type=cli.util.FileSizeType(), help='Stop capture at this size (kb, mb, gb, etc)')",
+        "pass_env"
+      ]
+    },
+    {
+      "func": "http",
+      "line": 492,
+      "decorators": [
+        "main.group('http', help='Low-level http api access')"
+      ]
+    },
+    {
+      "func": "http_calc_check_code",
+      "line": 498,
+      "decorators": [
+        "http.command('calc-check-code')",
+        "click.argument('duid', required=True)",
+        "click.argument('mac', required=True)"
+      ]
+    },
+    {
+      "func": "http_calc_sec_code",
+      "line": 514,
+      "decorators": [
+        "http.command('calc-sec-code')",
+        "click.argument('duid', required=True)",
+        "click.argument('mac', required=True)"
+      ]
+    },
+    {
+      "func": "config",
+      "line": 577,
+      "decorators": [
+        "main.group('config', help='View and update configuration')",
+        "click.pass_context"
+      ]
+    },
+    {
+      "func": "config_decode",
+      "line": 589,
+      "decorators": [
+        "config.command('decode')",
+        "click.argument('fd', required=False, type=click.File('rb'), metavar='path/to/login.json')",
+        "click.option('--show-secrets', is_flag=True, help='Print full auth_token/user_id instead of redacting them')",
+        "pass_env"
+      ]
+    },
+    {
+      "func": "config_import",
+      "line": 612,
+      "decorators": [
+        "config.command('import')",
+        "click.argument('fd', required=False, type=click.File('rb'), metavar='path/to/login.json')",
+        "pass_env"
+      ]
+    },
+    {
+      "func": "config_login",
+      "line": 639,
+      "decorators": [
+        "config.command('login')",
+        "click.argument('country', required=False, metavar='[COUNTRY (2 letter code)]')",
+        "click.argument('email', required=False)",
+        "click.argument('password', required=False)",
+        "pass_env"
+      ]
+    },
+    {
+      "func": "config_show",
+      "line": 716,
+      "decorators": [
+        "config.command('show')",
+        "pass_env"
+      ]
+    },
+    {
+      "func": "config_set_password",
+      "line": 758,
+      "decorators": [
+        "config.command('set-password')",
+        "click.argument('key', required=False)",
+        "pass_env"
+      ]
+    },
+    {
+      "func": "config_remove_password",
+      "line": 782,
+      "decorators": [
+        "config.command('remove-password')",
+        "pass_env"
+      ]
+    },
+    {
+      "func": "webserver",
+      "line": 792,
+      "decorators": [
+        "main.group('webserver', help='Built-in webserver support')",
+        "pass_env"
+      ]
+    },
+    {
+      "func": "webserver_run",
+      "line": 800,
+      "decorators": [
+        "webserver.command('run', help='Run ankerctl webserver')",
+        "click.option('--host', default='127.0.0.1', envvar='FLASK_HOST', help='Network interface to bind to')",
+        "click.option('--port', default=4470, envvar='FLASK_PORT', help='Port to bind to')",
+        "pass_env"
+      ]
+    }
+  ],
+  "js_audit": {
+    "dead_js_funcs": [
+      [
+        "static/ankersrv.js",
+        91,
+        "getPercentage"
+      ],
+      [
+        "static/ankersrv.js",
+        6146,
+        "dbgRefreshBedLevel"
+      ]
+    ],
+    "unmatched_js_urls": []
+  },
+  "protected_get_paths": [
+    "/api/ankerctl/server/reload",
+    "/api/camera/frame",
+    "/api/camera/stream",
+    "/api/console/logs",
+    "/api/debug/logs",
+    "/api/debug/services",
+    "/api/debug/state",
+    "/api/filaments",
+    "/api/filaments/service/swap",
+    "/api/files/printer/thumbnail",
+    "/api/history",
+    "/api/notifications/settings",
+    "/api/printer/bed-leveling",
+    "/api/printer/bed-leveling/last",
+    "/api/printer/runtime-state",
+    "/api/printer/settings-summary",
+    "/api/printer/z-offset",
+    "/api/printers",
+    "/api/settings/camera",
+    "/api/settings/filament-service",
+    "/api/settings/filament-service/advanced",
+    "/api/settings/mqtt",
+    "/api/settings/timelapse",
+    "/api/snapshot",
+    "/api/timelapse-snapshots",
+    "/api/timelapses"
+  ]
+}

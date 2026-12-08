@@ -1,0 +1,8 @@
+73	E402	[ ] module-import-not-at-top-of-file
+13	F401	[-] unused-import
+ 2	E741	[ ] ambiguous-variable-name
+ 2	E721	[ ] type-comparison
+ 2	F841	[ ] unused-variable
+ 1	F821	[ ] undefined-name
+Found 93 errors.
+[*] 11 fixable with `--fix` (2 unsafe fixes available with `--fix --unsafe-fixes`).

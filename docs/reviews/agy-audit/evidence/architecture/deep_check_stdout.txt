@@ -1,0 +1,81 @@
+=== WEB WATCHED IMPORTS ===
+  AppriseClient: ('libflagship.notifications.AppriseClient', 264)
+  HTTPError: ('urllib.error.HTTPError', 4185)
+  P2PSubCmdType: ('libflagship.pppp.P2PSubCmdType', 265)
+  ROOT_DIR: ('libflagship.ROOT_DIR', 261)
+  Request: ('urllib.request.Request', 4186)
+  UPLOAD_RATE_MBPS_CHOICES: ('cli.model.UPLOAD_RATE_MBPS_CHOICES', 279)
+  URLError: ('urllib.error.URLError', 4185)
+  cli.config: ('cli.config', 276)
+  cli.countrycodes: ('cli.countrycodes', 277)
+  cli.mqtt: ('cli.mqtt', 278)
+  cli.util: ('cli.util', 275)
+  cli_mqtt: ('cli.mqtt', 4340)
+  default_apprise_config: ('cli.model.default_apprise_config', 279)
+  default_notifications_config: ('cli.model.default_notifications_config', 279)
+  libflagship.httpapi: ('libflagship.httpapi', 262)
+  libflagship.logincache: ('libflagship.logincache', 263)
+  merge_dict_defaults: ('cli.model.merge_dict_defaults', 279)
+  subprocess: ('subprocess', 4734)
+  urlencode: ('urllib.parse.urlencode', 6092)
+  urlopen: ('urllib.request.urlopen', 4186)
+  urlparse: ('urllib.parse.urlparse', 6092)
+=== WEB DIRECT IO FUNCTIONS (16) ===
+  _resolve_notifications:1094 route=False calls=[(1095, 'merge_dict_defaults'), (1095, 'default_notifications_config')]
+  _resolve_apprise:1098 route=False calls=[(1100, 'merge_dict_defaults'), (1100, 'default_apprise_config')]
+  _resolve_filament_service_settings:1107 route=False calls=[(1113, 'merge_dict_defaults')]
+  _hotend_all_metal_enabled:1221 route=False calls=[(1225, 'merge_dict_defaults')]
+  _open_file_with_default_app:1538 route=False calls=[(1546, 'subprocess.Popen')]
+  app_api_notifications_settings_update:3450 route=True calls=[(3466, 'merge_dict_defaults'), (3466, 'default_apprise_config')]
+  app_api_notifications_test:3474 route=True calls=[(3497, 'AppriseClient'), (3490, 'merge_dict_defaults'), (3490, 'default_apprise_config')]
+  _read_bed_leveling_grid:3988 route=False calls=[(4014, 'cli_mqtt.mqtt_open'), (4020, 'cli_mqtt.mqtt_gcode_dump')]
+  _probe_printer_storage_files:4129 route=False calls=[(4148, 'cli.mqtt.mqtt_open')]
+  _fetch_remote_image:4184 route=False calls=[(4192, 'Request'), (4194, 'urlopen')]
+  _collect_printer_gcode_output:4235 route=False calls=[(4239, 'cli_mqtt.mqtt_gcode_dump'), (4248, 'cli_mqtt.mqtt_gcode_dump')]
+  _read_printer_report:4267 route=False calls=[(4285, 'cli_mqtt.mqtt_open')]
+  _read_printer_settings_summary:4330 route=False calls=[(4349, 'cli_mqtt.mqtt_open')]
+  _capture_selected_camera_snapshot_temp:4532 route=False calls=[(4550, 'web.camera.capture_camera_snapshot_to_file')]
+  app_api_camera_stream:4627 route=True calls=[(4702, 'web.camera.open_external_mjpeg_stream')]
+  _safe_same_site_redirect_target:6090 route=False calls=[(6102, 'urlparse'), (6096, 'urlencode')]
+=== ORPHAN PROD MODULES ===
+  []
+=== COMPLETELY UNUSED TOP-LEVEL DEFS/CLASSES (6) ===
+  cli/mqtt.py:155 func mqtt_query
+  libflagship/cyclic.py:86 class TestCyclic
+  libflagship/notifications/events.py:32 func is_known_event
+  web/__init__.py:421 func _camera_feature_available
+  web/__init__.py:1055 func _stop_switchable_services
+  web/__init__.py:1729 func _send_filament_service_gcode
+=== UNUSED IN PROD BUT TESTED (2) ===
+  libflagship/httpapi.py:180 class AnkerHTTPHubApiV1 (tests=3, examples=0)
+  libflagship/httpapi.py:199 class AnkerHTTPHubApiV2 (tests=3, examples=0)
+=== TEMPLATE REFS ===
+=== ASSET REFS ===
+  UNUSED ASSET: static/libflagship.js
+=== ROUTES NOT REFERENCED IN static/ ===
+  http ['GET'] /api/health (app_api_health:2950) tests=True other_py=False
+  http ['GET'] /api/version (app_api_version:3075) tests=True other_py=False
+  http ['POST'] /api/ankerctl/config/import-slicer (app_api_ankerctl_config_import_slicer:3142) tests=True other_py=False
+  http ['POST'] /api/ankerctl/config/login (app_api_ankerctl_config_login:3177) tests=True other_py=False
+  http ['GET'] /api/ankerctl/server/reload (app_api_ankerctl_server_reload:3214) tests=True other_py=False
+  http ['GET'] /api/files/printer/thumbnail (app_api_files_printer_thumbnail:3352) tests=True other_py=False
+=== ENV VAR DRIFT ===
+  In code, NOT in .env.example: ['ANKERCTL_MQTT_CA_CERT', 'APPRISE_K', 'APPRISE_URL', 'FILAMENT_ALLOW_LEGACY_SWAP', 'FILAMENT_MANUAL_SWAP_PREHEAT_TEMP_C', 'FILAMENT_QUICK_MOVE_LENGTH_MM', 'FILAMENT_SERVICE_TARGET_ACK_TIMEOUT_S', 'FILAMENT_SERVICE_TEMP_MAX_AGE_S', 'FILAMENT_SWAP_COOLDOWN_DELAY_S', 'FILAMENT_SWAP_HOME_PAUSE_S', 'FILAMENT_SWAP_HOME_READY_TEMP_C', 'FILAMENT_SWAP_HOME_SETTLE_S', 'FILAMENT_SWAP_LOAD_LENGTH_MM', 'FILAMENT_SWAP_MOTION_SETTLE_S', 'FILAMENT_SWAP_PARK_MIN_TRAVEL_MM', 'FILAMENT_SWAP_PRIME_LENGTH_MM', 'FILAMENT_SWAP_UNLOAD_LENGTH_MM', 'HA_BASE_URL', 'HA_TOKEN', 'LOCALAPPDATA', 'MQTT_PASS', 'MQTT_USER', 'PRINTER_INDEX']
+  In .env.example, NOT in code: ['ANKERCTL_PRINT_CONTROLS', 'APPRISE_EVENT_GCODE_UPLOADED', 'APPRISE_EVENT_PRINT_FAILED', 'APPRISE_EVENT_PRINT_FINISHED', 'APPRISE_EVENT_PRINT_PROGRESS', 'APPRISE_EVENT_PRINT_STARTED', 'APPRISE_PROGRESS_INCLUDE_IMAGE', 'APPRISE_PROGRESS_INTERVAL', 'APPRISE_PROGRESS_MAX', 'APPRISE_SNAPSHOT_FALLBACK', 'APPRISE_SNAPSHOT_LIGHT', 'APPRISE_SNAPSHOT_QUALITY', 'APPRISE_TAG', 'UPLOAD_MAX_MB']
+  In code, NOT in docs/agents/configuration.md: ['ANKERCTL_API_KEY', 'ANKERCTL_DEV_MODE', 'ANKERCTL_LOG_DIR', 'ANKERCTL_MQTT_CA_CERT', 'APPRISE_ENABLED', 'APPRISE_K', 'APPRISE_KEY', 'APPRISE_SERVER_URL', 'APPRISE_URL', 'FILAMENT_ALLOW_LEGACY_SWAP', 'FILAMENT_MANUAL_SWAP_PREHEAT_TEMP_C', 'FILAMENT_QUICK_MOVE_LENGTH_MM', 'FILAMENT_SERVICE_TARGET_ACK_TIMEOUT_S', 'FILAMENT_SERVICE_TEMP_MAX_AGE_S', 'FILAMENT_SWAP_COOLDOWN_DELAY_S', 'FILAMENT_SWAP_HOME_PAUSE_S', 'FILAMENT_SWAP_HOME_READY_TEMP_C', 'FILAMENT_SWAP_HOME_SETTLE_S', 'FILAMENT_SWAP_LOAD_LENGTH_MM', 'FILAMENT_SWAP_MOTION_SETTLE_S', 'FILAMENT_SWAP_PARK_MIN_TRAVEL_MM', 'FILAMENT_SWAP_PRIME_LENGTH_MM', 'FILAMENT_SWAP_UNLOAD_LENGTH_MM', 'FLASK_PORT', 'FLASK_SECRET_KEY', 'HA_BASE_URL', 'HA_MQTT_DISCOVERY_PREFIX', 'HA_MQTT_ENABLED', 'HA_MQTT_HOST', 'HA_MQTT_PASSWORD', 'HA_MQTT_PORT', 'HA_MQTT_TOPIC_PREFIX', 'HA_MQTT_USER', 'HA_TOKEN', 'LOCALAPPDATA', 'MQTT_PASS', 'MQTT_USER', 'PRINTER_INDEX', 'PRINT_HISTORY_MAX_ENTRIES', 'PRINT_HISTORY_RETENTION_DAYS', 'TIMELAPSE_CAMERA_SOURCE', 'TIMELAPSE_CAPTURES_DIR', 'TIMELAPSE_ENABLED', 'TIMELAPSE_INTERVAL_SEC', 'TIMELAPSE_LIGHT', 'TIMELAPSE_MAX_VIDEOS', 'TIMELAPSE_SAVE_PERSISTENT', 'UPLOAD_RATE_MBPS']
+  In docs/agents/configuration.md, NOT in code: ['HEALTHCHECK']
+=== SPEC DRIFT SUMMARY ===
+  MqttMsgType: 18/43 used, 25 unused
+  P2PCmdType: 3/101 used
+  P2PSubCmdType: 4/7 used (unused: ['LIGHT_STATE_GET', 'LIVE_MODE_GET', 'VIDEO_RECORD_SWITCH'])
+  Magic commandType literals found: 15 (NOT in mqtt.stf: 3)
+    UNSPECIFIED: static/ankersrv.js:529 1085 (0x43d): if (data.commandType === 1085 && String(data.errorCode || "") === "0xFF01030001") {
+    UNSPECIFIED: static/ankersrv.js:1678 1085 (0x43d): } else if (data.commandType == 1085 && String(data.errorCode || "") === "0xFF01030001") {
+    UNSPECIFIED: static/ankersrv.js:1680 1086 (0x43e): } else if (data.commandType == 1086 && String(data.errorCode || "") === "0xFF01030001") {
+  Extra py numeric literals 1000..4000 not in mqtt.stf: 6
+    EXTRA: web/service/mqtt.py:78 1057 (0x421): 1057,  # Observed firmware stop-complete reply on stored-file jobs
+    EXTRA: web/service/mqtt.py:1239 1085 (0x43d): if command_type == 1085 and str(payload.get("errorCode") or "") == FILAMENT_RUNOUT_ERROR_CODE:
+    EXTRA: web/service/mqtt.py:1243 1086 (0x43e): if command_type == 1086 and str(payload.get("errorCode") or "") == FILAMENT_RUNOUT_ERROR_CODE:
+    EXTRA: web/__init__.py:1126 2000 (0x7d0): FILAMENT_SERVICE_RETRACT_FEEDRATE_MM_MIN = 2000
+    EXTRA: web/__init__.py:570 2000 (0x7d0): max_lines = _env_int("ANKERCTL_CONSOLE_BUFFER_LINES", 2000, min_value=100)
+    EXTRA: web/__init__.py:4575 1280 (0x500): temp_path = _capture_selected_camera_snapshot_temp(camera_settings, scale=(1280, 720))

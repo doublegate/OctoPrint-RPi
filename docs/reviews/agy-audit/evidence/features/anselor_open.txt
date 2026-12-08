@@ -1,0 +1,1 @@
+12 [PR] 2025-04-03 Allow setting nozzle and heatbed temperature via web interface (https://github.com/anselor/ankermake-m5-protocol/pull/12)

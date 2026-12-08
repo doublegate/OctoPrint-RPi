@@ -1,0 +1,5 @@
+224	F405	[ ] undefined-local-with-import-star-usage
+  3	F401	[*] unused-import
+  2	F403	[ ] undefined-local-with-import-star
+Found 229 errors.
+[*] 3 fixable with `--fix`.

@@ -1,0 +1,274 @@
+Benchmarking PPPP packets...
+Benchmarking Wire throughput...
+Benchmarking Channel / split_chunks / FileUploadInfo (10MB & 50MB)...
+Benchmarking MQTT pack/parse...
+Benchmarking 25MB GCode processing...
+Saved <scratch>/agy-scratch/vp4/protocol_results.json
+{
+  "pppp_packets": {
+    "PktDrw_1KB_pack": {
+      "iters": 20000,
+      "total_ms": 14.572,
+      "us_per_op": 0.729,
+      "ops_per_sec": 1372451.5
+    },
+    "PktDrw_1KB_parse": {
+      "iters": 20000,
+      "total_ms": 47.209,
+      "us_per_op": 2.36,
+      "ops_per_sec": 423650.9
+    },
+    "PktDrwAck_pack": {
+      "iters": 20000,
+      "total_ms": 20.045,
+      "us_per_op": 1.002,
+      "ops_per_sec": 997755.4
+    },
+    "PktDrwAck_parse": {
+      "iters": 20000,
+      "total_ms": 48.564,
+      "us_per_op": 2.428,
+      "ops_per_sec": 411831.1
+    },
+    "PktAlive_pack": {
+      "iters": 20000,
+      "total_ms": 5.194,
+      "us_per_op": 0.26,
+      "ops_per_sec": 3850698.4
+    },
+    "PktAlive_parse": {
+      "iters": 20000,
+      "total_ms": 13.854,
+      "us_per_op": 0.693,
+      "ops_per_sec": 1443627.1
+    },
+    "Xzyh_1KB_pack": {
+      "iters": 20000,
+      "total_ms": 24.536,
+      "us_per_op": 1.227,
+      "ops_per_sec": 815123.4
+    },
+    "Xzyh_1KB_parse": {
+      "iters": 20000,
+      "total_ms": 85.549,
+      "us_per_op": 4.277,
+      "ops_per_sec": 233783.0
+    },
+    "Aabb_32KB_pack_with_crc": {
+      "iters": 1000,
+      "total_ms": 228.382,
+      "us_per_op": 228.382,
+      "ops_per_sec": 4378.6
+    },
+    "Aabb_32KB_parse_with_crc": {
+      "iters": 1000,
+      "total_ms": 233.974,
+      "us_per_op": 233.974,
+      "ops_per_sec": 4274.0
+    },
+    "ppcs_crc16_32KB_current": {
+      "iters": 1000,
+      "total_ms": 223.834,
+      "us_per_op": 223.834,
+      "ops_per_sec": 4467.6
+    },
+    "ppcs_crc16_32KB_precompiled": {
+      "iters": 1000,
+      "total_ms": 63.959,
+      "us_per_op": 63.959,
+      "ops_per_sec": 15635.1
+    },
+    "AnkerPPPPBaseApi_send_1KB_current_WARNING_lvl": {
+      "iters": 10000,
+      "total_ms": 85.085,
+      "us_per_op": 8.508,
+      "ops_per_sec": 117530.0
+    },
+    "AnkerPPPPBaseApi_send_1KB_no_reparse": {
+      "iters": 10000,
+      "total_ms": 8.239,
+      "us_per_op": 0.824,
+      "ops_per_sec": 1213776.5
+    },
+    "AnkerPPPPBaseApi_send_DRW_ACK_current_WARNING_lvl": {
+      "iters": 10000,
+      "total_ms": 65.202,
+      "us_per_op": 6.52,
+      "ops_per_sec": 153369.8
+    }
+  },
+  "wire": {
+    "n_chunks": 10000,
+    "chunk_bytes": 1024,
+    "wire_bytearray_concurrent": {
+      "wall_ms": 34.76,
+      "cpu_ms": 34.87,
+      "us_per_chunk": 3.48,
+      "chunks_per_sec": 287651.4,
+      "throughput_mib_s": 280.9
+    },
+    "wire_bytearray_10mb_backlog_drain": {
+      "wall_ms": 21.77,
+      "us_per_chunk": 2.18
+    },
+    "multiprocessing_pipe_concurrent": {
+      "wall_ms": 44.43,
+      "cpu_ms": 60.39,
+      "us_per_chunk": 4.44,
+      "chunks_per_sec": 225090.3,
+      "throughput_mib_s": 219.8
+    },
+    "wire_realtime_1500_chunks_sec_2s": {
+      "chunks": 3000,
+      "wall_s": 2.0,
+      "cpu_ms": 40.61,
+      "cpu_pct_x86": 2.03
+    }
+  },
+  "transfer_payloads": {
+    "10mb": {
+      "payload_bytes": 10485760,
+      "FileUploadInfo_from_data": {
+        "ms": 10.71,
+        "throughput_mib_s": 933.3,
+        "traced_peak_mib": 0.01,
+        "rss_delta_mib": 0.0
+      },
+      "cli_util_split_chunks_32k": {
+        "chunks": 320,
+        "ms": 93.87,
+        "traced_peak_mib": 19.97,
+        "rss_delta_mib": 14.54
+      },
+      "Channel_write_nonblock": {
+        "packets_1kb": 10240,
+        "ms": 46.81,
+        "traced_peak_mib": 13.37,
+        "rss_delta_mib": 3.12
+      },
+      "Channel_poll_drain_all": {
+        "polls": 160,
+        "ms": 436.48,
+        "us_per_packet": 42.63
+      }
+    },
+    "50mb": {
+      "payload_bytes": 52428800,
+      "FileUploadInfo_from_data": {
+        "ms": 53.38,
+        "throughput_mib_s": 936.7,
+        "traced_peak_mib": 0.01,
+        "rss_delta_mib": 0.0
+      },
+      "cli_util_split_chunks_32k": {
+        "chunks": 1600,
+        "ms": 15687.34,
+        "traced_peak_mib": 99.97,
+        "rss_delta_mib": 57.98
+      },
+      "Channel_write_nonblock": {
+        "packets_1kb": 51200,
+        "ms": 278.2,
+        "traced_peak_mib": 66.88,
+        "rss_delta_mib": 13.57
+      },
+      "Channel_poll_drain_all": {
+        "polls": 800,
+        "ms": 3271.18,
+        "us_per_packet": 63.89
+      }
+    }
+  },
+  "mqtt": {
+    "payload_bytes": 207,
+    "packed_bytes": 273,
+    "MqttMsg_pack_1000": {
+      "iters": 1000,
+      "total_ms": 15.222,
+      "us_per_op": 15.222,
+      "ops_per_sec": 65694.9
+    },
+    "MqttMsg_parse_1000": {
+      "iters": 1000,
+      "total_ms": 22.148,
+      "us_per_op": 22.148,
+      "ops_per_sec": 45151.1
+    },
+    "mqtt_aes_encrypt_1000": {
+      "iters": 1000,
+      "total_ms": 7.007,
+      "us_per_op": 7.007,
+      "ops_per_sec": 142715.5
+    },
+    "mqtt_aes_decrypt_1000": {
+      "iters": 1000,
+      "total_ms": 7.275,
+      "us_per_op": 7.275,
+      "ops_per_sec": 137448.0
+    },
+    "xor_bytes_python_1000": {
+      "iters": 1000,
+      "total_ms": 3.925,
+      "us_per_op": 3.925,
+      "ops_per_sec": 254771.6
+    }
+  },
+  "gcode_25mb": {
+    "25mb_orca_footer_meta": {
+      "size_mib": 25.0,
+      "lines": 730229,
+      "patch_gcode_time": {
+        "ms": 1966.62,
+        "traced_peak_mib": 139.79,
+        "rss_delta_mib": 56.27,
+        "result_summary": "bytes(26214412)"
+      },
+      "extract_layer_count": {
+        "ms": 366.32,
+        "traced_peak_mib": 89.09,
+        "rss_delta_mib": -0.01,
+        "result_summary": "420"
+      },
+      "extract_filament_info": {
+        "ms": 2200.77,
+        "traced_peak_mib": 89.09,
+        "rss_delta_mib": 1.0,
+        "result_summary": "{'type': 'PLA', 'vendor': 'Generic'}"
+      },
+      "extract_gcode_thumbnail": {
+        "ms": 945.36,
+        "traced_peak_mib": 89.12,
+        "rss_delta_mib": 1.0,
+        "result_summary": "bytes(8200)"
+      }
+    },
+    "25mb_prusa_no_layer_hdr": {
+      "size_mib": 25.0,
+      "lines": 730227,
+      "patch_gcode_time": {
+        "ms": 1987.53,
+        "traced_peak_mib": 139.78,
+        "rss_delta_mib": 28.85,
+        "result_summary": "bytes(26214369)"
+      },
+      "extract_layer_count": {
+        "ms": 372.1,
+        "traced_peak_mib": 89.09,
+        "rss_delta_mib": 0.0,
+        "result_summary": "3633"
+      },
+      "extract_filament_info": {
+        "ms": 2181.08,
+        "traced_peak_mib": 89.09,
+        "rss_delta_mib": 1.0,
+        "result_summary": "{'type': 'PLA', 'vendor': 'Generic'}"
+      },
+      "extract_gcode_thumbnail": {
+        "ms": 964.63,
+        "traced_peak_mib": 89.12,
+        "rss_delta_mib": 1.0,
+        "result_summary": "bytes(8200)"
+      }
+    }
+  }
+}

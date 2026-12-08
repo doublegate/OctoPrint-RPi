@@ -1,0 +1,17 @@
+Three small fixes found while bringing up `docker-compose_offline.yaml` on an **M5C** (fw V3.1.56), plus a test report for that model.
+
+### Changes
+- **Mosquitto healthcheck never passes.** `mosquitto_sub --insecure` without `--cafile` doesn't enable TLS, so the probe sends plaintext to the TLS listener (`SSL routines::wrong version number` in the broker log). The container stays `unhealthy` and `ankerctl` never starts because of `depends_on: service_healthy`. Fix: add `--cafile /mosquitto/certs/ca-cert.pem`.
+- **ankerctl can reach Anker's real broker even with DNS rewrites in place.** On a host whose own resolver doesn't follow the LAN rewrite (here: systemd-resolved cache and Tailscale DNS on the Docker host), `make-mqtt.ankermake.com` resolves to Anker. Their broker cert is self-signed, so with `ANKERCTL_MQTT_CA_CERT` pinned you get an endless `CERTIFICATE_VERIFY_FAILED ... self-signed certificate` loop. Fix: pin `make-mqtt[-eu].ankermake.com` to `127.0.0.1` with `extra_hosts` on the ankerctl service. Mosquitto runs on the same host anyway (host networking), and the printer still gets there through LAN DNS.
+- **Leftover German UI string.** The auto-leveling progress said `Punkt N / 50`. Changed it to `Point` and added `setup.autolevel_progress` to `static/i18n/en_EN.json`, following the catalog's key convention.
+
+### M5C offline test report
+Useful for `documentation/offline-feasibility.md`, which only lists M5 / V8111:
+- The **M5C (V8110 board, fw V3.1.56) accepts the self-signed `*.ankermake.com` broker cert**. It connects as `device_linux_V8110_direct_…`, subscribes, and publishes `notice` / `query/reply`.
+- Telemetry, G-code over MQTT (M115/M105 replies), and the PPPP probe all work with the printer's WAN fully blocked at the firewall (LAN + DNS only).
+- The printer resolves `make-mqtt` through the DHCP-provided resolver (no hardcoded DNS) and only at boot. After adding the rewrite, power-cycle it.
+
+Tested on Docker 29 / arm64 (DGX Spark), OPNsense Unbound host overrides for DNS.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+

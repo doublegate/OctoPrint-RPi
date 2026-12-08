@@ -1,0 +1,5 @@
+9	F401	[*] unused-import
+3	F841	[ ] unused-variable
+2	E402	[ ] module-import-not-at-top-of-file
+Found 14 errors.
+[*] 9 fixable with `--fix` (3 unsafe fixes available with `--fix --unsafe-fixes`).

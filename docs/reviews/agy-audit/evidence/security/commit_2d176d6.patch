@@ -1,0 +1,211 @@
+commit 2d176d6f8fd99fe448cf745c53fee084c4bcfaf3
+Author: DoubleGate <<email>>
+Date:   Sat Nov 28 13:11:35 2026 -0500
+
+    fix(web): bind browser sessions to the API key in force
+    
+    The session recorded only authenticated=True, so rotating ANKERCTL_API_KEY
+    left every existing browser session valid -- for up to a year since sessions
+    became permanent. Flagged by the automated security review of a8910f2.
+    
+    Logins now also store api_key_fp, an HMAC-SHA256 of the key under the Flask
+    secret (truncated to 128 bits; the signed-but-readable cookie never holds the
+    key). _session_is_authenticated() checks it against the current key with
+    hmac.compare_digest and replaces the bare session.get("authenticated") in
+    _check_api_key, the /video handler and the websocket auth check.
+    
+    Existing cookies carry no fingerprint and need one more ?apikey= visit.
+    
+    Co-Authored-By: Claude Opus 5.5 <<email>>
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 6d8eb49..3f03ebc 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -25,6 +25,14 @@ point at that repository. See "Lineage and attribution" in the README.
+    `cannot start a transaction within a transaction`. This was the intermittent
+    `tests/test_print_history.py` failure on Python 3.10/3.11.
+ 
++### Security
++
++ - Web UI sessions are now bound to the API key in force: the session stores an
++   HMAC-SHA256 fingerprint of the key (keyed by the Flask secret, never the key itself), and
++   changing `ANKERCTL_API_KEY` logs out every browser that authenticated with the old key.
++   Sessions created before this change carry no fingerprint and must re-authenticate once
++   with `?apikey=`.
++
+ ### Changed — fork maintenance
+ 
+ This fork (`doublegate/ankermake-m5-protocol`) adopted the Django1982 tree as its baseline
+diff --git a/README.md b/README.md
+index 3d6eaf5..5d1b305 100644
+--- a/README.md
++++ b/README.md
+@@ -221,7 +221,8 @@ sensitive endpoints** require the key while the read-only UI stays viewable.
+ 
+ Or set `ANKERCTL_API_KEY` in `.env`. Slicers send it as the `X-Api-Key` header; in a
+ browser, append `?apikey=your-key` once and a session cookie is set for you. It lasts 365
+-days, renewed on each visit, and survives closing the browser.
++days, renewed on each visit, and survives closing the browser. Changing the key logs out
++every browser that used the old one.
+ 
+ > [!TIP]
+ > Set an API key before binding to `0.0.0.0`. Without one, anything on your network can
+diff --git a/tests/test_security_validation.py b/tests/test_security_validation.py
+index 065edda..d73e7d2 100644
+--- a/tests/test_security_validation.py
++++ b/tests/test_security_validation.py
+@@ -11,6 +11,7 @@
+ import pytest
+ 
+ from cli.model import Account, Config, Printer
++import web as web_module
+ from web import app
+ from web.service.filament import FilamentStore
+ 
+@@ -367,12 +368,55 @@ def test_session_cookie_allows_browser_access_to_protected_endpoint(self, tmp_pa
+         try:
+             with client.session_transaction() as session:
+                 session["authenticated"] = True
++                session["api_key_fp"] = web_module._api_key_fingerprint(API_KEY)
+             response = client.get("/api/filaments")
+         finally:
+             _restore_security_state(old_values, old_svc, old_filaments)
+ 
+         assert response.status_code == 200
+ 
++    def test_rotating_api_key_invalidates_existing_sessions(self, tmp_path):
++        """A browser logged in with the old key loses access once the key changes."""
++        client = app.test_client()
++        old_values, old_svc, old_filaments = _install_security_state(tmp_path)
++        try:
++            client.get(f"/api/filaments?apikey={API_KEY}")
++            assert client.get("/api/filaments").status_code == 200
++
++            app.config["api_key"] = "rotated-key-0123456789abcdef"
++            after_rotation = client.get("/api/filaments")
++        finally:
++            _restore_security_state(old_values, old_svc, old_filaments)
++
++        assert after_rotation.status_code == 401
++
++    def test_session_without_key_fingerprint_is_rejected(self, tmp_path):
++        """A legacy cookie holding only authenticated=True no longer grants access."""
++        client = app.test_client()
++        old_values, old_svc, old_filaments = _install_security_state(tmp_path)
++        try:
++            with client.session_transaction() as session:
++                session["authenticated"] = True
++            response = client.get("/api/filaments")
++        finally:
++            _restore_security_state(old_values, old_svc, old_filaments)
++
++        assert response.status_code == 401
++
++    def test_session_stores_no_plain_api_key(self, tmp_path):
++        """The (readable, signed-only) cookie carries a fingerprint, never the key itself."""
++        client = app.test_client()
++        old_values, old_svc, old_filaments = _install_security_state(tmp_path)
++        try:
++            client.get(f"/api/filaments?apikey={API_KEY}")
++            with client.session_transaction() as session:
++                stored = dict(session)
++        finally:
++            _restore_security_state(old_values, old_svc, old_filaments)
++
++        assert stored.get("api_key_fp")
++        assert API_KEY not in str(stored)
++
+ 
+ class TestCSRFProtection:
+     """Test CSRF protection on state-changing endpoints"""
+diff --git a/tests/test_websockets_and_debug.py b/tests/test_websockets_and_debug.py
+index 973dc64..accb117 100644
+--- a/tests/test_websockets_and_debug.py
++++ b/tests/test_websockets_and_debug.py
+@@ -813,6 +813,7 @@ def test_ws_ctrl_allows_with_session():
+         with web_module.app.test_request_context():
+             from flask import session as flask_session
+             flask_session["authenticated"] = True
++            flask_session["api_key_fp"] = web_module._api_key_fingerprint(API_KEY)
+             _ws_handler(web_module, "ctrl")(sock)
+     finally:
+         _restore_app_state(web_module, old_values, old_svc)
+diff --git a/web/__init__.py b/web/__init__.py
+index 45962ca..04d749f 100644
+--- a/web/__init__.py
++++ b/web/__init__.py
+@@ -27,6 +27,8 @@
+     - util: Houses utility services for use in the web module
+     - config: Handles configuration manipulation for ankerctl
+ """
++import hashlib
++import hmac
+ import json
+ import logging
+ import math
+@@ -632,9 +634,35 @@ def _mark_session_authenticated():
+     Without ``session.permanent`` Flask issues a browser-session cookie, so the
+     API-key login is lost whenever the browser closes and every write then fails
+     with 401. The lifetime is PERMANENT_SESSION_LIFETIME, set above.
++
++    The session also records a fingerprint of the API key in force, so changing
++    the key logs out every browser that authenticated with the old one.
+     """
+     session.permanent = True
+     session["authenticated"] = True
++    session["api_key_fp"] = _api_key_fingerprint(app.config.get("api_key"))
++
++
++def _api_key_fingerprint(api_key):
++    """HMAC-SHA256 of the API key under the Flask secret, truncated to 128 bits.
++
++    Flask session cookies are signed, not encrypted, so they must never carry
++    the key itself; a keyed hash also cannot be checked offline against guesses.
++    """
++    secret = app.secret_key
++    if isinstance(secret, str):
++        secret = secret.encode("utf-8")
++    return hmac.new(secret, (api_key or "").encode("utf-8"), hashlib.sha256).hexdigest()[:32]
++
++
++def _session_is_authenticated():
++    """True only for a session authenticated under the currently configured API key."""
++    if not session.get("authenticated"):
++        return False
++    stored = session.get("api_key_fp")
++    if not isinstance(stored, str) or not stored:
++        return False
++    return hmac.compare_digest(stored, _api_key_fingerprint(app.config.get("api_key")))
+ 
+ app.record_printer_alert = _record_printer_alert
+ 
+@@ -2360,7 +2388,7 @@ def _validate_ws_auth(sock):
+     api_key = app.config.get("api_key")
+     if not api_key:
+         return True
+-    if session.get("authenticated"):
++    if _session_is_authenticated():
+         return True
+     header_key = request.headers.get("X-Api-Key")
+     if header_key and secrets.compare_digest(header_key, api_key):
+@@ -2795,7 +2823,7 @@ def video_download():
+         _hdr = request.headers.get("X-Api-Key", "")
+         _qry = request.args.get("apikey", "")
+         authed = (
+-            session.get("authenticated")
++            _session_is_authenticated()
+             or (_hdr and secrets.compare_digest(_hdr, api_key))
+             or (_qry and secrets.compare_digest(_qry, api_key))
+         )
+@@ -6146,8 +6174,8 @@ def _check_api_key():
+ 
+     # --- From here on, auth is required ---
+ 
+-    # Check session cookie (browser)
+-    if session.get("authenticated"):
++    # Check session cookie (browser), bound to the current API key
++    if _session_is_authenticated():
+         return None
+ 
+     # Unauthorized

@@ -1,0 +1,42 @@
+cli/config.py:41: os.chmod(dirs.user_config_path, 0o700)
+cli/config.py:97: tmp_path.chmod(0o600)
+cli/logfmt.py:53: root_handler = logging.FileHandler(os.path.join(log_dir, "ankerctl.log"))
+cli/logfmt.py:68: handler = logging.FileHandler(os.path.join(log_dir, filename))
+web/__init__.py:67: werkzeug_log = logging.getLogger("werkzeug")
+web/__init__.py:68: if not any(isinstance(f, _AccessLogNoiseFilter) for f in werkzeug_log.filters):
+web/__init__.py:69: werkzeug_log.addFilter(_AccessLogNoiseFilter())
+web/__init__.py:151: self._ankerctl_console_buffer_handler = True
+web/__init__.py:291: # if FLASK_SECRET_KEY is absent or set to an empty string.
+web/__init__.py:555: max_upload_mb = _env_int("UPLOAD_MAX_MB", 512, env=env)
+web/__init__.py:556: max_form_memory_kb = _env_int("UPLOAD_MAX_FORM_MEMORY_KB", 512, env=env)
+web/__init__.py:557: max_form_parts = _env_int("UPLOAD_MAX_FORM_PARTS", 20, env=env)
+web/__init__.py:559: flask_app.config["MAX_CONTENT_LENGTH"] = max_upload_mb * 1024 * 1024
+web/__init__.py:570: max_lines = _env_int("ANKERCTL_CONSOLE_BUFFER_LINES", 2000, min_value=100)
+web/__init__.py:576: if getattr(handler, "_ankerctl_console_buffer_handler", False):
+web/__init__.py:1463: path.chmod(0o600)
+web/__init__.py:4656: # The prewarm blocks until frames flow (~4s cold start). Werkzeug buffers
+web/__init__.py:5772: # FLASK_SECRET_KEY env var takes precedence (set at import via from_prefixed_env).
+web/__init__.py:5775: if not os.getenv("FLASK_SECRET_KEY"):
+web/__init__.py:5776: secret_key_path = config_root / "flask_secret.key"
+web/__init__.py:5779: secret_key_path.chmod(0o600)
+web/__init__.py:5836: app.run(host=host, port=port)
+web/config.py:91: # upload size cap (UPLOAD_MAX_MB, default 512MB) exists
+web/lib/service.py:1: import atexit
+web/lib/service.py:390: atexit.register(self.atexit)
+web/lib/service.py:398: def atexit(self):
+web/service/filament.py:305: conn = sqlite3.connect(
+web/service/filament.py:311: conn.execute("PRAGMA journal_mode=WAL")
+web/service/filament.py:312: conn.execute("PRAGMA synchronous=NORMAL")
+web/service/filament.py:313: conn.execute("PRAGMA foreign_keys=ON")
+web/service/filament.py:382: """Apply incremental schema migrations using PRAGMA user_version as the version counter.
+web/service/filament.py:390: version = conn.execute("PRAGMA user_version").fetchone()[0]
+web/service/filament.py:420: for row in conn.execute("PRAGMA table_info(filaments)").fetchall()
+web/service/filament.py:432: conn.execute(f"PRAGMA user_version = {_CURRENT_SCHEMA_VERSION}")
+web/service/history.py:108: conn = sqlite3.connect(
+web/service/history.py:114: conn.execute("PRAGMA journal_mode=WAL")
+web/service/history.py:115: conn.execute("PRAGMA synchronous=NORMAL")
+web/service/history.py:116: conn.execute("PRAGMA foreign_keys=ON")
+web/service/history.py:165: """Upgrade schema using PRAGMA user_version as the version counter (M-6)."""
+web/service/history.py:167: version = conn.execute("PRAGMA user_version").fetchone()[0]
+web/service/history.py:173: cursor = conn.execute("PRAGMA table_info(print_history)")
+web/service/history.py:203: conn.execute(f"PRAGMA user_version = {_CURRENT_SCHEMA_VERSION}")

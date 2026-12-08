@@ -80,6 +80,7 @@ nav = [
   ] },
   { "Reviews" = [
     { "Audit summary" = "reviews/agy-audit/index.md" },
+    { "Audit report" = "reviews/agy-audit/report.md" },
     { "Fork survey" = "reviews/fork-survey/index.md" },
   ] },
   { "Changelog" = "changelog.md" },

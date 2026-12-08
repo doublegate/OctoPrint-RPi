@@ -1,0 +1,88 @@
+
+  _     ._   __/__   _ _  _  _ _/_   Recorded: 13:49:53  Samples:  1088
+ /_//_/// /_\ / //_// / //_'/ //     Duration: 0.558     CPU time: 0.557
+/   _/                      v5.1.4
+
+Profile at <scratch>/agy-scratch/vp4/bench_flask.py:275
+
+0.5579 main  bench_flask.py:145
+`- 0.5579 <lambda>  bench_flask.py:258
+   `- 0.5579 FlaskClient.get  werkzeug/test.py:1163
+         [20 frames hidden]  flask, werkzeug, <built-in>, itsdange...
+            0.4715 Flask.dispatch_request  flask/app.py:879
+            `- 0.4695 app_root  web/__init__.py:2863
+               |- 0.3561 render_template  flask/templating.py:139
+               |     [2 frames hidden]  flask, <built-in>
+               |        0.3501 Template.render  jinja2/environment.py:1275
+               |        `- 0.3244 root  static/index.html:4
+               |           |- 0.3139 root  static/base.html:4
+               |           |  |- 0.2206 block_contents  static/index.html:35
+               |           |  |  |- 0.0695 root  static/tabs/setup.html:4
+               |           |  |  |  |- 0.0391 call  jinja2/runtime.py:262
+               |           |  |  |  |     [4 frames hidden]  jinja2, flask
+               |           |  |  |  |        0.0181 Macro._invoke  jinja2/runtime.py:780
+               |           |  |  |  |        `- 0.0136 macro  static/macro.html:86
+               |           |  |  |  |           `- 0.0121 escape  markupsafe/__init__.py:24
+               |           |  |  |  |              `- 0.0101 Markup.__new__  markupsafe/__init__.py:122
+               |           |  |  |  `- 0.0249 escape  markupsafe/__init__.py:24
+               |           |  |  |     `- 0.0159 _escape_inner  <built-in>
+               |           |  |  |- 0.0646 root  static/tabs/home.html:4
+               |           |  |  |  |- 0.0475 call  jinja2/runtime.py:262
+               |           |  |  |  |     [3 frames hidden]  jinja2
+               |           |  |  |  |        0.0235 Macro._invoke  jinja2/runtime.py:780
+               |           |  |  |  |        `- 0.0185 macro  static/macro.html:86
+               |           |  |  |  |           `- 0.0120 escape  markupsafe/__init__.py:24
+               |           |  |  |  |              `- 0.0080 Markup.__new__  markupsafe/__init__.py:122
+               |           |  |  |  |- 0.0110 escape  markupsafe/__init__.py:24
+               |           |  |  |  `- 0.0056 [self]  static/tabs/home.html
+               |           |  |  |- 0.0395 root  static/tabs/filaments.html:4
+               |           |  |  |  `- 0.0325 call  jinja2/runtime.py:262
+               |           |  |  |        [3 frames hidden]  jinja2
+               |           |  |  |           0.0145 Macro._invoke  jinja2/runtime.py:780
+               |           |  |  |           `- 0.0125 macro  static/macro.html:86
+               |           |  |  |              `- 0.0085 escape  markupsafe/__init__.py:24
+               |           |  |  |- 0.0095 root  static/tabs/instructions.html:4
+               |           |  |  |  `- 0.0080 call  jinja2/runtime.py:262
+               |           |  |  |- 0.0085 root  static/tabs/timelapse.html:4
+               |           |  |  |  `- 0.0070 call  jinja2/runtime.py:262
+               |           |  |  |- 0.0065 [self]  static/index.html
+               |           |  |  `- 0.0060 root  static/tabs/gcode.html:4
+               |           |  |- 0.0620 block_menu  static/index.html:118
+               |           |  |  `- 0.0560 call  jinja2/runtime.py:262
+               |           |  |        [2 frames hidden]  jinja2
+               |           |  |           0.0435 Macro._invoke  jinja2/runtime.py:780
+               |           |  |           `- 0.0420 macro  static/macro.html:42
+               |           |  |              |- 0.0265 call  jinja2/runtime.py:262
+               |           |  |              |  `- 0.0225 Macro.__call__  jinja2/runtime.py:694
+               |           |  |              |     `- 0.0210 Macro._invoke  jinja2/runtime.py:780
+               |           |  |              |        `- 0.0075 macro  static/index.html:145
+               |           |  |              `- 0.0105 escape  markupsafe/__init__.py:24
+               |           |  |                 `- 0.0075 Markup.__new__  markupsafe/__init__.py:122
+               |           |  |- 0.0178 call  jinja2/runtime.py:262
+               |           |  |  `- 0.0148 Macro.__call__  jinja2/runtime.py:694
+               |           |  |     `- 0.0138 Macro._invoke  jinja2/runtime.py:780
+               |           |  |        `- 0.0083 macro  static/macro.html:12
+               |           |  |           `- 0.0073 call  jinja2/runtime.py:262
+               |           |  `- 0.0080 [self]  static/base.html
+               |           `- 0.0075 [self]  static/index.html
+               |- 0.0283 dumps  json/__init__.py:183
+               |     [2 frames hidden]  json
+               |- 0.0280 _ffmpeg_available  web/__init__.py:358
+               |  `- 0.0275 _ffmpeg_path  web/__init__.py:336
+               |     `- 0.0275 which  shutil.py:1480
+               |           [4 frames hidden]  shutil, <frozen genericpath>, <built-in>
+               |- 0.0250 AnkerConfigManager.open  cli/config.py:106
+               |  `- 0.0245 Config.__init__  <string>:2
+               |     `- 0.0210 default_timelapse_config  cli/model.py:52
+               |        `- 0.0185 Unix.user_config_path  platformdirs/api.py:280
+               |              [4 frames hidden]  platformdirs, <frozen posixpath>
+               `- 0.0205 _GeneratorContextManager.__enter__  contextlib.py:132
+                  `- 0.0205 AnkerConfigManager._borrow  cli/config.py:43
+                     `- 0.0205 counting_load  bench_flask.py:137
+                        `- 0.0205 AnkerConfigManager.load  cli/config.py:76
+                           `- 0.0165 load  json/__init__.py:274
+                                 [2 frames hidden]  json
+                                    0.0155 JSONDecoder.raw_decode  json/decoder.py:343
+                                    `- 0.0140 AnkerConfigManager._load_json  cli/config.py:57
+                                       `- 0.0115 Config.from_dict  cli/model.py:237
+

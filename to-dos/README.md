@@ -74,11 +74,10 @@ numbers, the recommended fix) is in these sources, most detailed first:
 
 | Source | Contents | Visibility |
 |---|---|---|
-| `private/reviews/agy-audit/original/report-as-written.md` | the audit's main report exactly as `agy` wrote it: unsanitized, with every SEC- detail | maintainer-only (git-ignored) |
-| `private/reviews/agy-audit/viewpoints/security.md` and `private/reviews/agy-audit/evidence/security/` | the full security sub-report and its evidence | maintainer-only until each finding is fixed |
-| `private/reviews/agy-audit/viewpoints/` (maintainer-only) | detailed sub-reports per viewpoint: `architecture.md` (ARCH-), `correctness.md` (BUG-), `performance.md` (PERF-), `quality.md` (QUAL-), `operations.md` (OPS-, including OPS-13 to OPS-24, which appear only there), `features.md` (FEAT-), `adversarial-review.md` (what was challenged, downgraded or refuted) | public |
-| `private/reviews/agy-audit/evidence/` (maintainer-only) | raw tool output, benchmark scripts and results, patches, per viewpoint | public |
-| [`docs/reviews/agy-audit/index.md`](../docs/reviews/agy-audit/index.md) | the main report: top 10, severity table, roadmap, benchmarks appendix | public (sanitized) |
+| [`docs/reviews/agy-audit/original/report-as-written.md`](../docs/reviews/agy-audit/original/report-as-written.md) | the audit's main report as `agy` wrote it, with every SEC- detail | public since v1.12.0 (placeholders for hosts and paths) |
+| [`docs/reviews/agy-audit/viewpoints/`](../docs/reviews/agy-audit/viewpoints/) | detailed sub-reports per viewpoint: `architecture.md` (ARCH-), `correctness.md` (BUG-), `security.md` (SEC-), `performance.md` (PERF-), `quality.md` (QUAL-), `operations.md` (OPS-, including OPS-13 to OPS-24, which appear only there), `features.md` (FEAT-), `adversarial-review.md` (what was challenged, downgraded or refuted) | public since v1.12.0 |
+| [`docs/reviews/agy-audit/evidence/`](../docs/reviews/agy-audit/evidence/) | raw tool output, benchmark scripts and results, patches, per viewpoint | public since v1.12.0 |
+| [`docs/reviews/agy-audit/report.md`](../docs/reviews/agy-audit/report.md) | the main report: top 10, severity table, roadmap, benchmarks appendix ([summary](../docs/reviews/agy-audit/index.md)) | public |
 | [`docs/reviews/fork-survey/index.md`](../docs/reviews/fork-survey/index.md) and `data/` | FORK- candidates with commit links, apply status and attribution; rejected commits with reasons | public |
 
 Read the viewpoint sub-report before starting a ticket: the main report summarizes, and the

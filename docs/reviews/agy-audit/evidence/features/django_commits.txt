@@ -1,0 +1,30 @@
+0c34c9e 2026-09-30T07:10:01Z Fix uploads failing while another printer records a timelapse. (#110)
+f5f0c26 2026-09-30T07:09:00Z deps: bump the github-actions group across 1 directory with 3 updates (#112)
+3f5ed1b 2026-09-30T07:08:00Z deps: bump the python-dependencies group across 1 directory with 3 updates (#111)
+51ef4d9 2026-08-27T18:18:06Z deps: bump the github-actions group with 2 updates (#107)
+8d2040a 2026-08-21T07:05:54Z Update HA addon version to 1.11.1
+53e2551 2026-08-21T06:54:41Z Update CHANGELOG for v1.11.1 (dependency updates)
+ba7cdf4 2026-08-21T06:53:57Z deps: bump the github-actions group across 1 directory with 2 updates (#103)
+b9f4572 2026-08-21T06:53:51Z deps: bump the python-dependencies group across 1 directory with 4 updates (#106)
+b4ffdc8 2026-07-17T19:40:50Z Refresh CLAUDE.md against current codebase (Task #19)
+f4ea7bc 2026-07-17T16:53:19Z deps: bump github-actions group (checkout, docker actions) (#100)
+e354759 2026-07-17T16:53:16Z deps: bump python-dependencies group (click, setuptools, tqdm, pytest) (#99)
+e462340 2026-07-17T16:49:58Z Update HA addon version to 1.11.0
+5731a8b 2026-07-17T16:39:26Z Release 1.11.0: security review pass, hotend fix, PPPP hardening, fan telemetry
+54ee458 2026-07-17T16:38:02Z Security/stability review pass, PPPP upload hardening, fan telemetry (#95)
+a2ae708 2026-06-11T17:08:27Z fix: cosmetic cleanup pass (L1, L2, L3, L5, L6) (#94)
+c197b8d 2026-06-11T16:54:54Z fix: replace PPPP Wire pipe with bytearray/Condition, lock tx backlog, lower upload size default (M5+M4) (#93)
+66f88ed 2026-06-11T16:17:45Z fix: bound MQTT/upload stream queues and remove redundant XZYH drain (#92)
+0d4d64a 2026-06-11T15:21:42Z fix: decouple notification dispatch and orphan timelapse assembly from MQTT worker (#91)
+3fc61d3 2026-06-11T14:48:02Z fix: timelapse worker stall, missing _timelapse guards, DB sidecar cleanup (#90)
+a70504e 2026-06-09T13:27:31Z Update HA addon version to 1.10.10
+2575048 2026-06-09T13:16:19Z Release 1.10.10: video stream fix, ufw port binding, MQTT back-off fixes
+b0f82c5 2026-06-09T11:55:52Z Fix video stream: remove 10ms floor from PPPPService, drain UDP ACKs per iteration (#89)
+64b8b2b 2026-06-09T05:19:10Z style: JS style cleanup (typeof, trailing semicolons, arrow functions)
+0a9f4b1 2026-06-09T05:19:07Z fix: clear _stopped_event on Stopped→Starting, handle stop() during holdoff
+9092321 2026-06-09T03:46:46Z fix: defensive guards for test-harness __new__ instantiation patterns
+afe2317 2026-06-09T03:38:49Z perf: store interval IDs, prevent duplicate intervals
+5cf1f58 2026-06-09T03:38:01Z perf: hot-path optimizations — filament dedup, bytearray buffer, event waits, regex precompile
+bea3c9f 2026-06-09T03:34:58Z perf: replace blocking polling loops with threading.Event in Flask handlers
+e673db0 2026-06-09T03:33:38Z perf: persistent SQLite connections, batch archive lookup, schema versioning
+e0b2367 2026-06-08T11:58:18Z perf: thread-safe ServiceManager, Event-based await, notify snapshot

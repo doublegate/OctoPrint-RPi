@@ -9,11 +9,11 @@ working at any time, and they are the only way ankerctl gets the printer's keys 
 
 ## Sources
 
-- **Original report** (maintainer-only): `private/reviews/agy-audit/original/report-as-written.md`
+- **Original report**: [`original/report-as-written.md`](../../docs/reviews/agy-audit/original/report-as-written.md)
   (Viewpoint 6 backup gaps, Viewpoint 7 FEAT-12).
-- `private/reviews/agy-audit/viewpoints/operations.md` (maintainer-only): OPS-18 (no
+- [`viewpoints/operations.md`](../../docs/reviews/agy-audit/viewpoints/operations.md): OPS-18 (no
   backup/export path, SQLite WAL hot-copy hazards).
-- `private/reviews/agy-audit/viewpoints/features.md` (maintainer-only): FEAT-12 (backup /
+- [`viewpoints/features.md`](../../docs/reviews/agy-audit/viewpoints/features.md): FEAT-12 (backup /
   export / restore API and CLI).
 - [`fork-survey`](../../docs/reviews/fork-survey/index.md) §5 item 4: bigminer's
   `ankerctl config manual` (commits `3546ef9`, `32105bb`, `348f419`).

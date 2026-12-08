@@ -1,0 +1,1314 @@
+{
+  "monkeypatch_calls": [
+    [
+      "tests/test_ankerctl_cli.py",
+      251,
+      "setattr-str",
+      "webserver"
+    ],
+    [
+      "tests/test_ankerctl_cli.py",
+      282,
+      "setattr-str",
+      "webserver"
+    ],
+    [
+      "tests/test_apprise_client.py",
+      96,
+      "setattr(web_module)",
+      "_resolve_camera_settings"
+    ],
+    [
+      "tests/test_apprise_client.py",
+      101,
+      "setattr(web_module)",
+      "_ffmpeg_path"
+    ],
+    [
+      "tests/test_apprise_client.py",
+      102,
+      "setattr(web_module)",
+      "get_video_service"
+    ],
+    [
+      "tests/test_apprise_client.py",
+      103,
+      "setattr(web_module)",
+      "_local_web_host_port"
+    ],
+    [
+      "tests/test_camera_helpers.py",
+      21,
+      "setattr-str",
+      "camera._run_ffmpeg_snapshot"
+    ],
+    [
+      "tests/test_filament_api.py",
+      406,
+      "setattr(web_module)",
+      "_filament_swap_start_background"
+    ],
+    [
+      "tests/test_filament_api.py",
+      407,
+      "setattr(web_module)",
+      "_wait_for_filament_swap_home"
+    ],
+    [
+      "tests/test_filament_api.py",
+      408,
+      "setattr(web_module)",
+      "_wait_for_filament_swap_motion"
+    ],
+    [
+      "tests/test_filament_api.py",
+      409,
+      "setattr(web_module)",
+      "_wait_for_filament_swap_z_lift"
+    ],
+    [
+      "tests/test_filament_api.py",
+      410,
+      "setattr(web_module)",
+      "_wait_for_filament_service_nozzle_target"
+    ],
+    [
+      "tests/test_filament_api.py",
+      411,
+      "setattr(web_module)",
+      "FILAMENT_SERVICE_SWAP_COOLDOWN_DELAY_S"
+    ],
+    [
+      "tests/test_filament_api.py",
+      519,
+      "setattr(web_module)",
+      "_filament_swap_start_background"
+    ],
+    [
+      "tests/test_filament_api.py",
+      520,
+      "setattr(web_module)",
+      "_wait_for_filament_swap_home"
+    ],
+    [
+      "tests/test_filament_api.py",
+      521,
+      "setattr(web_module)",
+      "_wait_for_filament_swap_motion"
+    ],
+    [
+      "tests/test_filament_api.py",
+      522,
+      "setattr(web_module)",
+      "_wait_for_filament_swap_z_lift"
+    ],
+    [
+      "tests/test_filament_api.py",
+      523,
+      "setattr(web_module)",
+      "_wait_for_filament_service_nozzle"
+    ],
+    [
+      "tests/test_filament_api.py",
+      524,
+      "setattr(web_module)",
+      "_wait_for_filament_service_nozzle_target"
+    ],
+    [
+      "tests/test_filament_api.py",
+      600,
+      "setattr(web_module)",
+      "_filament_swap_start_background"
+    ],
+    [
+      "tests/test_filament_api.py",
+      724,
+      "setattr(web_module)",
+      "_run_legacy_swap_unload"
+    ],
+    [
+      "tests/test_filament_api.py",
+      725,
+      "setattr(web_module)",
+      "FILAMENT_SWAP_CANCEL_JOIN_TIMEOUT_S"
+    ],
+    [
+      "tests/test_filament_api.py",
+      781,
+      "setattr(web_module)",
+      "_filament_swap_start_background"
+    ],
+    [
+      "tests/test_filament_api.py",
+      798,
+      "setattr(web_module)",
+      "_assert_filament_service_ready"
+    ],
+    [
+      "tests/test_homeassistant_service.py",
+      149,
+      "setattr-str",
+      "service.homeassistant.threading.Thread"
+    ],
+    [
+      "tests/test_homeassistant_service.py",
+      175,
+      "setattr-str",
+      "service.homeassistant.paho_mqtt"
+    ],
+    [
+      "tests/test_homeassistant_service.py",
+      204,
+      "setattr-str",
+      "service.homeassistant.paho_mqtt"
+    ],
+    [
+      "tests/test_homeassistant_service.py",
+      235,
+      "setattr-str",
+      "service.homeassistant.paho_mqtt"
+    ],
+    [
+      "tests/test_homeassistant_service.py",
+      340,
+      "setattr-str",
+      "service.homeassistant.paho_mqtt"
+    ],
+    [
+      "tests/test_mqttqueue_service.py",
+      349,
+      "setattr-str",
+      "service.mqtt.app.record_printer_alert"
+    ],
+    [
+      "tests/test_mqttqueue_service.py",
+      380,
+      "setattr-str",
+      "service.mqtt.app.record_printer_alert"
+    ],
+    [
+      "tests/test_mqttqueue_service.py",
+      494,
+      "setattr-str",
+      "service.mqtt.time.monotonic"
+    ],
+    [
+      "tests/test_mqttqueue_service.py",
+      533,
+      "setattr-str",
+      "service.mqtt.time.monotonic"
+    ],
+    [
+      "tests/test_mqttqueue_service.py",
+      557,
+      "setattr-str",
+      "service.mqtt.time.monotonic"
+    ],
+    [
+      "tests/test_mqttqueue_service.py",
+      574,
+      "setattr-str",
+      "service.mqtt.time.monotonic"
+    ],
+    [
+      "tests/test_mqttqueue_service.py",
+      612,
+      "setattr-str",
+      "service.mqtt.AppriseNotifier"
+    ],
+    [
+      "tests/test_mqttqueue_service.py",
+      613,
+      "setattr-str",
+      "service.mqtt.PrintHistory"
+    ],
+    [
+      "tests/test_mqttqueue_service.py",
+      614,
+      "setattr-str",
+      "service.mqtt.TimelapseService"
+    ],
+    [
+      "tests/test_mqttqueue_service.py",
+      615,
+      "setattr-str",
+      "service.mqtt.HomeAssistantService"
+    ],
+    [
+      "tests/test_mqttqueue_service.py",
+      637,
+      "setattr-str",
+      "service.mqtt.time.monotonic"
+    ],
+    [
+      "tests/test_mqttqueue_service.py",
+      721,
+      "setattr-str",
+      "service.mqtt.time.monotonic"
+    ],
+    [
+      "tests/test_mqttqueue_service.py",
+      722,
+      "setattr-str",
+      "service.mqtt.time.sleep"
+    ],
+    [
+      "tests/test_mqttqueue_service.py",
+      944,
+      "setattr-str",
+      "service.mqtt.time.sleep"
+    ],
+    [
+      "tests/test_mqttqueue_service.py",
+      1184,
+      "setattr-str",
+      "service.mqtt.time.monotonic"
+    ],
+    [
+      "tests/test_mqttqueue_service.py",
+      1213,
+      "setattr-str",
+      "service.mqtt.time.monotonic"
+    ],
+    [
+      "tests/test_mqttqueue_service.py",
+      1254,
+      "setattr-str",
+      "service.mqtt.time.monotonic"
+    ],
+    [
+      "tests/test_mqttqueue_service.py",
+      1333,
+      "setattr-str",
+      "service.mqtt.time.monotonic"
+    ],
+    [
+      "tests/test_mqttqueue_service.py",
+      1372,
+      "setattr-str",
+      "service.mqtt.time.monotonic"
+    ],
+    [
+      "tests/test_mqttqueue_service.py",
+      1436,
+      "setattr-str",
+      "service.mqtt.time.monotonic"
+    ],
+    [
+      "tests/test_mqttqueue_service.py",
+      1491,
+      "setattr-str",
+      "service.mqtt.time.monotonic"
+    ],
+    [
+      "tests/test_mqttqueue_service.py",
+      1506,
+      "setattr-str",
+      "service.mqtt.time.monotonic"
+    ],
+    [
+      "tests/test_mqttqueue_service.py",
+      2080,
+      "setattr-str",
+      "service.mqtt.time.monotonic"
+    ],
+    [
+      "tests/test_printer_media_history_api.py",
+      322,
+      "setattr-str",
+      "_probe_printer_storage_files"
+    ],
+    [
+      "tests/test_printer_media_history_api.py",
+      358,
+      "setattr-str",
+      "_fetch_remote_image"
+    ],
+    [
+      "tests/test_printer_media_history_api.py",
+      380,
+      "setattr-str",
+      "_probe_printer_storage_files"
+    ],
+    [
+      "tests/test_printer_media_history_api.py",
+      845,
+      "setattr-str",
+      "_fetch_remote_image"
+    ],
+    [
+      "tests/test_printer_media_history_api.py",
+      1247,
+      "setattr-str",
+      "_ffmpeg_path"
+    ],
+    [
+      "tests/test_printer_media_history_api.py",
+      1254,
+      "setattr-str",
+      "_ffmpeg_path"
+    ],
+    [
+      "tests/test_printer_media_history_api.py",
+      1270,
+      "setattr-str",
+      "_video_has_recent_frame"
+    ],
+    [
+      "tests/test_printer_media_history_api.py",
+      1280,
+      "setattr-str",
+      "_video_has_recent_frame"
+    ],
+    [
+      "tests/test_printer_media_history_api.py",
+      1341,
+      "setattr-str",
+      "_ffmpeg_path"
+    ],
+    [
+      "tests/test_printer_media_history_api.py",
+      1342,
+      "setattr-str",
+      "camera.capture_camera_snapshot_to_file"
+    ],
+    [
+      "tests/test_printer_media_history_api.py",
+      1383,
+      "setattr-str",
+      "_ffmpeg_path"
+    ],
+    [
+      "tests/test_printer_media_history_api.py",
+      1384,
+      "setattr-str",
+      "camera.open_external_mjpeg_stream"
+    ],
+    [
+      "tests/test_printer_media_history_api.py",
+      1385,
+      "setattr-str",
+      "camera.iter_mjpeg_frames"
+    ],
+    [
+      "tests/test_printer_media_history_api.py",
+      1386,
+      "setattr-str",
+      "camera.stop_external_mjpeg_stream"
+    ],
+    [
+      "tests/test_printer_media_history_api.py",
+      1424,
+      "setattr-str",
+      "_ffmpeg_path"
+    ],
+    [
+      "tests/test_printer_media_history_api.py",
+      1425,
+      "setattr-str",
+      "camera.capture_camera_snapshot_to_file"
+    ],
+    [
+      "tests/test_printer_media_history_api.py",
+      1472,
+      "setattr-str",
+      "_ffmpeg_path"
+    ],
+    [
+      "tests/test_printer_media_history_api.py",
+      1473,
+      "setattr-str",
+      "camera.capture_camera_snapshot_to_file"
+    ],
+    [
+      "tests/test_reports_video_and_webserver.py",
+      161,
+      "setattr-str",
+      "_log_dir"
+    ],
+    [
+      "tests/test_reports_video_and_webserver.py",
+      210,
+      "setattr-str",
+      "_collect_printer_gcode_output"
+    ],
+    [
+      "tests/test_reports_video_and_webserver.py",
+      235,
+      "setattr-str",
+      "_read_printer_report"
+    ],
+    [
+      "tests/test_reports_video_and_webserver.py",
+      270,
+      "setattr-str",
+      "_log_dir"
+    ],
+    [
+      "tests/test_reports_video_and_webserver.py",
+      290,
+      "setattr-str",
+      "_log_dir"
+    ],
+    [
+      "tests/test_reports_video_and_webserver.py",
+      310,
+      "setattr-str",
+      "_log_dir"
+    ],
+    [
+      "tests/test_reports_video_and_webserver.py",
+      328,
+      "setattr-str",
+      "_log_dir"
+    ],
+    [
+      "tests/test_reports_video_and_webserver.py",
+      400,
+      "setattr-str",
+      "register_services"
+    ],
+    [
+      "tests/test_reports_video_and_webserver.py",
+      401,
+      "setattr-str",
+      "cli.config.resolve_api_key"
+    ],
+    [
+      "tests/test_reports_video_and_webserver.py",
+      402,
+      "setattr-str",
+      "app.run"
+    ],
+    [
+      "tests/test_reports_video_and_webserver.py",
+      403,
+      "setattr-str",
+      "app.context_processor"
+    ],
+    [
+      "tests/test_reports_video_and_webserver.py",
+      404,
+      "setattr-str",
+      "os.getenv"
+    ],
+    [
+      "tests/test_reports_video_and_webserver.py",
+      405,
+      "setattr-str",
+      "token"
+    ],
+    [
+      "tests/test_reports_video_and_webserver.py",
+      470,
+      "setattr-str",
+      "service.filetransfer.FileTransferService"
+    ],
+    [
+      "tests/test_reports_video_and_webserver.py",
+      471,
+      "setattr-str",
+      "service.pppp.PPPPService"
+    ],
+    [
+      "tests/test_reports_video_and_webserver.py",
+      472,
+      "setattr-str",
+      "service.video.VideoQueue"
+    ],
+    [
+      "tests/test_reports_video_and_webserver.py",
+      473,
+      "setattr-str",
+      "service.mqtt.MqttQueue"
+    ],
+    [
+      "tests/test_security_validation.py",
+      109,
+      "mock.patch",
+      "service.filament.FilamentStore"
+    ],
+    [
+      "tests/test_security_validation.py",
+      176,
+      "setattr(web_module)",
+      "_log_dir"
+    ],
+    [
+      "tests/test_service_crash_recovery.py",
+      123,
+      "mock.patch",
+      "service.mqtt.MqttQueue"
+    ],
+    [
+      "tests/test_service_crash_recovery.py",
+      197,
+      "mock.patch",
+      "service.filetransfer.FileTransferService"
+    ],
+    [
+      "tests/test_service_crash_recovery.py",
+      214,
+      "mock.patch",
+      "service.pppp.PPPPService"
+    ],
+    [
+      "tests/test_service_crash_recovery.py",
+      228,
+      "mock.patch",
+      "service.mqtt.MqttQueue"
+    ],
+    [
+      "tests/test_service_framework.py",
+      229,
+      "setattr-str",
+      "lib.service.log.exception"
+    ],
+    [
+      "tests/test_service_framework.py",
+      233,
+      "setattr-str",
+      "lib.service.log.error"
+    ],
+    [
+      "tests/test_service_framework.py",
+      237,
+      "setattr-str",
+      "lib.service.log.warning"
+    ],
+    [
+      "tests/test_service_framework.py",
+      243,
+      "setattr-str",
+      "lib.service.time.monotonic"
+    ],
+    [
+      "tests/test_service_recovery_paths.py",
+      128,
+      "setattr-str",
+      "service.video.Xzyh"
+    ],
+    [
+      "tests/test_service_recovery_paths.py",
+      129,
+      "setattr-str",
+      "service.video.time.monotonic"
+    ],
+    [
+      "tests/test_service_recovery_paths.py",
+      167,
+      "setattr-str",
+      "service.video.time.sleep"
+    ],
+    [
+      "tests/test_service_recovery_paths.py",
+      185,
+      "setattr-str",
+      "service.video.time.monotonic"
+    ],
+    [
+      "tests/test_service_recovery_paths.py",
+      216,
+      "setattr-str",
+      "service.video.time.sleep"
+    ],
+    [
+      "tests/test_service_recovery_paths.py",
+      217,
+      "setattr-str",
+      "service.video.time.monotonic"
+    ],
+    [
+      "tests/test_service_recovery_paths.py",
+      377,
+      "setattr-str",
+      "service.video.time.monotonic"
+    ],
+    [
+      "tests/test_service_recovery_paths.py",
+      410,
+      "setattr-str",
+      "service.video.time.sleep"
+    ],
+    [
+      "tests/test_service_recovery_paths.py",
+      441,
+      "setattr-str",
+      "service.pppp.cli.pppp.probe_printer_ip"
+    ],
+    [
+      "tests/test_service_recovery_paths.py",
+      445,
+      "setattr-str",
+      "service.pppp.cli.pppp.lan_search"
+    ],
+    [
+      "tests/test_service_recovery_paths.py",
+      450,
+      "setattr-str",
+      "service.pppp.cli.pppp.probe_printer_ip"
+    ],
+    [
+      "tests/test_service_recovery_paths.py",
+      451,
+      "setattr-str",
+      "service.pppp.cli.pppp.lan_search"
+    ],
+    [
+      "tests/test_service_recovery_paths.py",
+      457,
+      "setattr-str",
+      "service.pppp.cli.pppp.probe_printer_ip"
+    ],
+    [
+      "tests/test_service_recovery_paths.py",
+      458,
+      "setattr-str",
+      "service.pppp.cli.pppp.lan_search"
+    ],
+    [
+      "tests/test_service_recovery_paths.py",
+      509,
+      "setattr-str",
+      "service.pppp.Xzyh.parse"
+    ],
+    [
+      "tests/test_service_recovery_paths.py",
+      537,
+      "setattr-str",
+      "service.pppp.Aabb.parse"
+    ],
+    [
+      "tests/test_service_recovery_paths.py",
+      593,
+      "setattr-str",
+      "service.filetransfer.extract_layer_count"
+    ],
+    [
+      "tests/test_service_recovery_paths.py",
+      594,
+      "setattr-str",
+      "service.filetransfer.patch_gcode_time"
+    ],
+    [
+      "tests/test_service_recovery_paths.py",
+      597,
+      "setattr-str",
+      "service.filetransfer.cli.pppp.pppp_open"
+    ],
+    [
+      "tests/test_service_recovery_paths.py",
+      605,
+      "setattr-str",
+      "service.filetransfer.cli.pppp.pppp_open"
+    ],
+    [
+      "tests/test_service_recovery_paths.py",
+      606,
+      "setattr-str",
+      "service.filetransfer.cli.pppp.pppp_send_file"
+    ],
+    [
+      "tests/test_settings_and_notifications_api.py",
+      141,
+      "setattr-str",
+      "notifications.AppriseNotifier"
+    ],
+    [
+      "tests/test_settings_and_notifications_api.py",
+      142,
+      "setattr-str",
+      "AppriseClient"
+    ],
+    [
+      "tests/test_settings_and_notifications_api.py",
+      177,
+      "setattr-str",
+      "AppriseClient._post"
+    ],
+    [
+      "tests/test_settings_and_notifications_api.py",
+      514,
+      "setattr(web_module)",
+      "_open_file_with_default_app"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      238,
+      "setattr-str",
+      "service.timelapse.shutil.which"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      239,
+      "setattr(web)",
+      "_ffmpeg_path"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      274,
+      "setattr-str",
+      "service.timelapse.threading.Thread"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      440,
+      "setattr-str",
+      "service.timelapse.threading.Thread"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      485,
+      "setattr-str",
+      "service.timelapse._resolve_ffmpeg_path"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      490,
+      "setattr-str",
+      "service.timelapse.threading.Thread"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      525,
+      "setattr-str",
+      "service.timelapse._resolve_ffmpeg_path"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      533,
+      "setattr-str",
+      "service.timelapse.threading.Thread"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      567,
+      "setattr-str",
+      "service.timelapse._resolve_ffmpeg_path"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      575,
+      "setattr-str",
+      "service.timelapse.threading.Thread"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      668,
+      "setattr-str",
+      "service.timelapse._resolve_ffmpeg_path"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      669,
+      "setattr-str",
+      "service.timelapse.subprocess.run"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      1059,
+      "setattr-str",
+      "service.timelapse._resolve_ffmpeg_path"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      1067,
+      "setattr-str",
+      "service.timelapse.threading.Thread"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      1098,
+      "setattr-str",
+      "service.timelapse._resolve_ffmpeg_path"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      1106,
+      "setattr-str",
+      "service.timelapse.threading.Thread"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      1129,
+      "setattr(web)",
+      "get_video_service"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      1130,
+      "setattr(web)",
+      "set_printer_light_state"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      1147,
+      "setattr(web)",
+      "get_video_service"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      1148,
+      "setattr(web)",
+      "set_printer_light_state"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      1166,
+      "setattr-str",
+      "service.timelapse.os.listdir"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      633,
+      "setattr-str",
+      "service.timelapse._resolve_ffmpeg_path"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      635,
+      "setattr-str",
+      "camera.capture_camera_snapshot_to_file"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      636,
+      "setattr-str",
+      "service.timelapse.time.sleep"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      790,
+      "setattr-str",
+      "service.timelapse.time.sleep"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      821,
+      "setattr-str",
+      "service.timelapse._resolve_ffmpeg_path"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      823,
+      "setattr-str",
+      "camera.capture_camera_snapshot_to_file"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      824,
+      "setattr-str",
+      "service.timelapse.time.sleep"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      876,
+      "setattr-str",
+      "service.timelapse._resolve_ffmpeg_path"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      878,
+      "setattr-str",
+      "camera.capture_camera_snapshot_to_file"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      932,
+      "setattr-str",
+      "service.timelapse._resolve_ffmpeg_path"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      934,
+      "setattr-str",
+      "camera.capture_camera_snapshot_to_file"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      935,
+      "setattr-str",
+      "set_printer_light_state"
+    ],
+    [
+      "tests/test_timelapse_service.py",
+      936,
+      "setattr-str",
+      "service.timelapse.time.sleep"
+    ],
+    [
+      "tests/test_web_config_and_filetransfer.py",
+      62,
+      "setattr-str",
+      "config.cli.config.import_config_from_server"
+    ],
+    [
+      "tests/test_web_config_and_filetransfer.py",
+      84,
+      "setattr-str",
+      "config.cli.config.import_config_from_server"
+    ],
+    [
+      "tests/test_web_config_and_filetransfer.py",
+      90,
+      "setattr-str",
+      "config.cli.config.fetch_config_by_login"
+    ],
+    [
+      "tests/test_web_config_and_filetransfer.py",
+      101,
+      "setattr-str",
+      "config.cli.config.fetch_config_by_login"
+    ],
+    [
+      "tests/test_web_config_and_filetransfer.py",
+      116,
+      "setattr-str",
+      "platform.current_platform"
+    ],
+    [
+      "tests/test_web_config_and_filetransfer.py",
+      117,
+      "setattr-str",
+      "platform.os.path.expandvars"
+    ],
+    [
+      "tests/test_web_config_and_filetransfer.py",
+      121,
+      "setattr-str",
+      "platform.os.path.isdir"
+    ],
+    [
+      "tests/test_web_config_and_filetransfer.py",
+      122,
+      "setattr-str",
+      "platform.os.path.isfile"
+    ],
+    [
+      "tests/test_web_config_and_filetransfer.py",
+      123,
+      "setattr-str",
+      "platform.os.listdir"
+    ],
+    [
+      "tests/test_web_config_and_filetransfer.py",
+      138,
+      "setattr-str",
+      "platform.current_platform"
+    ],
+    [
+      "tests/test_web_config_and_filetransfer.py",
+      139,
+      "setattr-str",
+      "platform.os.path.expandvars"
+    ],
+    [
+      "tests/test_web_config_and_filetransfer.py",
+      143,
+      "setattr-str",
+      "platform.os.path.isdir"
+    ],
+    [
+      "tests/test_web_config_and_filetransfer.py",
+      144,
+      "setattr-str",
+      "platform.os.path.isfile"
+    ],
+    [
+      "tests/test_web_config_and_filetransfer.py",
+      145,
+      "setattr-str",
+      "platform.os.listdir"
+    ],
+    [
+      "tests/test_web_config_and_filetransfer.py",
+      203,
+      "setattr-str",
+      "service.filetransfer.extract_layer_count"
+    ],
+    [
+      "tests/test_web_config_and_filetransfer.py",
+      204,
+      "setattr-str",
+      "service.filetransfer.patch_gcode_time"
+    ],
+    [
+      "tests/test_web_config_and_filetransfer.py",
+      205,
+      "setattr-str",
+      "service.filetransfer.cli.pppp.pppp_open"
+    ],
+    [
+      "tests/test_web_config_and_filetransfer.py",
+      206,
+      "setattr-str",
+      "service.filetransfer.cli.pppp.pppp_send_file"
+    ],
+    [
+      "tests/test_web_helpers_and_api.py",
+      266,
+      "setattr-str",
+      "platform.autodetect_login_path"
+    ],
+    [
+      "tests/test_web_helpers_and_api.py",
+      267,
+      "setattr-str",
+      "config.config_import"
+    ],
+    [
+      "tests/test_web_helpers_and_api.py",
+      291,
+      "setattr-str",
+      "platform.autodetect_login_path"
+    ],
+    [
+      "tests/test_web_helpers_and_api.py",
+      304,
+      "setattr-str",
+      "config.config_login"
+    ],
+    [
+      "tests/test_web_helpers_and_api.py",
+      468,
+      "setattr(web_module)",
+      "_get_console_log_buffer"
+    ],
+    [
+      "tests/test_web_helpers_and_api.py",
+      808,
+      "setattr(web_module)",
+      "_get_printer_alert_buffer"
+    ],
+    [
+      "tests/test_web_helpers_and_api.py",
+      935,
+      "setattr-str",
+      "cli.mqtt.mqtt_open"
+    ],
+    [
+      "tests/test_web_helpers_and_api.py",
+      936,
+      "setattr-str",
+      "cli.mqtt.mqtt_file_list_probe"
+    ],
+    [
+      "tests/test_web_helpers_and_api.py",
+      853,
+      "setattr-str",
+      "_ffmpeg_available"
+    ],
+    [
+      "tests/test_web_helpers_and_api.py",
+      899,
+      "setattr-str",
+      "_ffmpeg_available"
+    ],
+    [
+      "tests/test_websockets_and_debug.py",
+      434,
+      "setattr-str",
+      "service.pppp.probe_pppp"
+    ],
+    [
+      "tests/test_websockets_and_debug.py",
+      435,
+      "setattr-str",
+      "time.time"
+    ],
+    [
+      "tests/test_websockets_and_debug.py",
+      540,
+      "setattr-str",
+      "service.pppp.probe_pppp"
+    ],
+    [
+      "tests/test_websockets_and_debug.py",
+      452,
+      "setattr-str",
+      "_maybe_start_pppp_probe"
+    ],
+    [
+      "tests/test_websockets_and_debug.py",
+      456,
+      "setattr-str",
+      "time.sleep"
+    ],
+    [
+      "tests/test_websockets_and_debug.py",
+      502,
+      "setattr-str",
+      "_maybe_start_pppp_probe"
+    ],
+    [
+      "tests/test_websockets_and_debug.py",
+      503,
+      "setattr-str",
+      "time.time"
+    ],
+    [
+      "tests/test_websockets_and_debug.py",
+      504,
+      "setattr-str",
+      "time.sleep"
+    ],
+    [
+      "tests/test_websockets_and_debug.py",
+      600,
+      "setattr-str",
+      "threading.Thread"
+    ],
+    [
+      "tests/test_websockets_and_debug.py",
+      601,
+      "setattr-str",
+      "service.pppp.probe_pppp"
+    ],
+    [
+      "tests/test_websockets_and_debug.py",
+      680,
+      "setattr-str",
+      "_read_printer_report"
+    ]
+  ],
+  "mp_sym_counts": {
+    "service.mqtt.time.monotonic": 15,
+    "service.timelapse._resolve_ffmpeg_path": 10,
+    "_ffmpeg_path": 8,
+    "camera.capture_camera_snapshot_to_file": 7,
+    "service.timelapse.threading.Thread": 7,
+    "_log_dir": 6,
+    "_filament_swap_start_background": 4,
+    "service.homeassistant.paho_mqtt": 4,
+    "service.video.time.monotonic": 4,
+    "service.timelapse.time.sleep": 4,
+    "get_video_service": 3,
+    "service.mqtt.MqttQueue": 3,
+    "service.video.time.sleep": 3,
+    "service.pppp.cli.pppp.probe_printer_ip": 3,
+    "service.pppp.cli.pppp.lan_search": 3,
+    "service.filetransfer.cli.pppp.pppp_open": 3,
+    "set_printer_light_state": 3,
+    "service.pppp.probe_pppp": 3,
+    "webserver": 2,
+    "_wait_for_filament_swap_home": 2,
+    "_wait_for_filament_swap_motion": 2,
+    "_wait_for_filament_swap_z_lift": 2,
+    "_wait_for_filament_service_nozzle_target": 2,
+    "service.mqtt.app.record_printer_alert": 2,
+    "service.mqtt.time.sleep": 2,
+    "_probe_printer_storage_files": 2,
+    "_fetch_remote_image": 2,
+    "_video_has_recent_frame": 2,
+    "_read_printer_report": 2,
+    "service.filetransfer.FileTransferService": 2,
+    "service.pppp.PPPPService": 2,
+    "service.filetransfer.extract_layer_count": 2,
+    "service.filetransfer.patch_gcode_time": 2,
+    "service.filetransfer.cli.pppp.pppp_send_file": 2,
+    "config.cli.config.import_config_from_server": 2,
+    "config.cli.config.fetch_config_by_login": 2,
+    "platform.current_platform": 2,
+    "platform.os.path.expandvars": 2,
+    "platform.os.path.isdir": 2,
+    "platform.os.path.isfile": 2,
+    "platform.os.listdir": 2,
+    "platform.autodetect_login_path": 2,
+    "_ffmpeg_available": 2,
+    "time.time": 2,
+    "_maybe_start_pppp_probe": 2,
+    "time.sleep": 2,
+    "_resolve_camera_settings": 1,
+    "_local_web_host_port": 1,
+    "camera._run_ffmpeg_snapshot": 1,
+    "FILAMENT_SERVICE_SWAP_COOLDOWN_DELAY_S": 1,
+    "_wait_for_filament_service_nozzle": 1,
+    "_run_legacy_swap_unload": 1,
+    "FILAMENT_SWAP_CANCEL_JOIN_TIMEOUT_S": 1,
+    "_assert_filament_service_ready": 1,
+    "service.homeassistant.threading.Thread": 1,
+    "service.mqtt.AppriseNotifier": 1,
+    "service.mqtt.PrintHistory": 1,
+    "service.mqtt.TimelapseService": 1,
+    "service.mqtt.HomeAssistantService": 1,
+    "camera.open_external_mjpeg_stream": 1,
+    "camera.iter_mjpeg_frames": 1,
+    "camera.stop_external_mjpeg_stream": 1,
+    "_collect_printer_gcode_output": 1,
+    "register_services": 1,
+    "cli.config.resolve_api_key": 1,
+    "app.run": 1,
+    "app.context_processor": 1,
+    "os.getenv": 1,
+    "token": 1,
+    "service.video.VideoQueue": 1,
+    "service.filament.FilamentStore": 1,
+    "lib.service.log.exception": 1,
+    "lib.service.log.error": 1,
+    "lib.service.log.warning": 1,
+    "lib.service.time.monotonic": 1,
+    "service.video.Xzyh": 1,
+    "service.pppp.Xzyh.parse": 1,
+    "service.pppp.Aabb.parse": 1,
+    "notifications.AppriseNotifier": 1,
+    "AppriseClient": 1,
+    "AppriseClient._post": 1,
+    "_open_file_with_default_app": 1,
+    "service.timelapse.shutil.which": 1,
+    "service.timelapse.subprocess.run": 1,
+    "service.timelapse.os.listdir": 1,
+    "config.config_import": 1,
+    "config.config_login": 1,
+    "_get_console_log_buffer": 1,
+    "_get_printer_alert_buffer": 1,
+    "cli.mqtt.mqtt_open": 1,
+    "cli.mqtt.mqtt_file_list_probe": 1,
+    "threading.Thread": 1
+  },
+  "direct_private_refs": {
+    "_filament_service_temp": 3,
+    "_format_filament_swap_command": 2,
+    "_api_key_fingerprint": 2,
+    "_maybe_start_pppp_probe": 2,
+    "_read_bed_leveling_grid": 1,
+    "_read_printer_report": 1,
+    "_read_printer_settings_summary": 1,
+    "_PROTECTED_GET_PATHS": 1,
+    "_AccessLogNoiseFilter": 1,
+    "_ConsoleLogBuffer": 1,
+    "_PrinterAlertBuffer": 1,
+    "_build_command_group": 1,
+    "_build_filament_move_gcode": 1,
+    "_clean_printer_report_output": 1,
+    "_configure_request_limits": 1,
+    "_deep_update": 1,
+    "_env_int": 1,
+    "_extract_report_commands": 1,
+    "_filament_service_length": 1,
+    "_format_signed_mm": 1,
+    "_hotend_nozzle_max_c": 1,
+    "_probe_printer_storage_files": 1,
+    "_parse_z_offset_mm": 1,
+    "_resolve_apprise": 1,
+    "_safe_same_site_redirect_target": 1,
+    "_serialize_z_offset_state": 1,
+    "_set_printer_z_offset": 1,
+    "_z_offset_mm_to_steps": 1,
+    "_z_offset_steps_to_mm": 1,
+    "_pppp_probe_interval": 1,
+    "_validate_ws_auth": 1
+  },
+  "direct_public_refs": {
+    "app": 71,
+    "mqtt_service_name": 13,
+    "video_service_name": 10,
+    "pppp_service_name": 3,
+    "register_services": 1,
+    "webserver": 1,
+    "get_video_service": 1,
+    "resolve_video_service_name": 1,
+    "resolve_pppp_service_name": 1,
+    "get_mqtt_service": 1,
+    "get_pppp_service": 1
+  }
+}

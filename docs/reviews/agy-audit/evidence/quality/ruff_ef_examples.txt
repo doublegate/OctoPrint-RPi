@@ -1,0 +1,6 @@
+9	F401	[*] unused-import
+3	F541	[*] f-string-missing-placeholders
+1	E722	[ ] bare-except
+1	F841	[ ] unused-variable
+Found 14 errors.
+[*] 12 fixable with `--fix` (1 unsafe fix available with `--fix --unsafe-fixes`).

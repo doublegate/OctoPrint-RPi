@@ -8,9 +8,19 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ## [Unreleased]
 
-The first public release will be v1.12.0, alongside the fork's v1.12.0.
+## [1.12.0] - 2026-12-08
+
+The first public release, paired with ankerctl 1.12.0 (the fork's security release). Everything
+below accumulated since the repository was published.
 
 ### Added
+
+- **The full audit is published**: the main report, the seven viewpoint sub-reports, the
+  adversarial review and the raw evidence under `docs/reviews/agy-audit/`, with host names,
+  addresses, paths and key material replaced by placeholders. The to-dos and the traceability
+  table link to it, and security findings carry their original titles again.
+- `.gitignore`: coverage data (`.coverage`, `htmlcov/`). Seven benchmark `default.json` files in
+  the audit evidence stay out by the existing rule that keeps ankerctl configs out of commits.
 
 - `docs/reference/performance.md`: before and after numbers of the v1.15.0 performance work
   (PPPP hot path, web requests, print history, cameras and timelapse) and the fork benchmarks that
@@ -97,6 +107,19 @@ For ankerctl 1.11.2:
 
 ### Security
 
+- **Caddy's upload exemption needs an `X-Api-Key` header.** `POST /api/files/local` skips basic
+  auth only when the request carries the header, so anonymous requests are answered by Caddy
+  and never reach ankerctl; its body is capped at `UPLOAD_MAX_MB` + 5 MB, and the server gets
+  read-header (10 s) and idle (2 min) timeouts (ADR 0008, amending ADR 0004).
+- **`ANKERCTL_TRUST_PROXY=true`** is rendered into `/etc/ankerctl.env`: Caddy is the only way
+  in, so ankerctl 1.12 makes the session cookie HTTPS-only and its wrong-key lockout sees each
+  client instead of Caddy's loopback address. Older ankerctl ignores it.
+- **WebSockets work through Caddy.** `/ws/*` is exempt from basic auth, because browsers do
+  not answer a basic-auth challenge on a WebSocket handshake; ankerctl 1.12 refuses
+  cross-origin and unauthenticated handshakes before the upgrade. This Caddyfile needs
+  ankerctl 1.12 or later (ADR 0008).
+- SECURITY.md records the coordinated disclosure: reported 2026-11-29, fixed in ankerctl
+  1.12.0, report published with this release.
 - The provisioning script never prints secrets: it printed `ANKERCTL_API_KEY` whenever it
   rewrote `/etc/ankerctl.env` and printed newly generated Caddy passwords. A new password now
   goes to `/root/caddy-basic-auth-password.txt` (root, 0600) to be read once and deleted; an

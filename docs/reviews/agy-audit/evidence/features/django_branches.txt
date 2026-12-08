@@ -1,0 +1,6 @@
+codex/add-fan-telemetry 8265d72
+dependabot/github_actions/github-actions-0c219a018e c55d0eb
+dependabot/pip/python-dependencies-6959cb495f c4a2bb0
+fix/forward-to-ha-phantom-complete b173f8a
+fix/mqtt-cpu-hotloop e2be753
+master 0c34c9e

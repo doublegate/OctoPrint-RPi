@@ -1,0 +1,210 @@
+========================================
+DJANGO1982 #110
+TITLE: Fix uploads failing while another printer records a timelapse.
+STATE: closed
+AUTHOR: P0k3sm0t
+URL: https://github.com/Django1982/ankermake-m5-protocol/pull/110
+CREATED: 2026-09-20T15:35:21Z
+BODY:
+- Assign separate local UDP ports to LAN sessions and discovery sockets to prevent reply conflicts.
+- Ignore packets from other printers to keep each connection attached to its intended printer.
+- Update firewall documentation for dynamically assigned local ports.
+- Add regression tests for concurrent connections and packet filtering.
+Validation: 88 tests passed. Testing with physical printers is still pending.
+
+========================================
+DJANGO1982 #114
+TITLE: Offline stack fixes (healthcheck TLS, pinned broker hosts) + M5C test report
+STATE: open
+AUTHOR: meowteusz
+URL: https://github.com/Django1982/ankermake-m5-protocol/pull/114
+CREATED: 2026-10-08T19:05:29Z
+BODY:
+Three small fixes found while bringing up `docker-compose_offline.yaml` on an **M5C** (fw V3.1.56), plus a test report for that model.
+
+### Changes
+- **Mosquitto healthcheck never passes.** `mosquitto_sub --insecure` without `--cafile` doesn't enable TLS, so the probe sends plaintext to the TLS listener (`SSL routines::wrong version number` in the broker log). The container stays `unhealthy` and `ankerctl` never starts because of `depends_on: service_healthy`. Fix: add `--cafile /mosquitto/certs/ca-cert.pem`.
+- **ankerctl can reach Anker's real broker even with DNS rewrites in place.** On a host whose own resolver doesn't follow the LAN rewrite (here: systemd-resolved cache and Tailscale DNS on the Docker host), `make-mqtt.ankermake.com` resolves to Anker. Their broker cert is self-signed, so with `ANKERCTL_MQTT_CA_CERT` pinned you get an endless `CERTIFICATE_VERIFY_FAILED ... self-signed certificate` loop. Fix: pin `make-mqtt[-eu].ankermake.com` to `127.0.0.1` with `extra_hosts` on the ankerctl service. Mosquitto runs on the same host anyway (host networking), and the printer still gets there through LAN DNS.
+- **Leftover German UI string.** The auto-leveling progress said `Punkt N / 50`. Changed it to `Point` and added `setup.autolevel_progress` to `static/i18n/
+========================================
+DJANGO1982 #115
+TITLE: Add AnkerMake PLA+ filament profiles to the default filament store
+STATE: open
+AUTHOR: meowteusz
+URL: https://github.com/Django1982/ankermake-m5-protocol/pull/115
+CREATED: 2026-10-08T19:24:02Z
+BODY:
+Adds the five AnkerMake-branded PLA+ filaments to the built-in filament store, alongside the four generics.
+
+| Profile | Nozzle 1st / other | Bed | Retract | Max vol. |
+|---|---|---|---|---|
+| AnkerMake PLA+ Basic | 230 / 200 | 65 | 0.8 @ 60 | 22 |
+| AnkerMake PLA+ Matte | 230 / 210 | 65 | 0.8 @ 60 | 22 |
+| AnkerMake PLA+ Metallic | 220 / 200 | 60 | 1.0 @ 50 | 20 |
+| AnkerMake PLA+ Silk | 230 / 210 | 65 | 0.5 @ 20 | 13 |
+| AnkerMake PLA+ Glitter | 230 / 200 | 65 | 0.8 @ 60 | 22 |
+
+### Source
+- Values come from AnkerMake/eufyMake Studio's bundled profiles (`profiles/Anker-ini/AnkerMake base/base.ini`, AGPL-3.0, source at https://github.com/eufymake/eufyMake-PrusaSlicer-Release), resolved through their inheritance chain. They're for the stock 0.4 mm brass nozzle.
+- Colour variants differ only in colour, so there's one profile per family.
+- Retraction falls back to the M5/M5C machine default (0.8 mm @ 60 mm/s) unless the family overrides it.
+- Fan is 100/100. Studio ships pressure advance off, so it's 0 here.
+- Studio has no volumetric cap (0 = unlimited). The caps above are the peak flows Studio's own M5C "Fast" process profiles push, rounded down.
+- I printed with these settings in eufyMake Studio on an M5C with the stock brass nozzle without issues.
+
+### Existing installs
+`
+========================================
+DJANGO1982 #121
+TITLE: Misc, fixes.
+STATE: open
+AUTHOR: P0k3sm0t
+URL: https://github.com/Django1982/ankermake-m5-protocol/pull/121
+CREATED: 2026-11-16T02:41:49Z
+BODY:
+Added Open all cameras beside the camera source dropdown. It opens a resizable window with all printer feeds side by side. Closing it leaves active timelapses running.
+Added a status overlay to each feed with print state, filename, progress, estimated time left, and nozzle and bed temperatures.
+Fixed the MQTT, PPPP, VIDEO, and CTRL badges so each reflects its own connection status.
+Added a LAN discovery fallback for camera connections and file uploads.
+Added a Windows Firewall setup helper that asks for administrator approval, adds a rule scoped to the selected printer, and lets users test the connection.
+
+========================================
+DJANGO1982 #123
+TITLE: Silent-printer MQTT watchdog marks all HA entities unavailable every ~6.5 min
+STATE: open
+AUTHOR: ronschaeffer
+URL: https://github.com/Django1982/ankermake-m5-protocol/issues/123
+CREATED: 2026-11-17T08:00:10Z
+BODY:
+**Version:** 1.11.1 (`ghcr.io/django1982/ankermake-m5-protocol:1.11.1`), Home Assistant MQTT integration enabled.
+
+### What happens
+When the printer sends no MQTT messages for 90 s (idle, heating, or powered off), `worker_run()` in `web/service/mqtt.py` raises `ServiceRestartSignal`. The holdoff grows to a 300 s cap (1 s ×3, then 60/120/240/300 s), so the service keeps restarting every ~390 s for as long as the printer stays quiet.
+
+Each restart goes through `worker_stop()`, which calls `self._ha.stop()`. That publishes `offline` to the HA availability topic and disconnects from the HA broker. On restart the bridge reconnects, publishes `online`, re-publishes discovery and re-sends the retained last state.
+
+### Effect in Home Assistant
+Every `ankermake_m5_*` entity goes `unavailable` for about 0.1 s every ~6.5 min, then returns with the previous values. Anything watching state changes sees the old status (for example `complete`) come back as if it were new, even though the HA broker connection was never down. Only the printer link was quiet.
+
+### Log excerpt
+```
+MQTT: No messages for 90 s (connection age 90 s, silent_count=41) — reconnecting in 300 s
+MqttQueue[0]: Service requested restart.
+...
+HA MQTT: disconnected
+MqttQueue[0]: Worker stopped
+Connecting
+========================================
+DJANGO1982 #124
+TITLE: Keep HA bridge online across silent-printer watchdog restarts
+STATE: open
+AUTHOR: ronschaeffer
+URL: https://github.com/Django1982/ankermake-m5-protocol/pull/124
+CREATED: 2026-11-17T08:07:36Z
+BODY:
+Fixes #123.
+
+### Problem
+When the printer is quiet on MQTT for 90 s (idle, heating or powered off), the watchdog in `worker_run()` raises `ServiceRestartSignal`. `worker_stop()` then calls `self._ha.stop()`, which publishes availability `offline` and disconnects from the HA broker. HA entities flap to `unavailable` every ~390 s and come back with stale retained state, even though the HA broker link was never down.
+
+### Change
+- `worker_run()` sets `self._watchdog_restart = True` just before raising the watchdog `ServiceRestartSignal`.
+- `worker_stop()` still sets `mqtt_connected=False` and notifies timelapse. It skips `self._ha.stop()` when the stop came from a watchdog restart **and** the service is still wanted. The flag is always cleared.
+- `worker_start()` needs no change: `HomeAssistantService.start()` is already a no-op when a client exists, and `update_state(mqtt_connected=True)` flips the binary sensor back.
+- A real stop (`wanted=False`, including a stop during the holdoff) and every other restart path still tear the HA bridge down as before.
+
+### Tests
+Three new tests in `tests/test_mqttqueue_service.py`:
+- a watchdog restart keeps the bridge;
+- a watchdog restart followed by a service stop tears it down;
+- a regular `worker_stop` tears it down.
+
+The full suite pass
+========================================
+DJANGO1982 #125
+TITLE: MQTT reconnect during heat-up loses the pending print start; pre-print progress 100 is then recorded as a finished print
+STATE: open
+AUTHOR: ronschaeffer
+URL: https://github.com/Django1982/ankermake-m5-protocol/issues/125
+CREATED: 2026-11-17T08:29:50Z
+BODY:
+**Version:** 1.11.1, AnkerMake M5, print uploaded and started through ankerctl.
+
+### What happens
+An MQTT reconnect between upload and the real print start makes ankerctl forget that a print is pending. The printer's pre-print progress is then taken as the print itself, and when it reaches 100 it is recorded as a finished print.
+
+1. The upload succeeds and `mark_pending_print_start()` sets `PREPARING`.
+2. The printer is quiet while heating, so the silent-printer watchdog (#123) restarts the MQTT service. `worker_start()` calls `_reset_print_state()`, and `PREPARING` becomes `IDLE`. Telemetry can't re-derive a pending start, unlike an active print.
+3. The pre-print phase (heating, homing, auto-levelling) reports ct=1001 progress 0 → 100 for the same task. From `IDLE`, the first report activates `PRINTING` (`_transition_to_active`), skipping `PRE_PRINT`, where ct=1001 would be ignored.
+4. Progress reaches 100 while `PRINTING`, so the task is recorded as finished in history, `EVENT_PRINT_FINISHED` fires, and HA `print_status` goes to `complete`.
+5. When the real print starts, ct=1000 value=1 is ignored as a "bare start after completion" and the start as a duplicate for a completed task.
+
+### Log (2026-11-16)
+```
+22:0
+========================================
+DJANGO1982 #126
+TITLE: Keep a pending print start across MQTT reconnects; don't record pre-print progress 100 as a finish
+STATE: open
+AUTHOR: ronschaeffer
+URL: https://github.com/Django1982/ankermake-m5-protocol/pull/126
+CREATED: 2026-11-17T08:30:33Z
+BODY:
+Fixes #125.
+
+Two commits, each reviewable on its own.
+
+### 1. Keep a pending/pre-print start across MQTT reconnects (main fix)
+- `worker_start()` now calls `_reset_print_state_for_reconnect()`. If the state is `PREPARING` or `PRE_PRINT` and the start was marked less than `PENDING_START_RECONNECT_KEEP_SEC` (900 s) ago, it keeps the state, filename, task id, archive and preview info. Otherwise it resets as before.
+- `mark_pending_print_start()` and the ct=1044 early-activation path record `_pending_start_marked_at`.
+- An active print (`PRINTING`/`PAUSED`) is still reset on reconnect, because telemetry re-derives it.
+
+### 2. Hold a progress-100 finish briefly (backstop)
+For prints that reach `PRINTING` without a pending start, such as prints started from the printer screen or another client:
+- In `PRINTING`, progress ≥ 100 now starts a `PROGRESS_COMPLETE_GRACE_SEC` (300 s) hold instead of finishing immediately.
+- If progress drops back below 100, the print continues.
+- ct=1000 value=0 still finishes immediately, and `_reset_print_state()` clears the hold, so there is never a double finish.
+- `worker_run()` finalises the finish when the hold expires.
+- HA stays `printing` during the hold.
+
+The cost is that a printer which never sends ct=1000
+========================================
+DJANGO1982 #127
+TITLE: Fix HA "MQTT connected" and "PPPP connected" sensors always reading off
+STATE: open
+AUTHOR: ronschaeffer
+URL: https://github.com/Django1982/ankermake-m5-protocol/pull/127
+CREATED: 2026-11-17T08:57:59Z
+BODY:
+Both HA connection binary sensors read `off` all the time. On 1.11.1 the retained state during a live print shows `"mqtt_connected": false, "pppp_connected": false`.
+
+### `mqtt_connected`
+`worker_start()` calls `self._ha.start()`, which connects asynchronously (`connect_async` + `loop_start`), and then calls `update_state(mqtt_connected=True)` straight away. `update_state()` returned early whenever `_connected` was still False, so the value wasn't even cached, and `_on_connect()` never published state. The True is therefore always lost.
+
+**Fix:** `update_state()` always updates the cached state and only skips the publish while disconnected. `_on_connect()` publishes the cached state after discovery and availability.
+
+### `pppp_connected`
+Nothing ever calls `update_state(pppp_connected=...)`, so the sensor is permanently off.
+
+**Fix:** `MqttQueue.worker_run()` polls the printer's PPPP service every `PPPP_STATE_POLL_SEC` (5 s) and publishes changes. It looks the service up in `app.svc.svcs` by `resolve_pppp_service_name()` and reads `.connected` without borrowing it, so polling never opens or holds a PPPP session. PPPP is mostly on demand, so the sensor shows when a session (video, upload) is actually up.
+
+### Tests
+- An update made before connect is cached and publis
+========================================
+DJANGO1982 #128
+TITLE: Make the HA mqtt_connected / pppp_connected sensors report real link state
+STATE: open
+AUTHOR: ronschaeffer
+URL: https://github.com/Django1982/ankermake-m5-protocol/pull/128
+CREATED: 2026-11-27T23:13:23Z
+BODY:
+Follow-up to #123 / #124. The two Home Assistant binary sensors don't report anything useful today:
+
+- **`mqtt_connected` never turns on.** `worker_start()` calls `update_state(mqtt_connected=True)` right after `self._ha.start()`. The HA client connects with `connect_async()`, so `_connected` is still `False` at that point and `update_state()` returns without caching or publishing anything. The value is lost and HA keeps showing `off`.
+- **Even when it gets through, it means "ankerctl reached a broker", not "the printer is talking".** With a local broker (or once #124 keeps the HA bridge up), the broker accepts the connection while the printer is powered off, so the sensor would sit at `on` with no printer.
+- **`pppp_connected` is declared and published but never updated anywhere,** so it is always `off`.
+
+### Changes
+- `HomeAssistantService.update_state()` keeps the cached state up to date while the broker link is still coming up. `_on_connect()` publishes the cached state once connected, so early updates aren't lost.
+- `MqttQueue`: `mqtt_connected` turns `on` with the first message received from the printer and `off` in `worker_stop()`. `worker_start()` no longer sets it on broker connect.
+- `PPPPService` reports `pppp_connected` to the HA bridge when the PPPP 

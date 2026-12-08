@@ -1,0 +1,6 @@
+16	PLR2044	[*] empty-comment
+ 3	I001   	[*] unsorted-imports
+ 3	F401   	[*] unused-import
+ 1	RUF012 	[ ] mutable-class-default
+Found 23 errors.
+[*] 22 fixable with `--fix`.

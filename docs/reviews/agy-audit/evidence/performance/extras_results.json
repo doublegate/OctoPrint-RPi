@@ -1,0 +1,22 @@
+{
+  "25mb_orca_footer": {
+    "lines": 730229,
+    "size_mib": 25.0,
+    "patch_gcode_time_ms": 312.05,
+    "extract_layer_count_ms": 79.69,
+    "extract_filament_info_ms": 302.6,
+    "extract_gcode_thumbnail_ms": 139.4
+  },
+  "25mb_prusa_no_hdr": {
+    "lines": 730227,
+    "size_mib": 25.0,
+    "patch_gcode_time_ms": 265.55,
+    "extract_layer_count_ms": 71.89,
+    "extract_filament_info_ms": 294.98,
+    "extract_gcode_thumbnail_ms": 161.01
+  },
+  "split_chunks_50mb_fast_slice_ms": 27.86,
+  "split_chunks_50mb_memoryview_ms": 0.17,
+  "recv_1KB_current_us": 6.416,
+  "recv_1KB_no_fstr_no_settimeout_us": 2.456
+}

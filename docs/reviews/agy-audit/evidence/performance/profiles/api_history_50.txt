@@ -1,0 +1,58 @@
+
+  _     ._   __/__   _ _  _  _ _/_   Recorded: 13:49:54  Samples:  2224
+ /_//_/// /_\ / //_// / //_'/ //     Duration: 1.133     CPU time: 1.122
+/   _/                      v5.1.4
+
+Profile at <scratch>/agy-scratch/vp4/bench_flask.py:275
+
+1.1329 main  bench_flask.py:145
+`- 1.1324 <lambda>  bench_flask.py:259
+   `- 1.1324 FlaskClient.get  werkzeug/test.py:1163
+         [16 frames hidden]  flask, werkzeug, json
+            0.9955 Flask.dispatch_request  flask/app.py:879
+            `- 0.9934 app_api_history  web/__init__.py:4789
+               |- 0.7124 PrintHistory.get_history  web/service/history.py:651
+               |  |- 0.6241 <listcomp>  web/service/history.py:673
+               |  |  `- 0.6211 PrintHistory._decorate_entry  web/service/history.py:354
+               |  |     |- 0.2924 PrintHistory._archive_abspath  web/service/history.py:286
+               |  |     |  `- 0.2817 realpath  <frozen posixpath>:409
+               |  |     |        [7 frames hidden]  <frozen posixpath>, <built-in>
+               |  |     |- 0.2827 PrintHistory._thumbnail_abspath  web/service/history.py:302
+               |  |     |  `- 0.2795 PrintHistory._archive_abspath  web/service/history.py:286
+               |  |     |     `- 0.2675 realpath  <frozen posixpath>:409
+               |  |     |           [8 frames hidden]  <frozen posixpath>, <built-in>
+               |  |     |- 0.0240 [self]  web/service/history.py
+               |  |     `- 0.0190 exists  <frozen genericpath>:16
+               |  |        `- 0.0155 stat  <built-in>
+               |  |- 0.0367 Connection.execute  <built-in>
+               |  |- 0.0363 PrintHistory._batch_archive_fallbacks  web/service/history.py:305
+               |  `- 0.0138 Cursor.fetchall  <built-in>
+               |- 0.0970 url_for  flask/helpers.py:195
+               |     [13 frames hidden]  flask, werkzeug, <werkzeug routing>, ...
+               |- 0.0811 _requested_printer_index  web/__init__.py:426
+               |  |- 0.0390 _GeneratorContextManager.__enter__  contextlib.py:132
+               |  |  `- 0.0390 AnkerConfigManager._borrow  cli/config.py:43
+               |  |     `- 0.0390 counting_load  bench_flask.py:137
+               |  |        `- 0.0390 AnkerConfigManager.load  cli/config.py:76
+               |  |           `- 0.0320 load  json/__init__.py:274
+               |  |                 [2 frames hidden]  json
+               |  |                    0.0305 JSONDecoder.raw_decode  json/decoder.py:343
+               |  |                    `- 0.0270 AnkerConfigManager._load_json  cli/config.py:57
+               |  |                       `- 0.0195 Config.from_dict  cli/model.py:237
+               |  |                          `- 0.0115 default_timelapse_config  cli/model.py:52
+               |  `- 0.0255 AnkerConfigManager.open  cli/config.py:106
+               |     `- 0.0220 Config.__init__  <string>:2
+               |        `- 0.0170 default_timelapse_config  cli/model.py:52
+               |- 0.0652 _GeneratorContextManager.__enter__  contextlib.py:132
+               |  `- 0.0642 AnkerConfigManager._borrow  cli/config.py:43
+               |     `- 0.0642 counting_load  bench_flask.py:137
+               |        `- 0.0642 AnkerConfigManager.load  cli/config.py:76
+               |           `- 0.0542 load  json/__init__.py:274
+               |                 [2 frames hidden]  json
+               |                    0.0467 JSONDecoder.raw_decode  json/decoder.py:343
+               |                    `- 0.0366 AnkerConfigManager._load_json  cli/config.py:57
+               |                       |- 0.0191 Config.from_dict  cli/model.py:237
+               |                       `- 0.0120 Printer.from_dict  cli/model.py:184
+               |- 0.0156 [self]  web/__init__.py
+               `- 0.0115 AnkerConfigManager.open  cli/config.py:106
+

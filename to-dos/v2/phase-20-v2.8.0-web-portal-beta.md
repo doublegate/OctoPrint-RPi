@@ -8,9 +8,9 @@ alongside the classic UI at its own path, with every feature surfaced.
 ## Sources
 
 - Phase 14's design system, information architecture, performance budgets and stack ADR.
-- `private/reviews/agy-audit/viewpoints/features.md` (maintainer-only): FEAT-14 (PWA, mobile,
+- [`viewpoints/features.md`](../../docs/reviews/agy-audit/viewpoints/features.md): FEAT-14 (PWA, mobile,
   session-expiry UX), delivered properly here.
-- `private/reviews/agy-audit/viewpoints/performance.md` (maintainer-only): PERF-12 (front-end
+- [`viewpoints/performance.md`](../../docs/reviews/agy-audit/viewpoints/performance.md): PERF-12 (front-end
   costs to beat).
 
 ## Sprints

@@ -10,7 +10,7 @@ alongside (not replacing) today's MQTT Discovery.
 - [`fork-survey`](../../docs/reviews/fork-survey/index.md) §5 item 8: neekolascmd `3ef5167`,
   `b796052` and Gentoshi `c870604`, `f0f141d` (`custom_components/ankermake`). Rated low
   priority there because MQTT Discovery is mature; confirm demand before building.
-- `private/reviews/agy-audit/viewpoints/operations.md` (maintainer-only): OPS-14 (add-on
+- [`viewpoints/operations.md`](../../docs/reviews/agy-audit/viewpoints/operations.md): OPS-14 (add-on
   privileges, addressed in phase 7).
 
 ## Sprints

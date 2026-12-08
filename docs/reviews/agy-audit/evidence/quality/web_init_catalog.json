@@ -1,0 +1,2137 @@
+{
+  "total_lines": 6182,
+  "classes": [
+    {
+      "name": "_AccessLogNoiseFilter",
+      "start": 49,
+      "end": 63,
+      "loc": 15,
+      "methods": [
+        "filter"
+      ]
+    },
+    {
+      "name": "_ConsoleLogBuffer",
+      "start": 72,
+      "end": 124,
+      "loc": 53,
+      "methods": [
+        "__init__",
+        "max_lines",
+        "append",
+        "snapshot"
+      ]
+    },
+    {
+      "name": "_ConsoleLogFormatter",
+      "start": 127,
+      "end": 144,
+      "loc": 18,
+      "methods": [
+        "format"
+      ]
+    },
+    {
+      "name": "_ConsoleLogBufferHandler",
+      "start": 147,
+      "end": 159,
+      "loc": 13,
+      "methods": [
+        "__init__",
+        "emit"
+      ]
+    },
+    {
+      "name": "_PrinterAlertBuffer",
+      "start": 162,
+      "end": 252,
+      "loc": 91,
+      "methods": [
+        "__init__",
+        "max_entries",
+        "append",
+        "snapshot"
+      ]
+    },
+    {
+      "name": "_FilamentSwapCancelled",
+      "start": 1745,
+      "end": 1746,
+      "loc": 2,
+      "methods": []
+    }
+  ],
+  "functions": [
+    {
+      "name": "_configure_access_log_noise",
+      "start": 66,
+      "end": 69,
+      "loc": 4,
+      "decos": []
+    },
+    {
+      "name": "_default_pppp_probe_state",
+      "start": 302,
+      "end": 309,
+      "loc": 8,
+      "decos": []
+    },
+    {
+      "name": "_env_int",
+      "start": 317,
+      "end": 333,
+      "loc": 17,
+      "decos": []
+    },
+    {
+      "name": "_ffmpeg_path",
+      "start": 336,
+      "end": 355,
+      "loc": 20,
+      "decos": []
+    },
+    {
+      "name": "_ffmpeg_available",
+      "start": 358,
+      "end": 359,
+      "loc": 2,
+      "decos": []
+    },
+    {
+      "name": "_video_has_recent_frame",
+      "start": 370,
+      "end": 389,
+      "loc": 20,
+      "decos": []
+    },
+    {
+      "name": "_active_printer",
+      "start": 392,
+      "end": 405,
+      "loc": 14,
+      "decos": []
+    },
+    {
+      "name": "_resolve_camera_settings",
+      "start": 408,
+      "end": 418,
+      "loc": 11,
+      "decos": []
+    },
+    {
+      "name": "_camera_feature_available",
+      "start": 421,
+      "end": 423,
+      "loc": 3,
+      "decos": []
+    },
+    {
+      "name": "_requested_printer_index",
+      "start": 426,
+      "end": 447,
+      "loc": 22,
+      "decos": []
+    },
+    {
+      "name": "_printer_video_supported",
+      "start": 450,
+      "end": 457,
+      "loc": 8,
+      "decos": []
+    },
+    {
+      "name": "_printer_is_unsupported",
+      "start": 460,
+      "end": 483,
+      "loc": 24,
+      "decos": []
+    },
+    {
+      "name": "_get_pppp_probe_state",
+      "start": 486,
+      "end": 506,
+      "loc": 21,
+      "decos": []
+    },
+    {
+      "name": "_build_runtime_state_payload",
+      "start": 509,
+      "end": 515,
+      "loc": 7,
+      "decos": []
+    },
+    {
+      "name": "_build_windows_launcher_bat",
+      "start": 518,
+      "end": 549,
+      "loc": 32,
+      "decos": []
+    },
+    {
+      "name": "_configure_request_limits",
+      "start": 552,
+      "end": 561,
+      "loc": 10,
+      "decos": []
+    },
+    {
+      "name": "_get_console_log_buffer",
+      "start": 567,
+      "end": 588,
+      "loc": 22,
+      "decos": []
+    },
+    {
+      "name": "_get_printer_alert_buffer",
+      "start": 591,
+      "end": 597,
+      "loc": 7,
+      "decos": []
+    },
+    {
+      "name": "_record_printer_alert",
+      "start": 600,
+      "end": 619,
+      "loc": 20,
+      "decos": []
+    },
+    {
+      "name": "_mark_session_authenticated",
+      "start": 631,
+      "end": 643,
+      "loc": 13,
+      "decos": []
+    },
+    {
+      "name": "_api_key_fingerprint",
+      "start": 646,
+      "end": 655,
+      "loc": 10,
+      "decos": []
+    },
+    {
+      "name": "_session_is_authenticated",
+      "start": 658,
+      "end": 665,
+      "loc": 8,
+      "decos": []
+    },
+    {
+      "name": "_service_printer_index",
+      "start": 692,
+      "end": 700,
+      "loc": 9,
+      "decos": []
+    },
+    {
+      "name": "mqtt_service_name",
+      "start": 703,
+      "end": 705,
+      "loc": 3,
+      "decos": []
+    },
+    {
+      "name": "_mqtt_service_candidates",
+      "start": 708,
+      "end": 727,
+      "loc": 20,
+      "decos": []
+    },
+    {
+      "name": "video_service_name",
+      "start": 730,
+      "end": 732,
+      "loc": 3,
+      "decos": []
+    },
+    {
+      "name": "_video_service_candidates",
+      "start": 735,
+      "end": 753,
+      "loc": 19,
+      "decos": []
+    },
+    {
+      "name": "pppp_service_name",
+      "start": 756,
+      "end": 758,
+      "loc": 3,
+      "decos": []
+    },
+    {
+      "name": "_pppp_service_candidates",
+      "start": 761,
+      "end": 779,
+      "loc": 19,
+      "decos": []
+    },
+    {
+      "name": "borrow_mqtt",
+      "start": 783,
+      "end": 797,
+      "loc": 15,
+      "decos": [
+        "contextmanager"
+      ]
+    },
+    {
+      "name": "borrow_pppp",
+      "start": 801,
+      "end": 820,
+      "loc": 20,
+      "decos": [
+        "contextmanager"
+      ]
+    },
+    {
+      "name": "stream_mqtt",
+      "start": 823,
+      "end": 833,
+      "loc": 11,
+      "decos": []
+    },
+    {
+      "name": "get_mqtt_service",
+      "start": 836,
+      "end": 843,
+      "loc": 8,
+      "decos": []
+    },
+    {
+      "name": "borrow_videoqueue",
+      "start": 847,
+      "end": 861,
+      "loc": 15,
+      "decos": [
+        "contextmanager"
+      ]
+    },
+    {
+      "name": "stream_videoqueue",
+      "start": 864,
+      "end": 879,
+      "loc": 16,
+      "decos": []
+    },
+    {
+      "name": "get_video_service",
+      "start": 882,
+      "end": 889,
+      "loc": 8,
+      "decos": []
+    },
+    {
+      "name": "get_pppp_service",
+      "start": 892,
+      "end": 899,
+      "loc": 8,
+      "decos": []
+    },
+    {
+      "name": "_send_pppp_light_state",
+      "start": 902,
+      "end": 905,
+      "loc": 4,
+      "decos": []
+    },
+    {
+      "name": "_await_pppp_connected",
+      "start": 908,
+      "end": 920,
+      "loc": 13,
+      "decos": []
+    },
+    {
+      "name": "_call_videoqueue_light_state",
+      "start": 923,
+      "end": 925,
+      "loc": 3,
+      "decos": []
+    },
+    {
+      "name": "_send_light_via_videoqueue_session",
+      "start": 928,
+      "end": 962,
+      "loc": 35,
+      "decos": []
+    },
+    {
+      "name": "set_printer_light_state",
+      "start": 965,
+      "end": 1012,
+      "loc": 48,
+      "decos": []
+    },
+    {
+      "name": "resolve_video_service_name",
+      "start": 1015,
+      "end": 1025,
+      "loc": 11,
+      "decos": []
+    },
+    {
+      "name": "resolve_pppp_service_name",
+      "start": 1028,
+      "end": 1038,
+      "loc": 11,
+      "decos": []
+    },
+    {
+      "name": "iter_mqtt_services",
+      "start": 1041,
+      "end": 1052,
+      "loc": 12,
+      "decos": []
+    },
+    {
+      "name": "_stop_switchable_services",
+      "start": 1055,
+      "end": 1078,
+      "loc": 24,
+      "decos": []
+    },
+    {
+      "name": "_deep_update",
+      "start": 1081,
+      "end": 1091,
+      "loc": 11,
+      "decos": []
+    },
+    {
+      "name": "_resolve_notifications",
+      "start": 1094,
+      "end": 1095,
+      "loc": 2,
+      "decos": []
+    },
+    {
+      "name": "_resolve_apprise",
+      "start": 1098,
+      "end": 1104,
+      "loc": 7,
+      "decos": []
+    },
+    {
+      "name": "_resolve_filament_service_settings",
+      "start": 1107,
+      "end": 1116,
+      "loc": 10,
+      "decos": []
+    },
+    {
+      "name": "_printer_sn",
+      "start": 1214,
+      "end": 1218,
+      "loc": 5,
+      "decos": []
+    },
+    {
+      "name": "_hotend_all_metal_enabled",
+      "start": 1221,
+      "end": 1232,
+      "loc": 12,
+      "decos": []
+    },
+    {
+      "name": "_hotend_nozzle_max_c",
+      "start": 1235,
+      "end": 1257,
+      "loc": 23,
+      "decos": []
+    },
+    {
+      "name": "_filament_service_temp",
+      "start": 1260,
+      "end": 1273,
+      "loc": 14,
+      "decos": []
+    },
+    {
+      "name": "_filament_service_bool",
+      "start": 1276,
+      "end": 1281,
+      "loc": 6,
+      "decos": []
+    },
+    {
+      "name": "_filament_service_length",
+      "start": 1284,
+      "end": 1294,
+      "loc": 11,
+      "decos": []
+    },
+    {
+      "name": "_filament_service_setting_length",
+      "start": 1297,
+      "end": 1301,
+      "loc": 5,
+      "decos": []
+    },
+    {
+      "name": "_filament_service_seconds",
+      "start": 1304,
+      "end": 1316,
+      "loc": 13,
+      "decos": []
+    },
+    {
+      "name": "_filament_service_setting_seconds",
+      "start": 1319,
+      "end": 1323,
+      "loc": 5,
+      "decos": []
+    },
+    {
+      "name": "_normalize_filament_service_settings",
+      "start": 1326,
+      "end": 1353,
+      "loc": 28,
+      "decos": []
+    },
+    {
+      "name": "_filament_service_profile",
+      "start": 1356,
+      "end": 1364,
+      "loc": 9,
+      "decos": []
+    },
+    {
+      "name": "_format_extrusion_mm",
+      "start": 1367,
+      "end": 1369,
+      "loc": 3,
+      "decos": []
+    },
+    {
+      "name": "_filament_swap_advanced_config_path",
+      "start": 1372,
+      "end": 1382,
+      "loc": 11,
+      "decos": []
+    },
+    {
+      "name": "_default_filament_swap_commands",
+      "start": 1385,
+      "end": 1386,
+      "loc": 2,
+      "decos": []
+    },
+    {
+      "name": "_coerce_filament_swap_command",
+      "start": 1389,
+      "end": 1392,
+      "loc": 4,
+      "decos": []
+    },
+    {
+      "name": "_coerce_filament_swap_setting",
+      "start": 1395,
+      "end": 1402,
+      "loc": 8,
+      "decos": []
+    },
+    {
+      "name": "_merge_filament_swap_advanced_config",
+      "start": 1405,
+      "end": 1451,
+      "loc": 47,
+      "decos": []
+    },
+    {
+      "name": "_ensure_filament_swap_advanced_config",
+      "start": 1454,
+      "end": 1478,
+      "loc": 25,
+      "decos": []
+    },
+    {
+      "name": "_load_filament_swap_commands",
+      "start": 1481,
+      "end": 1492,
+      "loc": 12,
+      "decos": []
+    },
+    {
+      "name": "_filament_swap_advanced_settings",
+      "start": 1495,
+      "end": 1497,
+      "loc": 3,
+      "decos": []
+    },
+    {
+      "name": "_filament_swap_advanced_number",
+      "start": 1500,
+      "end": 1513,
+      "loc": 14,
+      "decos": []
+    },
+    {
+      "name": "_filament_swap_command_template",
+      "start": 1516,
+      "end": 1519,
+      "loc": 4,
+      "decos": []
+    },
+    {
+      "name": "_format_filament_swap_command",
+      "start": 1522,
+      "end": 1535,
+      "loc": 14,
+      "decos": []
+    },
+    {
+      "name": "_open_file_with_default_app",
+      "start": 1538,
+      "end": 1547,
+      "loc": 10,
+      "decos": []
+    },
+    {
+      "name": "_build_filament_move_gcode",
+      "start": 1550,
+      "end": 1557,
+      "loc": 8,
+      "decos": []
+    },
+    {
+      "name": "_build_filament_swap_z_lift_gcode",
+      "start": 1560,
+      "end": 1568,
+      "loc": 9,
+      "decos": []
+    },
+    {
+      "name": "_serialize_filament_swap_state",
+      "start": 1571,
+      "end": 1609,
+      "loc": 39,
+      "decos": []
+    },
+    {
+      "name": "_filament_swap_states_locked",
+      "start": 1612,
+      "end": 1642,
+      "loc": 31,
+      "decos": []
+    },
+    {
+      "name": "_filament_swap_state_by_token_locked",
+      "start": 1645,
+      "end": 1659,
+      "loc": 15,
+      "decos": []
+    },
+    {
+      "name": "_filament_swap_state_get",
+      "start": 1662,
+      "end": 1672,
+      "loc": 11,
+      "decos": []
+    },
+    {
+      "name": "_filament_swap_state_set_if_absent",
+      "start": 1675,
+      "end": 1687,
+      "loc": 13,
+      "decos": []
+    },
+    {
+      "name": "_filament_swap_state_update",
+      "start": 1690,
+      "end": 1700,
+      "loc": 11,
+      "decos": []
+    },
+    {
+      "name": "_filament_swap_state_clear",
+      "start": 1703,
+      "end": 1718,
+      "loc": 16,
+      "decos": []
+    },
+    {
+      "name": "_filament_swap_start_background",
+      "start": 1721,
+      "end": 1726,
+      "loc": 6,
+      "decos": []
+    },
+    {
+      "name": "_send_filament_service_gcode",
+      "start": 1729,
+      "end": 1735,
+      "loc": 7,
+      "decos": []
+    },
+    {
+      "name": "_assert_filament_service_ready",
+      "start": 1738,
+      "end": 1742,
+      "loc": 5,
+      "decos": []
+    },
+    {
+      "name": "_wait_for_filament_swap_delay",
+      "start": 1749,
+      "end": 1754,
+      "loc": 6,
+      "decos": []
+    },
+    {
+      "name": "_wait_for_filament_swap_home",
+      "start": 1757,
+      "end": 1759,
+      "loc": 3,
+      "decos": []
+    },
+    {
+      "name": "_filament_swap_motion_wait_s",
+      "start": 1762,
+      "end": 1768,
+      "loc": 7,
+      "decos": []
+    },
+    {
+      "name": "_wait_for_filament_swap_motion",
+      "start": 1771,
+      "end": 1775,
+      "loc": 5,
+      "decos": []
+    },
+    {
+      "name": "_wait_for_filament_swap_z_lift",
+      "start": 1778,
+      "end": 1790,
+      "loc": 13,
+      "decos": []
+    },
+    {
+      "name": "_send_filament_swap_z_lift",
+      "start": 1793,
+      "end": 1810,
+      "loc": 18,
+      "decos": []
+    },
+    {
+      "name": "_send_filament_swap_home_all",
+      "start": 1813,
+      "end": 1828,
+      "loc": 16,
+      "decos": []
+    },
+    {
+      "name": "_wait_for_filament_service_nozzle",
+      "start": 1831,
+      "end": 1865,
+      "loc": 35,
+      "decos": []
+    },
+    {
+      "name": "_wait_for_filament_service_nozzle_target",
+      "start": 1868,
+      "end": 1905,
+      "loc": 38,
+      "decos": []
+    },
+    {
+      "name": "_filament_service_nozzle_target_matches",
+      "start": 1908,
+      "end": 1914,
+      "loc": 7,
+      "decos": []
+    },
+    {
+      "name": "_send_filament_service_nozzle_target",
+      "start": 1917,
+      "end": 1936,
+      "loc": 20,
+      "decos": []
+    },
+    {
+      "name": "_filament_service_manual_swap_temp",
+      "start": 1939,
+      "end": 1945,
+      "loc": 7,
+      "decos": []
+    },
+    {
+      "name": "_run_legacy_swap_unload",
+      "start": 1948,
+      "end": 2158,
+      "loc": 211,
+      "decos": []
+    },
+    {
+      "name": "_run_legacy_swap_load",
+      "start": 2161,
+      "end": 2264,
+      "loc": 104,
+      "decos": []
+    },
+    {
+      "name": "_z_offset_steps_to_mm",
+      "start": 2267,
+      "end": 2270,
+      "loc": 4,
+      "decos": []
+    },
+    {
+      "name": "_z_offset_mm_to_steps",
+      "start": 2273,
+      "end": 2274,
+      "loc": 2,
+      "decos": []
+    },
+    {
+      "name": "_format_signed_mm",
+      "start": 2277,
+      "end": 2278,
+      "loc": 2,
+      "decos": []
+    },
+    {
+      "name": "_serialize_z_offset_state",
+      "start": 2281,
+      "end": 2290,
+      "loc": 10,
+      "decos": []
+    },
+    {
+      "name": "_parse_z_offset_mm",
+      "start": 2293,
+      "end": 2302,
+      "loc": 10,
+      "decos": []
+    },
+    {
+      "name": "_set_printer_z_offset",
+      "start": 2305,
+      "end": 2361,
+      "loc": 57,
+      "decos": []
+    },
+    {
+      "name": "_validate_ws_auth",
+      "start": 2373,
+      "end": 2403,
+      "loc": 31,
+      "decos": []
+    },
+    {
+      "name": "mqtt",
+      "start": 2407,
+      "end": 2436,
+      "loc": 30,
+      "decos": [
+        "sock.route('/ws/mqtt')"
+      ]
+    },
+    {
+      "name": "video",
+      "start": 2440,
+      "end": 2483,
+      "loc": 44,
+      "decos": [
+        "sock.route('/ws/video')"
+      ]
+    },
+    {
+      "name": "_maybe_start_pppp_probe",
+      "start": 2486,
+      "end": 2551,
+      "loc": 66,
+      "decos": []
+    },
+    {
+      "name": "_pppp_probe_interval",
+      "start": 2554,
+      "end": 2564,
+      "loc": 11,
+      "decos": []
+    },
+    {
+      "name": "pppp_state",
+      "start": 2568,
+      "end": 2723,
+      "loc": 156,
+      "decos": [
+        "sock.route('/ws/pppp-state')"
+      ]
+    },
+    {
+      "name": "upload",
+      "start": 2727,
+      "end": 2745,
+      "loc": 19,
+      "decos": [
+        "sock.route('/ws/upload')"
+      ]
+    },
+    {
+      "name": "ctrl",
+      "start": 2749,
+      "end": 2810,
+      "loc": 62,
+      "decos": [
+        "sock.route('/ws/ctrl')"
+      ]
+    },
+    {
+      "name": "video_download",
+      "start": 2814,
+      "end": 2860,
+      "loc": 47,
+      "decos": [
+        "app.get('/video')"
+      ]
+    },
+    {
+      "name": "app_root",
+      "start": 2864,
+      "end": 2946,
+      "loc": 83,
+      "decos": [
+        "app.get('/')"
+      ]
+    },
+    {
+      "name": "app_api_health",
+      "start": 2950,
+      "end": 2952,
+      "loc": 3,
+      "decos": [
+        "app.get('/api/health')"
+      ]
+    },
+    {
+      "name": "app_api_printers",
+      "start": 2956,
+      "end": 2975,
+      "loc": 20,
+      "decos": [
+        "app.get('/api/printers')"
+      ]
+    },
+    {
+      "name": "app_api_printers_lan_search",
+      "start": 2979,
+      "end": 3011,
+      "loc": 33,
+      "decos": [
+        "app.post('/api/printers/lan-search')"
+      ]
+    },
+    {
+      "name": "app_api_set_active_printer",
+      "start": 3015,
+      "end": 3071,
+      "loc": 57,
+      "decos": [
+        "app.post('/api/printers/active')"
+      ]
+    },
+    {
+      "name": "app_api_version",
+      "start": 3075,
+      "end": 3082,
+      "loc": 8,
+      "decos": [
+        "app.get('/api/version')"
+      ]
+    },
+    {
+      "name": "_queue_post_reload_flash",
+      "start": 3085,
+      "end": 3086,
+      "loc": 2,
+      "decos": []
+    },
+    {
+      "name": "_config_import_status_message",
+      "start": 3089,
+      "end": 3113,
+      "loc": 25,
+      "decos": []
+    },
+    {
+      "name": "app_api_ankerctl_config_upload",
+      "start": 3117,
+      "end": 3138,
+      "loc": 22,
+      "decos": [
+        "app.post('/api/ankerctl/config/upload')"
+      ]
+    },
+    {
+      "name": "app_api_ankerctl_config_import_slicer",
+      "start": 3142,
+      "end": 3173,
+      "loc": 32,
+      "decos": [
+        "app.post('/api/ankerctl/config/import-slicer')"
+      ]
+    },
+    {
+      "name": "app_api_ankerctl_config_login",
+      "start": 3177,
+      "end": 3210,
+      "loc": 34,
+      "decos": [
+        "app.post('/api/ankerctl/config/login')"
+      ]
+    },
+    {
+      "name": "app_api_ankerctl_server_reload",
+      "start": 3214,
+      "end": 3257,
+      "loc": 44,
+      "decos": [
+        "app.get('/api/ankerctl/server/reload')"
+      ]
+    },
+    {
+      "name": "app_api_files_local",
+      "start": 3261,
+      "end": 3308,
+      "loc": 48,
+      "decos": [
+        "app.post('/api/files/local')"
+      ]
+    },
+    {
+      "name": "app_api_files_printer",
+      "start": 3312,
+      "end": 3348,
+      "loc": 37,
+      "decos": [
+        "app.get('/api/files/printer')"
+      ]
+    },
+    {
+      "name": "app_api_files_printer_thumbnail",
+      "start": 3352,
+      "end": 3371,
+      "loc": 20,
+      "decos": [
+        "app.get('/api/files/printer/thumbnail')"
+      ]
+    },
+    {
+      "name": "app_api_files_printer_print",
+      "start": 3375,
+      "end": 3405,
+      "loc": 31,
+      "decos": [
+        "app.post('/api/files/printer/print')"
+      ]
+    },
+    {
+      "name": "app_api_ankerctl_config_upload_rate",
+      "start": 3409,
+      "end": 3435,
+      "loc": 27,
+      "decos": [
+        "app.post('/api/ankerctl/config/upload-rate')"
+      ]
+    },
+    {
+      "name": "app_api_notifications_settings",
+      "start": 3439,
+      "end": 3446,
+      "loc": 8,
+      "decos": [
+        "app.get('/api/notifications/settings')"
+      ]
+    },
+    {
+      "name": "app_api_notifications_settings_update",
+      "start": 3450,
+      "end": 3470,
+      "loc": 21,
+      "decos": [
+        "app.post('/api/notifications/settings')"
+      ]
+    },
+    {
+      "name": "app_api_notifications_test",
+      "start": 3474,
+      "end": 3504,
+      "loc": 31,
+      "decos": [
+        "app.post('/api/notifications/test')"
+      ]
+    },
+    {
+      "name": "_enrich_camera_integration",
+      "start": 3507,
+      "end": 3526,
+      "loc": 20,
+      "decos": []
+    },
+    {
+      "name": "app_api_settings_camera",
+      "start": 3530,
+      "end": 3537,
+      "loc": 8,
+      "decos": [
+        "app.get('/api/settings/camera')"
+      ]
+    },
+    {
+      "name": "app_api_settings_camera_update",
+      "start": 3541,
+      "end": 3560,
+      "loc": 20,
+      "decos": [
+        "app.post('/api/settings/camera')"
+      ]
+    },
+    {
+      "name": "app_api_settings_launcher_bat",
+      "start": 3564,
+      "end": 3581,
+      "loc": 18,
+      "decos": [
+        "app.post('/api/settings/launcher-bat')"
+      ]
+    },
+    {
+      "name": "app_api_settings_timelapse",
+      "start": 3585,
+      "end": 3595,
+      "loc": 11,
+      "decos": [
+        "app.get('/api/settings/timelapse')"
+      ]
+    },
+    {
+      "name": "app_api_settings_timelapse_update",
+      "start": 3599,
+      "end": 3627,
+      "loc": 29,
+      "decos": [
+        "app.post('/api/settings/timelapse')"
+      ]
+    },
+    {
+      "name": "app_api_settings_mqtt",
+      "start": 3631,
+      "end": 3640,
+      "loc": 10,
+      "decos": [
+        "app.get('/api/settings/mqtt')"
+      ]
+    },
+    {
+      "name": "app_api_settings_mqtt_update",
+      "start": 3644,
+      "end": 3679,
+      "loc": 36,
+      "decos": [
+        "app.post('/api/settings/mqtt')"
+      ]
+    },
+    {
+      "name": "app_api_settings_filament_service",
+      "start": 3683,
+      "end": 3693,
+      "loc": 11,
+      "decos": [
+        "app.get('/api/settings/filament-service')"
+      ]
+    },
+    {
+      "name": "app_api_settings_filament_service_update",
+      "start": 3697,
+      "end": 3757,
+      "loc": 61,
+      "decos": [
+        "app.post('/api/settings/filament-service')"
+      ]
+    },
+    {
+      "name": "app_api_settings_filament_service_advanced",
+      "start": 3761,
+      "end": 3768,
+      "loc": 8,
+      "decos": [
+        "app.get('/api/settings/filament-service/advanced')"
+      ]
+    },
+    {
+      "name": "app_api_settings_filament_service_advanced_open",
+      "start": 3772,
+      "end": 3790,
+      "loc": 19,
+      "decos": [
+        "app.post('/api/settings/filament-service/advanced/open')"
+      ]
+    },
+    {
+      "name": "_gcode_unsafe_while_printing",
+      "start": 3797,
+      "end": 3812,
+      "loc": 16,
+      "decos": []
+    },
+    {
+      "name": "app_api_printer_gcode",
+      "start": 3816,
+      "end": 3846,
+      "loc": 31,
+      "decos": [
+        "app.post('/api/printer/gcode')"
+      ]
+    },
+    {
+      "name": "app_api_printer_home",
+      "start": 3850,
+      "end": 3862,
+      "loc": 13,
+      "decos": [
+        "app.post('/api/printer/home')"
+      ]
+    },
+    {
+      "name": "app_api_printer_control",
+      "start": 3866,
+      "end": 3888,
+      "loc": 23,
+      "decos": [
+        "app.post('/api/printer/control')"
+      ]
+    },
+    {
+      "name": "app_api_printer_autolevel",
+      "start": 3892,
+      "end": 3898,
+      "loc": 7,
+      "decos": [
+        "app.post('/api/printer/autolevel')"
+      ]
+    },
+    {
+      "name": "app_api_mqtt_reconnect",
+      "start": 3902,
+      "end": 3911,
+      "loc": 10,
+      "decos": [
+        "app.post('/api/mqtt/reconnect')"
+      ]
+    },
+    {
+      "name": "app_api_printer_z_offset",
+      "start": 3915,
+      "end": 3927,
+      "loc": 13,
+      "decos": [
+        "app.get('/api/printer/z-offset')"
+      ]
+    },
+    {
+      "name": "app_api_printer_z_offset_refresh",
+      "start": 3931,
+      "end": 3942,
+      "loc": 12,
+      "decos": [
+        "app.post('/api/printer/z-offset/refresh')"
+      ]
+    },
+    {
+      "name": "app_api_printer_z_offset_set",
+      "start": 3946,
+      "end": 3960,
+      "loc": 15,
+      "decos": [
+        "app.post('/api/printer/z-offset')"
+      ]
+    },
+    {
+      "name": "app_api_printer_z_offset_nudge",
+      "start": 3964,
+      "end": 3985,
+      "loc": 22,
+      "decos": [
+        "app.post('/api/printer/z-offset/nudge')"
+      ]
+    },
+    {
+      "name": "_read_bed_leveling_grid",
+      "start": 3988,
+      "end": 4073,
+      "loc": 86,
+      "decos": []
+    },
+    {
+      "name": "_disconnect_mqtt_client",
+      "start": 4119,
+      "end": 4126,
+      "loc": 8,
+      "decos": []
+    },
+    {
+      "name": "_probe_printer_storage_files",
+      "start": 4129,
+      "end": 4166,
+      "loc": 38,
+      "decos": []
+    },
+    {
+      "name": "_validate_printer_storage_path",
+      "start": 4169,
+      "end": 4181,
+      "loc": 13,
+      "decos": []
+    },
+    {
+      "name": "_fetch_remote_image",
+      "start": 4184,
+      "end": 4201,
+      "loc": 18,
+      "decos": []
+    },
+    {
+      "name": "_proxy_preview_image_response",
+      "start": 4204,
+      "end": 4214,
+      "loc": 11,
+      "decos": []
+    },
+    {
+      "name": "_clean_printer_report_output",
+      "start": 4217,
+      "end": 4232,
+      "loc": 16,
+      "decos": []
+    },
+    {
+      "name": "_collect_printer_gcode_output",
+      "start": 4235,
+      "end": 4264,
+      "loc": 30,
+      "decos": []
+    },
+    {
+      "name": "_read_printer_report",
+      "start": 4267,
+      "end": 4301,
+      "loc": 35,
+      "decos": []
+    },
+    {
+      "name": "_extract_report_commands",
+      "start": 4304,
+      "end": 4319,
+      "loc": 16,
+      "decos": []
+    },
+    {
+      "name": "_build_command_group",
+      "start": 4322,
+      "end": 4327,
+      "loc": 6,
+      "decos": []
+    },
+    {
+      "name": "_read_printer_settings_summary",
+      "start": 4330,
+      "end": 4420,
+      "loc": 91,
+      "decos": []
+    },
+    {
+      "name": "app_api_printer_bed_leveling",
+      "start": 4424,
+      "end": 4440,
+      "loc": 17,
+      "decos": [
+        "app.get('/api/printer/bed-leveling')"
+      ]
+    },
+    {
+      "name": "app_api_printer_settings_summary",
+      "start": 4444,
+      "end": 4454,
+      "loc": 11,
+      "decos": [
+        "app.get('/api/printer/settings-summary')"
+      ]
+    },
+    {
+      "name": "app_api_printer_runtime_state",
+      "start": 4458,
+      "end": 4464,
+      "loc": 7,
+      "decos": [
+        "app.get('/api/printer/runtime-state')"
+      ]
+    },
+    {
+      "name": "app_api_printer_alerts",
+      "start": 4468,
+      "end": 4472,
+      "loc": 5,
+      "decos": [
+        "app.get('/api/printer/alerts')"
+      ]
+    },
+    {
+      "name": "app_api_printer_bed_leveling_last",
+      "start": 4476,
+      "end": 4498,
+      "loc": 23,
+      "decos": [
+        "app.get('/api/printer/bed-leveling/last')"
+      ]
+    },
+    {
+      "name": "_local_web_host_port",
+      "start": 4501,
+      "end": 4506,
+      "loc": 6,
+      "decos": []
+    },
+    {
+      "name": "_validate_selected_printer_camera",
+      "start": 4509,
+      "end": 4529,
+      "loc": 21,
+      "decos": []
+    },
+    {
+      "name": "_capture_selected_camera_snapshot_temp",
+      "start": 4532,
+      "end": 4562,
+      "loc": 31,
+      "decos": []
+    },
+    {
+      "name": "app_api_camera_frame",
+      "start": 4566,
+      "end": 4596,
+      "loc": 31,
+      "decos": [
+        "app.get('/api/camera/frame')"
+      ]
+    },
+    {
+      "name": "_prewarm_video_service",
+      "start": 4599,
+      "end": 4623,
+      "loc": 25,
+      "decos": []
+    },
+    {
+      "name": "app_api_camera_stream",
+      "start": 4627,
+      "end": 4728,
+      "loc": 102,
+      "decos": [
+        "app.get('/api/camera/stream')"
+      ]
+    },
+    {
+      "name": "app_api_snapshot",
+      "start": 4732,
+      "end": 4787,
+      "loc": 56,
+      "decos": [
+        "app.get('/api/snapshot')"
+      ]
+    },
+    {
+      "name": "app_api_history",
+      "start": 4790,
+      "end": 4856,
+      "loc": 67,
+      "decos": [
+        "app.get('/api/history')"
+      ]
+    },
+    {
+      "name": "app_api_history_clear",
+      "start": 4860,
+      "end": 4877,
+      "loc": 18,
+      "decos": [
+        "app.delete('/api/history')"
+      ]
+    },
+    {
+      "name": "app_api_history_delete_selected",
+      "start": 4881,
+      "end": 4913,
+      "loc": 33,
+      "decos": [
+        "app.post('/api/history/delete')"
+      ]
+    },
+    {
+      "name": "app_api_history_thumbnail",
+      "start": 4917,
+      "end": 4943,
+      "loc": 27,
+      "decos": [
+        "app.get('/api/history/<int:entry_id>/thumbnail')"
+      ]
+    },
+    {
+      "name": "app_api_history_reprint",
+      "start": 4947,
+      "end": 4997,
+      "loc": 51,
+      "decos": [
+        "app.post('/api/history/<int:entry_id>/reprint')"
+      ]
+    },
+    {
+      "name": "app_api_filaments_list",
+      "start": 5001,
+      "end": 5003,
+      "loc": 3,
+      "decos": [
+        "app.get('/api/filaments')"
+      ]
+    },
+    {
+      "name": "app_api_filaments_create",
+      "start": 5007,
+      "end": 5016,
+      "loc": 10,
+      "decos": [
+        "app.post('/api/filaments')"
+      ]
+    },
+    {
+      "name": "app_api_filaments_update",
+      "start": 5020,
+      "end": 5031,
+      "loc": 12,
+      "decos": [
+        "app.put('/api/filaments/<int:profile_id>')"
+      ]
+    },
+    {
+      "name": "app_api_filaments_delete",
+      "start": 5035,
+      "end": 5040,
+      "loc": 6,
+      "decos": [
+        "app.delete('/api/filaments/<int:profile_id>')"
+      ]
+    },
+    {
+      "name": "app_api_filaments_apply",
+      "start": 5044,
+      "end": 5066,
+      "loc": 23,
+      "decos": [
+        "app.post('/api/filaments/<int:profile_id>/apply')"
+      ]
+    },
+    {
+      "name": "app_api_filaments_duplicate",
+      "start": 5070,
+      "end": 5075,
+      "loc": 6,
+      "decos": [
+        "app.post('/api/filaments/<int:profile_id>/duplicate')"
+      ]
+    },
+    {
+      "name": "app_api_filament_service_swap_state",
+      "start": 5079,
+      "end": 5081,
+      "loc": 3,
+      "decos": [
+        "app.get('/api/filaments/service/swap')"
+      ]
+    },
+    {
+      "name": "app_api_filament_service_preheat",
+      "start": 5085,
+      "end": 5111,
+      "loc": 27,
+      "decos": [
+        "app.post('/api/filaments/service/preheat')"
+      ]
+    },
+    {
+      "name": "app_api_filament_service_move",
+      "start": 5115,
+      "end": 5172,
+      "loc": 58,
+      "decos": [
+        "app.post('/api/filaments/service/move')"
+      ]
+    },
+    {
+      "name": "app_api_filament_service_swap_start",
+      "start": 5176,
+      "end": 5340,
+      "loc": 165,
+      "decos": [
+        "app.post('/api/filaments/service/swap/start')"
+      ]
+    },
+    {
+      "name": "app_api_filament_service_swap_confirm",
+      "start": 5344,
+      "end": 5415,
+      "loc": 72,
+      "decos": [
+        "app.post('/api/filaments/service/swap/confirm')"
+      ]
+    },
+    {
+      "name": "app_api_filament_service_swap_cancel",
+      "start": 5419,
+      "end": 5455,
+      "loc": 37,
+      "decos": [
+        "app.post('/api/filaments/service/swap/cancel')"
+      ]
+    },
+    {
+      "name": "app_api_timelapses",
+      "start": 5459,
+      "end": 5467,
+      "loc": 9,
+      "decos": [
+        "app.get('/api/timelapses')"
+      ]
+    },
+    {
+      "name": "app_api_timelapse_snapshots",
+      "start": 5471,
+      "end": 5479,
+      "loc": 9,
+      "decos": [
+        "app.get('/api/timelapse-snapshots')"
+      ]
+    },
+    {
+      "name": "app_api_timelapse_current_start",
+      "start": 5483,
+      "end": 5493,
+      "loc": 11,
+      "decos": [
+        "app.post('/api/timelapse/current/start')"
+      ]
+    },
+    {
+      "name": "app_api_timelapse_current_dismiss",
+      "start": 5497,
+      "end": 5504,
+      "loc": 8,
+      "decos": [
+        "app.post('/api/timelapse/current/dismiss')"
+      ]
+    },
+    {
+      "name": "app_api_timelapse_current_pause",
+      "start": 5508,
+      "end": 5518,
+      "loc": 11,
+      "decos": [
+        "app.post('/api/timelapse/current/pause')"
+      ]
+    },
+    {
+      "name": "app_api_timelapse_current_resume",
+      "start": 5522,
+      "end": 5532,
+      "loc": 11,
+      "decos": [
+        "app.post('/api/timelapse/current/resume')"
+      ]
+    },
+    {
+      "name": "app_api_timelapse_current_stop",
+      "start": 5536,
+      "end": 5546,
+      "loc": 11,
+      "decos": [
+        "app.post('/api/timelapse/current/stop')"
+      ]
+    },
+    {
+      "name": "app_api_timelapse_download",
+      "start": 5550,
+      "end": 5565,
+      "loc": 16,
+      "decos": [
+        "app.get('/api/timelapse/<filename>')"
+      ]
+    },
+    {
+      "name": "app_api_timelapse_delete",
+      "start": 5569,
+      "end": 5584,
+      "loc": 16,
+      "decos": [
+        "app.delete('/api/timelapse/<filename>')"
+      ]
+    },
+    {
+      "name": "app_api_timelapse_snapshot_download",
+      "start": 5588,
+      "end": 5616,
+      "loc": 29,
+      "decos": [
+        "app.get('/api/timelapse-snapshot/<collection_id>/<filename>')"
+      ]
+    },
+    {
+      "name": "app_api_timelapse_snapshot_collection_delete",
+      "start": 5620,
+      "end": 5636,
+      "loc": 17,
+      "decos": [
+        "app.delete('/api/timelapse-snapshot/<collection_id>')"
+      ]
+    },
+    {
+      "name": "app_api_timelapse_snapshot_delete",
+      "start": 5640,
+      "end": 5659,
+      "loc": 20,
+      "decos": [
+        "app.delete('/api/timelapse-snapshot/<collection_id>/<filename>')"
+      ]
+    },
+    {
+      "name": "register_services",
+      "start": 5662,
+      "end": 5741,
+      "loc": 80,
+      "decos": []
+    },
+    {
+      "name": "app_api_console_logs",
+      "start": 5745,
+      "end": 5749,
+      "loc": 5,
+      "decos": [
+        "app.get('/api/console/logs')"
+      ]
+    },
+    {
+      "name": "webserver",
+      "start": 5752,
+      "end": 5836,
+      "loc": 85,
+      "decos": []
+    },
+    {
+      "name": "add_security_headers",
+      "start": 5982,
+      "end": 5996,
+      "loc": 15,
+      "decos": [
+        "app.after_request"
+      ]
+    },
+    {
+      "name": "_require_printer_for_control",
+      "start": 6053,
+      "end": 6061,
+      "loc": 9,
+      "decos": [
+        "app.before_request"
+      ]
+    },
+    {
+      "name": "_block_unsupported_device",
+      "start": 6065,
+      "end": 6087,
+      "loc": 23,
+      "decos": [
+        "app.before_request"
+      ]
+    },
+    {
+      "name": "_safe_same_site_redirect_target",
+      "start": 6090,
+      "end": 6108,
+      "loc": 19,
+      "decos": []
+    },
+    {
+      "name": "_check_api_key",
+      "start": 6112,
+      "end": 6182,
+      "loc": 71,
+      "decos": [
+        "app.before_request"
+      ]
+    }
+  ],
+  "globals": [
+    [
+      46,
+      46,
+      "log"
+    ],
+    [
+      287,
+      287,
+      "app"
+    ],
+    [
+      294,
+      294,
+      "app.svc"
+    ],
+    [
+      295,
+      295,
+      "app.filament_swap_lock"
+    ],
+    [
+      296,
+      296,
+      "app.filament_swap_state"
+    ],
+    [
+      297,
+      297,
+      "app.filament_swap_threads"
+    ],
+    [
+      298,
+      298,
+      "app.pppp_probe_lock"
+    ],
+    [
+      299,
+      299,
+      "app.printer_switch_lock"
+    ],
+    [
+      312,
+      314,
+      "app.pppp_probe"
+    ],
+    [
+      362,
+      362,
+      "SNAPSHOT_FRAME_WAIT_SEC"
+    ],
+    [
+      363,
+      363,
+      "SNAPSHOT_FRAME_MAX_AGE_SEC"
+    ],
+    [
+      364,
+      364,
+      "SNAPSHOT_FFMPEG_TIMEOUT_SEC"
+    ],
+    [
+      365,
+      365,
+      "VIDEO_STREAM_QUEUE_MAX"
+    ],
+    [
+      366,
+      366,
+      "MQTT_STREAM_QUEUE_MAX"
+    ],
+    [
+      367,
+      367,
+      "UPLOAD_STREAM_QUEUE_MAX"
+    ],
+    [
+      622,
+      622,
+      "app.config['SESSION_COOKIE_SAMESITE']"
+    ],
+    [
+      623,
+      623,
+      "app.config['SESSION_COOKIE_HTTPONLY']"
+    ],
+    [
+      667,
+      667,
+      "app.record_printer_alert"
+    ],
+    [
+      670,
+      670,
+      "_log_dir"
+    ],
+    [
+      674,
+      674,
+      "app.config['SOCK_SERVER_OPTIONS']"
+    ],
+    [
+      675,
+      675,
+      "sock"
+    ],
+    [
+      677,
+      677,
+      "PRINTERS_WITHOUT_CAMERA"
+    ],
+    [
+      682,
+      682,
+      "UNSUPPORTED_PRINTERS"
+    ],
+    [
+      684,
+      684,
+      "MQTT_SERVICE_PREFIX"
+    ],
+    [
+      685,
+      685,
+      "LEGACY_MQTT_SERVICE_NAME"
+    ],
+    [
+      686,
+      686,
+      "VIDEO_SERVICE_PREFIX"
+    ],
+    [
+      687,
+      687,
+      "LEGACY_VIDEO_SERVICE_NAME"
+    ],
+    [
+      688,
+      688,
+      "PPPP_SERVICE_PREFIX"
+    ],
+    [
+      689,
+      689,
+      "LEGACY_PPPP_SERVICE_NAME"
+    ],
+    [
+      1119,
+      1119,
+      "FILAMENT_SERVICE_DEFAULT_LENGTH_MM"
+    ],
+    [
+      1120,
+      1120,
+      "FILAMENT_SERVICE_SWAP_PRIME_DEFAULT_LENGTH_MM"
+    ],
+    [
+      1121,
+      1121,
+      "FILAMENT_SERVICE_SWAP_UNLOAD_DEFAULT_LENGTH_MM"
+    ],
+    [
+      1122,
+      1122,
+      "FILAMENT_SERVICE_SWAP_LOAD_DEFAULT_LENGTH_MM"
+    ],
+    [
+      1123,
+      1123,
+      "FILAMENT_SERVICE_MAX_LENGTH_MM"
+    ],
+    [
+      1124,
+      1124,
+      "FILAMENT_SERVICE_FEEDRATE_MM_MIN"
+    ],
+    [
+      1125,
+      1125,
+      "FILAMENT_SERVICE_EXTRUDE_FEEDRATE_MM_MIN"
+    ],
+    [
+      1126,
+      1126,
+      "FILAMENT_SERVICE_RETRACT_FEEDRATE_MM_MIN"
+    ],
+    [
+      1127,
+      1127,
+      "FILAMENT_SERVICE_SWAP_PRIME_FEEDRATE_MM_MIN"
+    ],
+    [
+      1128,
+      1128,
+      "FILAMENT_SERVICE_SWAP_UNLOAD_FEEDRATE_MM_MIN"
+    ],
+    [
+      1129,
+      1129,
+      "FILAMENT_SERVICE_SWAP_LOAD_FEEDRATE_MM_MIN"
+    ],
+    [
+      1130,
+      1130,
+      "FILAMENT_SERVICE_SWAP_PARK_X_MM"
+    ],
+    [
+      1131,
+      1131,
+      "FILAMENT_SERVICE_SWAP_PARK_Y_MM"
+    ],
+    [
+      1132,
+      1132,
+      "FILAMENT_SERVICE_SWAP_Z_LIFT_MM"
+    ],
+    [
+      1133,
+      1133,
+      "FILAMENT_SERVICE_SWAP_PARK_FEEDRATE_MM_MIN"
+    ],
+    [
+      1134,
+      1134,
+      "FILAMENT_SERVICE_SWAP_Z_FEEDRATE_MM_MIN"
+    ],
+    [
+      1135,
+      1135,
+      "FILAMENT_SERVICE_SWAP_HOME_READY_TEMP_C"
+    ],
+    [
+      1136,
+      1139,
+      "FILAMENT_SERVICE_SWAP_HOME_SETTLE_S"
+    ],
+    [
+      1140,
+      1140,
+      "FILAMENT_SERVICE_SWAP_COOLDOWN_DELAY_S"
+    ],
+    [
+      1141,
+      1141,
+      "FILAMENT_SERVICE_SWAP_MOTION_SETTLE_S"
+    ],
+    [
+      1142,
+      1142,
+      "FILAMENT_SERVICE_SWAP_PARK_MIN_TRAVEL_MM"
+    ],
+    [
+      1143,
+      1143,
+      "FILAMENT_SERVICE_SWAP_MAX_WAIT_S"
+    ],
+    [
+      1144,
+      1144,
+      "FILAMENT_SERVICE_TARGET_ACK_TIMEOUT_S"
+    ],
+    [
+      1145,
+      1145,
+      "FILAMENT_SERVICE_HEAT_TIMEOUT_S"
+    ],
+    [
+      1146,
+      1146,
+      "FILAMENT_SERVICE_HEAT_POLL_S"
+    ],
+    [
+      1147,
+      1147,
+      "FILAMENT_SERVICE_HEAT_TOLERANCE_C"
+    ],
+    [
+      1148,
+      1148,
+      "FILAMENT_SERVICE_TEMP_MAX_AGE_S"
+    ],
+    [
+      1149,
+      1149,
+      "FILAMENT_SERVICE_MANUAL_SWAP_DEFAULT_TEMP_C"
+    ],
+    [
+      1150,
+      1150,
+      "FILAMENT_SERVICE_MANUAL_SWAP_MIN_TEMP_C"
+    ],
+    [
+      1151,
+      1151,
+      "FILAMENT_SWAP_CANCEL_JOIN_TIMEOUT_S"
+    ],
+    [
+      1152,
+      1160,
+      "_FILAMENT_SWAP_RUNNING_PHASES"
+    ],
+    [
+      1161,
+      1161,
+      "FILAMENT_SWAP_ADVANCED_CONFIG_NAME"
+    ],
+    [
+      1162,
+      1203,
+      "FILAMENT_SWAP_ADVANCED_CONFIG_DEFAULT"
+    ],
+    [
+      1204,
+      1204,
+      "Z_OFFSET_STEP_MM"
+    ],
+    [
+      1205,
+      1205,
+      "Z_OFFSET_REFRESH_TIMEOUT_S"
+    ],
+    [
+      1206,
+      1206,
+      "Z_OFFSET_CONFIRM_TIMEOUT_S"
+    ],
+    [
+      1209,
+      1209,
+      "Z_OFFSET_MIN_MM"
+    ],
+    [
+      1210,
+      1210,
+      "Z_OFFSET_MAX_MM"
+    ],
+    [
+      1211,
+      1211,
+      "GCODE_CONSOLE_MAX_LINES"
+    ],
+    [
+      3794,
+      3794,
+      "_UNSAFE_GCODE_PREFIXES"
+    ],
+    [
+      4076,
+      4107,
+      "_PRINTER_REPORT_COMMANDS"
+    ],
+    [
+      4110,
+      4116,
+      "_SUMMARY_COMMAND_GROUPS"
+    ],
+    [
+      6001,
+      6037,
+      "_PROTECTED_GET_PATHS"
+    ],
+    [
+      6045,
+      6049,
+      "_PRINTER_CONTROL_PREFIXES"
+    ]
+  ]
+}

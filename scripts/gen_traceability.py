@@ -108,15 +108,13 @@ def release_key(version: str) -> list[int]:
 def details_link(prefix: str) -> str:
     """Where the full write-up lives.
 
-    The detailed audit is held back until the security fixes ship in v1.12.0 (coordinated
-    disclosure), so audit findings point at the maintainer-only copy; FORK- candidates point at
-    the public fork survey.
+    Audit findings point at their viewpoint's sub-report (published with v1.12.0); FORK-
+    candidates point at the fork survey.
     """
     if prefix == "FORK":
         return "[fork survey](../docs/reviews/fork-survey/index.md)"
-    if prefix == "SEC":
-        return "maintainer-only: `private/reviews/agy-audit/viewpoints/security.md`"
-    return f"maintainer-only: `private/reviews/agy-audit/viewpoints/{VIEWPOINT[prefix]}.md`"
+    name = "security" if prefix == "SEC" else VIEWPOINT[prefix]
+    return f"[{name}](../docs/reviews/agy-audit/viewpoints/{name}.md)"
 
 
 def render(
@@ -133,10 +131,9 @@ def render(
         "Status follows the tickets' boxes: done (all ticked), in progress (some), open.",
         "",
         "Severity is the audit's, after its adversarial calibration. FEAT- items are proposals and",
-        "FORK- items are adoption candidates, so neither has a severity. Security-relevant findings",
-        "carry neutral summaries. The detailed audit is held back until the security fixes ship in",
-        "v1.12.0 (coordinated disclosure; see [`SECURITY.md`](../SECURITY.md)); until then its",
-        "write-ups are maintainer-only under `private/reviews/agy-audit/`.",
+        "FORK- items are adoption candidates, so neither has a severity. The full audit, its",
+        "viewpoint sub-reports and the raw evidence were published with v1.12.0 under",
+        "[`docs/reviews/agy-audit/`](../docs/reviews/agy-audit/index.md).",
         "",
         "| ID | Severity | Summary | Ticket(s) | Release | Status | Details |",
         "|---|---|---|---|---|---|---|",

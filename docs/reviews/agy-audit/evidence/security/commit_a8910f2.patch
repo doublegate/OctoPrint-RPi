@@ -1,0 +1,148 @@
+commit a8910f2b617bc9494fafbca787520a5103f990e6
+Author: DoubleGate <<email>>
+Date:   Sat Nov 28 12:56:43 2026 -0500
+
+    fix(web): keep API-key logins across browser restarts
+    
+    A ?apikey= login (and a config import or cloud fetch) set a browser-session
+    cookie, so once the browser closed every write failed with 401 -- including
+    the Setup page's AnkerMake config fetch, which surfaced as a bare
+    "HTTP Error 401: " under HTTP/2.
+    
+    Route all four login sites through _mark_session_authenticated(), which marks
+    the session permanent, and default PERMANENT_SESSION_LIFETIME to 365 days
+    (renewed on each request). FLASK_PERMANENT_SESSION_LIFETIME still overrides it.
+    
+    Co-Authored-By: Claude Opus 5.5 <<email>>
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 3121a84..6a339ab 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -12,6 +12,14 @@ point at that repository. See "Lineage and attribution" in the README.
+ 
+ ## [Unreleased]
+ 
++### Fixed
++
++ - Web UI: logging in with `?apikey=` (or by importing/fetching a config) now sets a
++   persistent session cookie lasting 365 days, renewed on each request. Previously it was a
++   browser-session cookie, so after the browser was closed every write, including the Setup
++   page's AnkerMake config fetch, failed with `HTTP Error 401`. Override the lifetime with
++   `FLASK_PERMANENT_SESSION_LIFETIME` (seconds).
++
+ ### Changed — fork maintenance
+ 
+ This fork (`doublegate/ankermake-m5-protocol`) adopted the Django1982 tree as its baseline
+diff --git a/README.md b/README.md
+index 91d99a1..3d6eaf5 100644
+--- a/README.md
++++ b/README.md
+@@ -194,6 +194,7 @@ The ones most people touch:
+ | `FLASK_HOST` | `127.0.0.1` | Bind address — set `0.0.0.0` to reach it from the LAN |
+ | `FLASK_PORT` | `4470` | Web server port |
+ | `FLASK_SECRET_KEY` | *auto* | Set explicitly to keep sessions across restarts |
++| `FLASK_PERMANENT_SESSION_LIFETIME` | `31536000` (365 days) | How long a browser stays logged in after `?apikey=`, in seconds |
+ | `PRINTER_INDEX` | `0` | Which configured printer is the default |
+ | `UPLOAD_MAX_MB` | `512` | Largest accepted upload |
+ | `UPLOAD_RATE_MBPS` | `10` | Transfer rate to printer (5, 10, 25, 50, 100) |
+@@ -219,7 +220,8 @@ sensitive endpoints** require the key while the read-only UI stays viewable.
+ ```
+ 
+ Or set `ANKERCTL_API_KEY` in `.env`. Slicers send it as the `X-Api-Key` header; in a
+-browser, append `?apikey=your-key` once and a session cookie is set for you.
++browser, append `?apikey=your-key` once and a session cookie is set for you. It lasts 365
++days, renewed on each visit, and survives closing the browser.
+ 
+ > [!TIP]
+ > Set an API key before binding to `0.0.0.0`. Without one, anything on your network can
+diff --git a/tests/test_security_validation.py b/tests/test_security_validation.py
+index 5befeeb..065edda 100644
+--- a/tests/test_security_validation.py
++++ b/tests/test_security_validation.py
+@@ -345,6 +345,21 @@ def test_api_key_query_string_bootstraps_session_and_strips_url(self, tmp_path):
+ 
+         assert session_response.status_code == 200
+ 
++    def test_api_key_session_survives_browser_restart(self, tmp_path):
++        """A ?apikey= login yields a persistent cookie, not one that dies with the browser."""
++        client = app.test_client()
++        old_values, old_svc, old_filaments = _install_security_state(tmp_path)
++        try:
++            response = client.get(f"/api/filaments?apikey={API_KEY}")
++            with client.session_transaction() as session:
++                assert session.permanent is True
++        finally:
++            _restore_security_state(old_values, old_svc, old_filaments)
++
++        cookie = response.headers.get("Set-Cookie", "")
++        assert "Expires=" in cookie
++        assert app.permanent_session_lifetime.days == 365
++
+     def test_session_cookie_allows_browser_access_to_protected_endpoint(self, tmp_path):
+         """Authenticated browser session can access protected GET endpoints."""
+         client = app.test_client()
+diff --git a/web/__init__.py b/web/__init__.py
+index 4f9adff..45962ca 100644
+--- a/web/__init__.py
++++ b/web/__init__.py
+@@ -619,6 +619,23 @@ def _record_printer_alert(
+ # Session cookie security
+ app.config['SESSION_COOKIE_SAMESITE'] = 'Strict'
+ app.config['SESSION_COOKIE_HTTPONLY'] = True
++# A logged-in browser stays logged in for a year (renewed on every request) unless
++# FLASK_PERMANENT_SESSION_LIFETIME (seconds) was given, which from_prefixed_env applied.
++if "FLASK_PERMANENT_SESSION_LIFETIME" not in os.environ:
++    from datetime import timedelta as _timedelta
++    app.config['PERMANENT_SESSION_LIFETIME'] = _timedelta(days=365)
++
++
++def _mark_session_authenticated():
++    """Record a successful login in a persistent session cookie.
++
++    Without ``session.permanent`` Flask issues a browser-session cookie, so the
++    API-key login is lost whenever the browser closes and every write then fails
++    with 401. The lifetime is PERMANENT_SESSION_LIFETIME, set above.
++    """
++    session.permanent = True
++    session["authenticated"] = True
++
+ app.record_printer_alert = _record_printer_alert
+ 
+ # Resolve log directory once: honour env var, fall back to None on bare metal
+@@ -3082,7 +3099,7 @@ def app_api_ankerctl_config_upload():
+ 
+     try:
+         web.config.config_import(file, app.config["config"])
+-        session["authenticated"] = True
++        _mark_session_authenticated()
+         _queue_post_reload_flash(_config_import_status_message("imported", "selected login file"), "success")
+         return web.util.flash_redirect(url_for('app_api_ankerctl_server_reload'))
+     except web.config.ConfigImportError as err:
+@@ -3109,7 +3126,7 @@ def app_api_ankerctl_config_import_slicer():
+     try:
+         with open(login_path, "rb") as fh:
+             web.config.config_import(SimpleNamespace(stream=fh), app.config["config"])
+-        session["authenticated"] = True
++        _mark_session_authenticated()
+         _queue_post_reload_flash(_config_import_status_message("imported", "open eufyMake Studio"), "success")
+         return web.util.flash_redirect(url_for('app_api_ankerctl_server_reload'))
+     except web.config.ConfigImportError as err:
+@@ -3151,7 +3168,7 @@ def app_api_ankerctl_config_login():
+             form_data.get('login_captcha_text', ''),
+             app.config["config"],
+         )
+-        session["authenticated"] = True
++        _mark_session_authenticated()
+         _queue_post_reload_flash(_config_import_status_message("fetched", "AnkerMake server"), "success")
+         return jsonify({"redirect": url_for('app_api_ankerctl_server_reload')})
+     except web.config.ConfigImportError as err:
+@@ -6092,7 +6109,7 @@ def _check_api_key():
+     # handshakes never follow redirects, so /ws/* must be exempt too.
+     url_key = request.args.get("apikey")
+     if url_key and secrets.compare_digest(url_key, api_key):
+-        session["authenticated"] = True
++        _mark_session_authenticated()
+         if request.path.startswith("/api/") or request.path == "/video" or request.path.startswith("/ws/"):
+             return None
+         from flask import redirect

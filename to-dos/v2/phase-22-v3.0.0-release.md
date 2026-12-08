@@ -8,12 +8,12 @@ v3.0.0 to GitHub and the Pi.
 
 ## Sources
 
-- `private/reviews/agy-audit/viewpoints/features.md` (maintainer-only): FEAT-07 (thin
+- [`viewpoints/features.md`](../../docs/reviews/agy-audit/viewpoints/features.md): FEAT-07 (thin
   Moonraker HTTP plus optional JSON-RPC shim).
 - [`fork-survey`](../../docs/reviews/fork-survey/index.md) §5 item 10: Ankermgmt
   `chrivers/webserver-mainsail-rpc` (a 290-commit rewrite abandoned in 2023) and billyjbryant
   `mainsail-rpc-webcams`. Reference only; build on the phase 13 API instead of reviving it.
-- **Original report** (maintainer-only): `private/reviews/agy-audit/original/report-as-written.md`
+- **Original report**: [`original/report-as-written.md`](../../docs/reviews/agy-audit/original/report-as-written.md)
   (Viewpoint 7, the Moonraker discussion).
 
 ## Sprints

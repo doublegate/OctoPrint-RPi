@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "<scratch>/venv/bin/transwarp", line 6, in <module>
+    from transwarp.cmdline import main
+  File "<scratch>/venv/lib/python3.11/site-packages/transwarp/cmdline/__init__.py", line 13, in <module>
+    import transwarp.export.xml
+  File "<scratch>/venv/lib/python3.11/site-packages/transwarp/export/xml.py", line 3, in <module>
+    import lxml.etree as ET
+ModuleNotFoundError: No module named 'lxml'

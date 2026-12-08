@@ -1,4 +1,4 @@
-# id	also	severity	status	title	source  (security-relevant titles neutralized until fixed; originals are maintainer-only)
+# id	also	severity	status	title	source
 ARCH-01		Medium	CONFIRMED	Broken `transwarp` Codegen Pipeline and Hand-Edited Generated Code Drift	index.md
 ARCH-02		Medium	CONFIRMED	Flask Request Handlers Bypass Service Layer for Direct Synchronous MQTT I/O (with Socket Leak)	index.md
 ARCH-03		Medium	CONFIRMED	Monolithic `web/__init__.py` & `static/ankersrv.js` Drive 7 Circular Import Cycles	index.md
@@ -28,30 +28,30 @@ BUG-15		Medium	CONFIRMED	`CyclicU16` 256-Packet Wraparound Window Drops Video & 
 BUG-16		Medium	CONFIRMED	Binary Protocol Parsing Edge Cases (`libflagship`) & Unbounded TCP Connect Timeout in `guess_region()`	index.md
 BUG-17		Medium	CONFIRMED	Resource Leaks — PPPP Failed-Connect Socket Leak, Bed-Leveling MQTT Leak, `PacketWriter` FD Leak, Unrotated Log Files	index.md
 BUG-18		Medium	CONFIRMED	`/api/ankerctl/server/reload` Skips `register_services(app)` When Services Already Exist	index.md
-BUG-19		Medium	CONFIRMED	Filename and path handling bugs (special path components, long names, separators, sorting)	index.md
+BUG-19		Medium	CONFIRMED	Filename & Path Bugs — `..` Creates Un-Deletable Timelapses, UTF-8 `ENAMETOOLONG` Crash, Windows Backslash Leak, Wrong Video Sort	index.md
 BUG-20		Medium	CONFIRMED	Timezone, DST, and Wall-Clock Correctness Bugs Across History, Timelapse, PPPP, and MQTT	index.md
-BUG-21		Medium	CONFIRMED	Error handling gaps: second database error, missing MQTT guards, dead camera URLs, websocket input handling	index.md
+BUG-21		Medium	CONFIRMED	Uncaught Second DB Error (*L7*), Missing `if not mqtt:` Guards, Dead Camera Integration URLs, and `/ws/ctrl` Primitive-JSON Crash	index.md
 BUG-22		Medium	CONFIRMED	`MqttQueue._forward_to_ha()` Logic Bugs (Unreachable `complete`, Ignored `total_layer`, Dropped Layer `0`) & Unsynchronized `self.client`	index.md
 BUG-23		Medium	CONFIRMED	`VideoQueue`, `AppriseNotifier`, and `FileTransferService` Cross-Thread State & Timing Bugs	index.md
 BUG-24		Low	CONFIRMED	CLI Bugs in `ankerctl.py` (`UnboundLocalError`, `NoneType` Read) and `paho-mqtt` Callback API v1 Deprecation	index.md
-SEC-01		High	CONFIRMED	Output encoding in the web UI; a secret exposed in a settings response	index.md
-SEC-02		High	CONFIRMED	Cross-site request and websocket protections	index.md
-SEC-03		High	CONFIRMED	Outbound request validation	index.md
-SEC-04		High	CONFIRMED	Validation of configurable output paths	index.md
-SEC-05		High	CONFIRMED	Authentication coverage on data-exposing routes	index.md
-SEC-06		High	CONFIRMED	Resource limits on the upload endpoint	index.md
-SEC-07		Medium	CONFIRMED	Input handling in the Windows launcher	index.md
-SEC-08		High	CONFIRMED	Secrets kept out of logs and process arguments	index.md
-SEC-09		Medium	CONFIRMED	Session cookie flags behind HTTPS	index.md
-SEC-10		Medium	CONFIRMED	Credential handling in request logging	index.md
-SEC-11		Medium	CONFIRMED	Server-side file-opener actions	index.md
-SEC-12		Medium	CONFIRMED	State changes on GET; auth ordering	index.md
-SEC-13		Medium	CONFIRMED	G-code motion safety guard while printing	index.md
-SEC-14		Medium	CONFIRMED	Notification template hardening; credential masking	index.md
-SEC-15		Medium	CONFIRMED	Dependency advisories, pre-release front-end library, container hardening	index.md
-SEC-16		Low	CONFIRMED	Secret-file permissions and script hygiene	index.md
-SEC-17		Low	CONFIRMED	Log viewer checks; exception-detail leakage	index.md
-SEC-18		Info	CONFIRMED	Protocol cryptographic constraints and verified positive controls (informational)	index.md
+SEC-01		High	CONFIRMED	Stored & Reflected DOM XSS with Plaintext API-Key Escalation	index.md
+SEC-02		High	CONFIRMED	Same-Site CSRF & Cross-Site WebSocket Hijacking (CSWSH) Across Tailnet Siblings	index.md
+SEC-03		High	CONFIRMED	Multi-Vector SSRF, `urllib` `file://` Scheme Abuse, and `HA_TOKEN` Exfiltration	index.md
+SEC-04		High	CONFIRMED	Arbitrary Filesystem Directory Targeting via Unvalidated Timelapse `output_dir`	index.md
+SEC-05		High	CONFIRMED	Unauthenticated Metadata Leak on `GET /` & Missing Auth on `/api/files/printer` and `/api/printer/alerts`	index.md
+SEC-06		High	CONFIRMED	Pre-Auth 10 GB Werkzeug Body-Drain DoS on Caddy-Exempt `POST /api/files/local` & Post-Auth 512 MB OOM	index.md
+SEC-07		Medium	CONFIRMED	Windows `.bat` Launcher Command Injection	index.md
+SEC-08		High	CONFIRMED	Plaintext `ANKERCTL_API_KEY` Leakage in Console Logs, Server Logs, Camera Settings API, and `ffmpeg` Process Arguments	index.md
+SEC-09		Medium	CONFIRMED	Missing `Secure` Flag on Live HTTPS Session Cookie & Broken `SESSION_COOKIE_SECURE` Documentation	index.md
+SEC-10		Medium	CONFIRMED	Caddy-Exempt `GET /api/version?apikey=` Session Minting & Unthrottled API-Key Oracle	index.md
+SEC-11		Medium	CONFIRMED	Server-Side Desktop File Opener Execution via HTTP (`xdg-open` / `os.startfile`)	index.md
+SEC-12		Medium	CONFIRMED	State-Changing `GET /api/ankerctl/server/reload`, Pre-Auth `503` Ordering Leak, and Ignored Auth Return Value	index.md
+SEC-13		Medium	CONFIRMED	GCode Mid-Print Motion Safety Guard Bypass	index.md
+SEC-14		Medium	CONFIRMED	Apprise `format_map` Template Width-DoS/Attr Traversal, Plaintext HA MQTT, and Unmasked Credential Reads	index.md
+SEC-15		Medium	CONFIRMED	Dependency CVEs, Pre-Release Bootstrap Alpha, and Container Hardening Gaps	index.md
+SEC-16		Low	CONFIRMED	Secret File TOCTOU Permissions, World-Readable Offline TLS Key, and `docker-import.sh` Hygiene	index.md
+SEC-17		Low	CONFIRMED	Log Viewer Missing `.log` Suffix, `str(exc)` Leakage (`M2` Regression), `ExitOnExceptionHandler` Thread Crash, and Minor Hygiene	index.md
+SEC-18		Info	CONFIRMED	Protocol-Mandated Cryptographic Constraints & Verified Positive Controls	index.md
 PERF-01		Critical	CONFIRMED	Quadratic `O(N^2)` `cli.util.split_chunks()` Copies ~40 GiB of RAM for a 50 MiB Upload	index.md
 PERF-02		Critical	CONFIRMED	`6.89x` Peak RAM Amplification on GCode Upload + Archive Risks OOM-Kill on 1 GB Pi 3B	index.md
 PERF-03		High	CONFIRMED	Unconditional Packet Re-Parsing, Eager Debug Formatting, and 8-Channel Polling in PPPP Hot Path	index.md
@@ -70,7 +70,7 @@ QUAL-01		Low	CONFIRMED	Unbound Exception Variable `E` in `ankerctl.py` Login Err
 QUAL-02		Medium	CONFIRMED	Four `MI = 0.00` Python Monoliths and 7,226-LOC Frontend Closure	index.md
 QUAL-03		Medium	CONFIRMED	Extreme Cyclomatic Complexity Hotspots (`CC = 104` Grade F, Three Grade E)	index.md
 QUAL-04		Medium	CONFIRMED	Copy-Pasted SQLite Boilerplate Caused Concurrency Fix Divergence in `FilamentStore`	index.md
-QUAL-05		Medium	CONFIRMED	Duplicated camera/ffmpeg snapshot code, which let credential handling and ports diverge	index.md
+QUAL-05		Medium	CONFIRMED	Duplicated Camera/ffmpeg Snapshot Plumbing Caused `api_key` URL Exposure and Port Divergence	index.md
 QUAL-06		Medium	CONFIRMED	Broad Exception Swallowing (`BLE001`/`S110`) and Lost Exception Chains (`B904`)	index.md
 QUAL-07		Medium	CONFIRMED	Invalid `os.getenv` Non-String Defaults (`PLW1508`), Crash-Prone Env Parsing, and Inconsistent Booleans	index.md
 QUAL-08		Medium	CONFIRMED	Frontend `fetch()` Duplication and HTTP/2 Blank `statusText` Error Bug	index.md
@@ -85,27 +85,27 @@ QUAL-16		Info	CONFIRMED	Generated `libflagship/` Modules Emit 229 Classic Ruff D
 OPS-01		Critical	CONFIRMED	Destructive SQLite "Corruption" Recovery Deletes Valid Databases on Transient `OperationalError` Without Backup	index.md
 OPS-02		Critical	CONFIRMED	`O(N^2)` Upload Copy & 6.5–6.89x RAM Amplification Threatens OOM-Kill on 1 GB Pi 3B	index.md
 OPS-03		High	CONFIRMED	No `SIGTERM` Handler — `systemd stop/restart` Bypasses `ServiceManager.atexit()` and Leaves Handles Unclosed	index.md
-OPS-04		High	CONFIRMED	Secrets kept out of logs, the console-log endpoint and process arguments	index.md
-OPS-05		Medium	CONFIRMED	Production web server and reverse-proxy cookie configuration	index.md
+OPS-04		High	CONFIRMED	Plaintext API Keys, Apprise Keys, and `user_id` Leak Into Logs, `/api/console/logs`, and `ffmpeg` Argv	index.md
+OPS-05		Medium	CONFIRMED	Werkzeug Dev Server in Production Without `ProxyFix` or `SESSION_COOKIE_SECURE`	index.md
 OPS-06		High	CONFIRMED	Unbounded SD-Card Disk Growth Vectors	index.md
-OPS-07		High	CONFIRMED	Snapshot endpoint has disk side effects on timelapse archives	index.md
+OPS-07		High	CONFIRMED	`GET /api/snapshot` Mutates Disk and Evicts Archived Timelapse Collections on Home Assistant Polls	index.md
 OPS-08		High	CONFIRMED	`ExitOnExceptionHandler` Breaks Corrupt-Config Recovery Into Crash-Loops & Kills Web Requests	index.md
 OPS-09		High	CONFIRMED	Config Re-Login Wipes 5/7 User Preference Groups & `attempt_config_upgrade()` Double-Fails	index.md
 OPS-10		High	CONFIRMED	Inverted `Config > Env` Precedence Silently Ignores `.env`, `/etc/ankerctl.env`, and HA Add-on Option Edits	index.md
 OPS-11		Medium	CONFIRMED	18 Unprotected `int()`/`float()` Env Parsers & Empty `FLASK_PERMANENT_SESSION_LIFETIME` HTTP 500	index.md
-OPS-12		High	CONFIRMED	Docker network binding overrides the configured host; docker-import.sh bug	index.md
+OPS-12		High	CONFIRMED	Docker `CMD --host 0.0.0.0` Silently Overrides `FLASK_HOST=127.0.0.1` + Broken `docker-import.sh`	index.md
 OPS-13		Medium	CONFIRMED	Release Workflow Fails on Fork Branch (`ref: master`), Publishes Without Running Tests, and HA Add-on Pulls Upstream `django1982` Images	operations.md
-OPS-14		Medium	CONFIRMED	Home Assistant add-on privileges, secret masking, watchdog port, startup ownership changes	operations.md
+OPS-14		Medium	CONFIRMED	Home Assistant Add-on Over-Privileged (`full_access: true`), Unmasked Secrets, Hardcoded Watchdog Port, and Startup `chown -R`	operations.md
 OPS-15		Medium	CONFIRMED	Docker Build Hygiene: `bullseye` vs `slim` Base Mismatch, Missing `.dockerignore`, Un-chowned Config Mount, `pip`/`setuptools` in `requirements.txt`, Broken Compose `--build`	operations.md
-OPS-16		Medium	CONFIRMED	Config write safety: thread-safe temp files, secret-file permissions, fsync	operations.md
+OPS-16		Medium	CONFIRMED	Thread-Unsafe Config Writes (`tmp-<pid>`), `0644` TOCTOU Window on Secret Files, and Missing `fsync`	operations.md
 OPS-17		Medium	CONFIRMED	Timelapse Assembly (`ffmpeg libx264` Uncapped Threads / 120s Timeout) and `FLASK_HOST`/`FLASK_PORT` Desync	operations.md
 OPS-18		Medium	CONFIRMED	Missing Systemd Unit Template, No Backup/Export Path, SQLite WAL Hot-Copy Hazards & `FilamentStore` Drift	operations.md
-OPS-19		Medium	CONFIRMED	Offline Mosquitto stack hardening: listener, key permissions, certificate lifetime	operations.md
+OPS-19		Medium	CONFIRMED	Offline Mosquitto Stack Exposes Anonymous Listener on `0.0.0.0:8789` With `0644` Private Keys and 1-Year Cert Expiry	operations.md
 OPS-20		Medium	CONFIRMED	Configuration Surface Drift: 23 Undocumented Vars in `.env.example`, Dead `ANKERCTL_PRINT_CONTROLS`, 5 Bool Parsers, and `sd` Quality Conflict	operations.md
 OPS-21		Low	CONFIRMED	CI Matrix Omits Production Python 3.11, Pins Stale `pytest==8.4.2`, and Dependabot Skips Docker	operations.md
 OPS-22		Low	CONFIRMED	Bundled 100-Year Self-Signed MQTT Certificate Pinning Fragility, `paho-mqtt` `VERSION1` Deprecation, and Unbounded Region-Probe Socket Timeout	operations.md
 OPS-23		Low	CONFIRMED	PyInstaller Packaging Gaps and 966 KB Windows COFF Binary Shipped in Source Release Archives	operations.md
-OPS-24		Info	CONFIRMED	Desktop file-opener action and request-method hygiene on headless servers	operations.md
+OPS-24		Info	CONFIRMED	Headless Server Misbehavior of `advanced/open` (`xdg-open`) and State-Mutating `GET /api/ankerctl/server/reload`	operations.md
 FEAT-01		Prio-High	CONFIRMED	Fix HTTP/2 Empty `statusText` Error Reporting & Shared JS Fetch Helper	features.md
 FEAT-02		Prio-High	CONFIRMED	Adopt Upstream `Django1982` Reliability Fixes (PRs #124, #126, #128, #114) & Evaluate PR #110	features.md
 FEAT-03		Prio-High	CONFIRMED	First-Class Reverse-Proxy Support (`ProxyFix`, `SESSION_COOKIE_SECURE`, `ANKERCTL_PUBLIC_URL`)	features.md

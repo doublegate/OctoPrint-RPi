@@ -1,0 +1,337 @@
+=== web/__init__.py (6182 LOC) DECOMPOSITION MAP ===
+  web/filament_swap.py                           | ~ 726 LOC | 48 funcs |  0 routes | classes=['_FilamentSwapCancelled']
+  web/services_registry.py                       | ~ 639 LOC | 37 funcs |  0 routes | classes=[]
+  web/printer_ops.py                             | ~ 427 LOC | 14 funcs |  0 routes | classes=[]
+  web/routes/filaments.py                        | ~ 422 LOC | 12 funcs | 12 routes | classes=[]
+  web/routes/config.py                           | ~ 390 LOC | 13 funcs | 11 routes | classes=[]
+  web/routes/settings.py                         | ~ 343 LOC | 18 funcs | 14 routes | classes=[]
+  web/routes/ws.py                               | ~ 311 LOC |  5 funcs |  5 routes | classes=[]
+  web/auth.py                                    | ~ 246 LOC |  9 funcs |  0 routes | classes=[]
+  web/logging_buffers.py                         | ~ 243 LOC |  4 funcs |  0 routes | classes=['_AccessLogNoiseFilter', '_ConsoleLogBuffer', '_ConsoleLogFormatter', '_ConsoleLogBufferHandler', '_PrinterAlertBuffer']
+  web/routes/camera.py                           | ~ 236 LOC |  4 funcs |  4 routes | classes=[]
+  web/routes/files.py                            | ~ 216 LOC |  8 funcs |  4 routes | classes=[]
+  UNCLASSIFIED:_run_legacy_swap_unload           | ~ 211 LOC |  1 funcs |  0 routes | classes=[]
+  web/routes/printer.py                          | ~ 209 LOC | 14 funcs | 14 routes | classes=[]
+  web/routes/history.py                          | ~ 196 LOC |  5 funcs |  5 routes | classes=[]
+  web/__init__.py (app factory / core wiring)    | ~ 189 LOC |  2 funcs |  0 routes | classes=[]
+  web/routes/timelapse.py                        | ~ 168 LOC | 12 funcs | 12 routes | classes=[]
+  web/camera.py (merge existing)                 | ~ 163 LOC | 10 funcs |  0 routes | classes=[]
+  web/routes/debug.py                            | ~ 145 LOC | 11 funcs | 11 routes | classes=[]
+  UNCLASSIFIED:_run_legacy_swap_load             | ~ 104 LOC |  1 funcs |  0 routes | classes=[]
+  SUM OF AST NODE LOC: 5584 / 6182 (diff = 598 blank/comment/docstring lines)
+  TOTAL ROUTES ACCOUNTED FOR: 92
+
+=== ALL METHODS IN web/service/mqtt.py (2111 LOC) ===
+  L 108-L 113 (  6 LOC) __init__
+  L 116-L 117 (  2 LOC) name
+  L 119-L 205 ( 87 LOC) worker_init
+  L 207-L 209 (  3 LOC) set_gcode_layer_count
+  L 211-L 215 (  5 LOC) set_gcode_filament_info
+  L 217-L 224 (  8 LOC) reset_reconnect_backoff
+  L 226-L 246 ( 21 LOC) worker_start
+  L 248-L 283 ( 36 LOC) _reset_print_state
+  L 285-L 297 ( 13 LOC) _record_failure
+  L 299-L 313 ( 15 LOC) _sync_timelapse_capture_pause
+  L 315-L 317 (  3 LOC) _clear_timelapse_start_offer
+  L 319-L 322 (  4 LOC) _mark_timelapse_start_offer
+  L 324-L 330 (  7 LOC) _should_prompt_for_timelapse_start
+  L 333-L 334 (  2 LOC) _print_state_value_label
+  L 336-L 350 ( 15 LOC) _transition_from_paused_to_printing
+  L 352-L 408 ( 57 LOC) _transition_to_active
+  L 410-L 426 ( 17 LOC) _complete_deferred_print_start
+  L 429-L 431 (  3 LOC) is_printing
+  L 434-L 438 (  5 LOC) is_preparing_print
+  L 441-L 443 (  3 LOC) has_pending_print_start
+  L 446-L 447 (  2 LOC) history
+  L 450-L 451 (  2 LOC) timelapse
+  L 454-L 455 (  2 LOC) ha
+  L 458-L 459 (  2 LOC) last_message_time
+  L 462-L 463 (  2 LOC) nozzle_temp
+  L 466-L 467 (  2 LOC) nozzle_temp_updated_at
+  L 470-L 471 (  2 LOC) nozzle_temp_target
+  L 474-L 475 (  2 LOC) z_offset_steps
+  L 478-L 481 (  4 LOC) z_offset_mm
+  L 483-L 484 (  2 LOC) request_status
+  L 486-L 501 ( 16 LOC) _claim_pending_archive_info
+  L 511-L 513 (  3 LOC) _clean_filament_metadata
+  L 515-L 521 (  7 LOC) _infer_filament_type_from_filename
+  L 523-L 532 ( 10 LOC) _filament_material_label
+  L 535-L 539 (  5 LOC) _normalize_pending_archive_filename
+  L 541-L 546 (  6 LOC) _clear_recent_completion
+  L 548-L 555 (  8 LOC) _remember_recent_completion
+  L 557-L 572 ( 16 LOC) _recent_completion_matches
+  L 574-L 591 ( 18 LOC) mark_pending_print_start
+  L 593-L 607 ( 15 LOC) _ensure_stored_file_selection_state
+  L 610-L 612 (  3 LOC) _is_stored_file_source_path
+  L 615-L 616 (  2 LOC) _is_tmpmodel_path
+  L 619-L 624 (  6 LOC) _is_preprint_preview_path
+  L 626-L 633 (  8 LOC) _note_stored_file_selection
+  L 635-L 648 ( 14 LOC) _await_stored_file_selection
+  L 650-L 662 ( 13 LOC) _cache_stored_file_preview
+  L 664-L 671 (  8 LOC) get_cached_stored_file_preview_url
+  L 673-L 703 ( 31 LOC) get_stored_file_preview_url
+  L 705-L 716 ( 12 LOC) _send_start_print_control
+  L 719-L 727 (  9 LOC) _derive_control_display_name
+  L 729-L 737 (  9 LOC) _build_stored_file_request_payload
+  L 739-L 751 ( 13 LOC) _build_stored_file_list_request_payload
+  L 753-L 765 ( 13 LOC) _send_stored_file_start_print_control
+  L 768-L 772 (  5 LOC) _stored_file_start_timeout_sec
+  L 774-L 789 ( 16 LOC) _stored_file_start_confirmed
+  L 791-L 805 ( 15 LOC) _await_stored_file_start_confirmation
+  L 808-L 815 (  8 LOC) _extract_z_offset_steps
+  L 817-L 831 ( 15 LOC) _handle_z_offset_update
+  L 833-L 840 (  8 LOC) _z_offset_state
+  L 842-L 844 (  3 LOC) get_z_offset_state
+  L 846-L 860 ( 15 LOC) wait_for_z_offset_update
+  L 862-L 866 (  5 LOC) refresh_z_offset
+  L 868-L 899 ( 32 LOC) wait_for_z_offset_target
+  L 901-L 947 ( 47 LOC) worker_run
+  L 949-L 955 (  7 LOC) worker_stop
+  L 957-L 965 (  9 LOC) _send_status_query
+  L 968-L 972 (  5 LOC) _safe_int
+  L 975-L 979 (  5 LOC) _normalize_temp
+  L 982-L1010 ( 29 LOC) _normalize_progress
+  L1012-L1027 ( 16 LOC) _extract_progress
+  L1030-L1035 (  6 LOC) _extract_filename
+  L1038-L1044 (  7 LOC) _extract_time
+  L1047-L1069 ( 23 LOC) _extract_preview_url
+  L1072-L1082 ( 11 LOC) _extract_failure_reason
+  L1085-L1090 (  6 LOC) _extract_task_id
+  L1093-L1098 (  6 LOC) _extract_status_text
+  L1101-L1122 ( 22 LOC) _normalize_filament_state
+  L1124-L1142 ( 19 LOC) _filament_detail
+  L1144-L1146 (  3 LOC) _clear_filament_runout_pending
+  L1148-L1150 (  3 LOC) _mark_filament_runout_pending
+  L1152-L1158 (  7 LOC) _has_recent_filament_runout_pending
+  L1160-L1172 ( 13 LOC) _record_printer_alert
+  L1174-L1190 ( 17 LOC) _mark_filament_runout
+  L1192-L1201 ( 10 LOC) _record_print_complete_alert
+  L1203-L1256 ( 54 LOC) _update_filament_state
+  L1258-L1348 ( 91 LOC) _forward_to_ha
+  L1350-L1626 (277 LOC) _handle_notification
+  L1628-L1654 ( 27 LOC) _emit_progress
+  L1656-L1680 ( 25 LOC) _build_payload
+  L1682-L1687 (  6 LOC) _send_event
+  L1689-L1703 ( 15 LOC) _notification_worker
+  L1705-L1707 (  3 LOC) set_debug_logging
+  L1709-L1781 ( 73 LOC) get_state
+  L1783-L1795 ( 13 LOC) start_timelapse_for_current_print
+  L1797-L1805 (  9 LOC) dismiss_timelapse_start_offer
+  L1807-L1819 ( 13 LOC) pause_timelapse_for_current_print
+  L1821-L1838 ( 18 LOC) resume_timelapse_for_current_print
+  L1840-L1861 ( 22 LOC) stop_timelapse_for_current_print
+  L1863-L1945 ( 83 LOC) simulate_event
+  L1947-L1967 ( 21 LOC) send_gcode
+  L1969-L1982 ( 14 LOC) _is_duplicate_g28
+  L1984-L1998 ( 15 LOC) send_home
+  L2000-L2043 ( 44 LOC) start_stored_file
+  L2045-L2104 ( 60 LOC) send_print_control
+  L2106-L2111 (  6 LOC) send_auto_leveling
+
+=== ALL METHODS IN web/service/timelapse.py (1581 LOC) ===
+  L  46-L 101 ( 56 LOC) __init__
+  L 104-L 108 (  5 LOC) _normalize_captures_dir
+  L 110-L 122 ( 13 LOC) _apply_captures_dir
+  L 125-L 128 (  4 LOC) _safe_scope_component
+  L 130-L 146 ( 17 LOC) _resolve_printer_scope
+  L 148-L 182 ( 35 LOC) reload_config
+  L 185-L 186 (  2 LOC) enabled
+  L 188-L 205 ( 18 LOC) get_runtime_state
+  L 207-L 217 ( 11 LOC) _runtime_detail
+  L 219-L 224 (  6 LOC) _combined_pause_reason_locked
+  L 226-L 234 (  9 LOC) _apply_pause_state_locked
+  L 237-L 243 (  7 LOC) _log_pause_state_change
+  L 245-L 261 ( 17 LOC) _set_recovery_state
+  L 263-L 269 (  7 LOC) set_capture_paused
+  L 271-L 274 (  4 LOC) set_manual_pause
+  L 276-L 278 (  3 LOC) is_capture_paused
+  L 280-L 286 (  7 LOC) has_active_capture
+  L 288-L 324 ( 37 LOC) _enable_video_for_timelapse
+  L 326-L 335 ( 10 LOC) _enable_light_for_session
+  L 337-L 343 (  7 LOC) _prepare_capture_services
+  L 345-L 352 (  8 LOC) _resolve_capture_camera
+  L 354-L 372 ( 19 LOC) _disable_video_for_timelapse
+  L 374-L 405 ( 32 LOC) _await_video_frame
+  L 408-L 413 (  6 LOC) _has_recent_video_frame
+  L 415-L 440 ( 26 LOC) _request_video_recovery
+  L 442-L 446 (  5 LOC) _cancel_finalize_timer
+  L 448-L 459 ( 12 LOC) _cancel_pending_resume
+  L 461-L 482 ( 22 LOC) discard_pending_resume
+  L 484-L 533 ( 50 LOC) _schedule_finalize
+  L 535-L 661 (127 LOC) start_capture
+  L 663-L 718 ( 56 LOC) finish_capture
+  L 720-L 722 (  3 LOC) _finalize_now
+  L 724-L 761 ( 38 LOC) fail_capture
+  L 763-L 776 ( 14 LOC) handle_mqtt_service_stopped
+  L 778-L 782 (  5 LOC) _stop_capture_thread
+  L 784-L 803 ( 20 LOC) _capture_loop
+  L 805-L 893 ( 89 LOC) _take_snapshot
+  L 895-L 899 (  5 LOC) _in_progress_base
+  L 901-L 905 (  5 LOC) _snapshot_archive_base
+  L 908-L 918 ( 11 LOC) _snapshot_source_label
+  L 921-L 928 (  8 LOC) _snapshot_frame_names
+  L 931-L 935 (  5 LOC) _safe_path_component
+  L 937-L 953 ( 17 LOC) _write_meta
+  L 955-L 961 (  7 LOC) _read_meta
+  L 963-L 983 ( 21 LOC) _capture_dir_belongs_to_this_printer
+  L 985-L1004 ( 20 LOC) _media_name_belongs_to_this_printer
+  L1006-L1028 ( 23 LOC) _resolve_snapshot_collection_dir
+  L1030-L1074 ( 45 LOC) _snapshot_collection_record
+  L1076-L1106 ( 31 LOC) _archive_snapshot_frames
+  L1108-L1132 ( 25 LOC) _prune_old_snapshot_collections
+  L1134-L1170 ( 37 LOC) save_manual_snapshot
+  L1172-L1191 ( 20 LOC) _finalize_capture_dir
+  L1193-L1262 ( 70 LOC) _scan_in_progress_captures
+  L1264-L1266 (  3 LOC) _assemble_video
+  L1268-L1319 ( 52 LOC) _assemble_video_from
+  L1321-L1326 (  6 LOC) _cleanup_temp
+  L1328-L1334 (  7 LOC) _cleanup_dir
+  L1336-L1362 ( 27 LOC) _prune_old_videos
+  L1364-L1382 ( 19 LOC) list_videos
+  L1384-L1436 ( 53 LOC) list_snapshots
+  L1438-L1447 ( 10 LOC) get_video_path
+  L1449-L1458 ( 10 LOC) get_snapshot_path
+  L1460-L1484 ( 25 LOC) delete_snapshot
+  L1486-L1531 ( 46 LOC) delete_snapshot_collection
+  L1533-L1558 ( 26 LOC) _snapshot_collection_dirs_for_video
+  L1560-L1565 (  6 LOC) _delete_snapshot_collections_for_video
+  L1567-L1581 ( 15 LOC) delete_video
+
+=== static/ankersrv.js (7226 LOC) REGION BOUNDARIES ===
+  L   2: /** * Updates the Copywrite year on document ready
+  L   7: /** * Redirect page when modal dialog is shown
+  L  18: /** * On click of an element with attribute "data-clip
+  L  45: /** * Initializes bootstrap alerts and sets a timeout
+  L  55: /** * Get temperature from input
+  L  64: /** * Get rounded temperature from input
+  L  85: /** * Calculate the percentage between two numbers
+  L  95: /** * Normalize a time value in seconds for display.
+  L 115: /** * Convert time in seconds to hours, minutes, and s
+  L 138: /** * Convert bytes to a human readable string.
+  L 219: /** * Escape a string for safe insertion into HTML to
+  L 485: /** * Calculates the AnkerMake M5 Speed ratio ("X-fact
+  L1223: /** * Highlight active video profile button.
+  L1244: /** * AutoWebSocket class
+  L1493: /** * Auto web sockets
+  L1763: /** * Initializing a new instance of JMuxer for video
+  L2040: if ($("#badge-mqtt").length) {
+  L2043: if ($("#badge-ctrl").length) {
+  L2046: if ($("#badge-pppp").length) {
+  L2049: if ($("#upload-progressbar").length) {
+  L2082: $("#video-toggle").on("click", function () {
+  L2090: /** * Highlight the active light button.
+  L2103: /** * On click of element with id "light-on", sends JS
+  L2106: $("#light-on").on("click", function () {
+  L2112: /** * On click of element with id "light-off", sends J
+  L2115: $("#light-off").on("click", function () {
+  L2121: /** * On click of video profile buttons, sends JSON da
+  L2131: const appriseForm = $("#apprise-form");
+  L2298: $("#config-login-form").on("submit", function (e) {
+  L2351: $("#upload-rate").on("change", function () {
+  L2381: $("#printer-lan-search-btn").on("click", async function () {
+  L2513: $("#printer-settings-refresh-btn").on("click", async function () {
+  L2539: $("#z-offset-refresh-btn").on("click", async function () {
+  L2558: $("#z-offset-set-btn").on("click", async function () {
+  L2593: $("#z-offset-minus-btn").on("click", async function () {
+  L2605: $("#z-offset-plus-btn").on("click", async function () {
+  L2628: /** * Printer Control Logic
+  L2729: $("#move-x-plus").on("click", function () {
+  L2733: $("#move-x-minus").on("click", function () {
+  L2737: $("#move-y-plus").on("click", function () {
+  L2741: $("#move-y-minus").on("click", function () {
+  L2745: $("#move-z-plus").on("click", function () {
+  L2749: $("#move-z-minus").on("click", function () {
+  L2754: $("#control-home-xy").on("click", function () {
+  L2758: $("#control-home-z").on("click", function () {
+  L2762: $("#control-home-all").on("click", function () {
+  L2767: // ------------------------------------------------------------------ // Bed Level Map — shared rendering utilities
+  L2770: // ------------------------------------------------------------------
+  L2772: /** * Map a deviation value to an RGB colour.
+  L2798: /** * Render the bed leveling heatmap into the specifi
+  L2887: // ------------------------------------------------------------------ // Bed Level Map — Setup > Tools card
+  L2889: // ------------------------------------------------------------------
+  L2891: /** * localStorage key (scoped per printer) and cap fo
+  L2899: /** * Currently loaded bed level data (set by bedLevel
+  L2905: /** Load snapshots array from localStorage. */ function bedSnapLoad() {
+  L2914: /** Persist snapshots array to localStorage. */ function bedSnapSave(snaps) {
+  L2919: /** * Add a new snapshot from bed data. Enforces BED_S
+  L2940: /** * Delete a snapshot by id and refresh UI.
+  L2950: /** * Refresh both compare selects and the saved-snaps
+  L3009: /** * Compute cell-wise diff grid: B minus A.
+  L3026: /** * Fetch bed level from printer and display in the
+  L3080: /** * Compare two bed level grids and render a 3-panel
+  L3224: $("#bed-level-read-btn").on("click", function () {
+  L3227: $("#bed-level-load-last-btn").on("click", function () {
+  L3230: $("#bed-level-save-btn").on("click", function () {
+  L3233: $("#bed-compare-btn").on("click", function () {
+  L3246: /** * Auto-Leveling — state machine for polling after
+  L3257: /** * Called by the MQTT message handler when commandT
+  L3289: /** * Auto-Leveling
+  L3292: $("#auto-level-btn").on("click", async function () {
+  L3336: /** * Temperature Control Logic
+  L3339: $("#set-nozzle-temp").on("change", function () {
+  L3348: $("#set-bed-temp").on("change", function () {
+  L3364: /** * Snapshot Button
+  L3472: $("#camera-save").on("click", async function () {
+  L3493: $("#camera-integration-save").on("click", async function () {
+  L3537: $("#camera-integration-copy-stream").on("click", function () {
+  L3541: $("#camera-integration-copy-snapshot").on("click", function () {
+  L3545: $("#camera-integration-copy-printer-stream").on("click", function () {
+  L3549: $("#camera-integration-copy-external-stream").on("click", function () {
+  L3553: $("#camera-source-select").on("change", async function () {
+  L3585: $("#launcher-download-btn").on("click", async function () {
+  L3632: /** * Hotend setting (Setup -> Printer): all-metal hot
+  L3662: $("#printer-save-hotend-btn").on("click", async function () {
+  L3696: /** * GCode Console
+  L4007: $("#gcode-file-send").on("click", async function () {
+  L4028: $("#gcode-text-send").on("click", async function () {
+  L4059: $("#gcode-input").on("keydown", function (e) {
+  L4154: $("#print-pause").on("click", function () {
+  L4159: $("#print-resume").on("click", function () {
+  L4164: $("#print-stop").on("click", function () {
+  L4183: /** * Temperature Graph — client‑side ring buffer + Ch
+  L4322: /** * Print History Tab
+  L4512: $("#history-printer-filter").on("change", function () {
+  L4530: $("#history-load-more").on("click", function () {
+  L4548: $("#history-select-all").on("change", function () {
+  L4566: $("#history-delete-selected").on("click", async function () {
+  L4602: $("#history-clear").on("click", function () {
+  L4658: /** * Timelapse — list + player layout
+  L5155: $("#timelapse-action-start").on("click", async function () {
+  L5169: $("#timelapse-control-start").on("click", async function () {
+  L5183: $("#timelapse-control-pause").on("click", async function () {
+  L5195: $("#timelapse-control-resume").on("click", async function () {
+  L5207: $("#timelapse-control-stop").on("click", async function () {
+  L5222: $("#timelapse-action-dismiss").on("click", async function () {
+  L5235: $("#timelapse-snapshot-collection").on("change", function () {
+  L5241: $("#timelapse-snapshot-select").on("change", function () {
+  L5246: $("#timelapse-snapshot-delete").on("click", async function () {
+  L5303: $("#timelapse-select-all").on("change", function () {
+  L5321: $("#timelapse-delete-selected").on("click", async function () {
+  L5376: /** * Timelapse Settings
+  L5379: const timelapseForm = $("#timelapse-form");
+  L5446: /** * MQTT Settings
+  L5449: const mqttForm = $("#mqtt-form");
+  L5521: /** * Debug Tab Logic
+  L5525: if ($("#debug").length) {
+  L5526: // ------------------------------------------------------------------ // Helpers
+  L5528: // ------------------------------------------------------------------
+  L5530: /** * Build a Bootstrap table.table-sm.table-dark with
+  L5580: // ------------------------------------------------------------------ // State Inspector
+  L5582: // ------------------------------------------------------------------
+  L5625: // ------------------------------------------------------------------ // Printer Reports
+  L5627: // ------------------------------------------------------------------
+  L5707: // ------------------------------------------------------------------ // Controls
+  L5709: // ------------------------------------------------------------------
+  L5711: $("#dbg-log-mqtt").on("change", async function () {
+  L5721: // ------------------------------------------------------------------ // Simulation
+  L5723: // ------------------------------------------------------------------
+  L5786: // ------------------------------------------------------------------ // Services Health Dashboard
+  L5788: // ------------------------------------------------------------------
+  L5790: /** * Return a Bootstrap badge colour class for a serv
+  L5982: // ------------------------------------------------------------------ // Log Viewer (enhanced)
+  L5984: // ------------------------------------------------------------------
+  L6040: /** * Render filtered log lines into the DOM, applying
+  L6195: // ------------------------------------------------------------------ // Browser capabilities panel
+  L6197: // ------------------------------------------------------------------ (function () {
+  L6303: /** * Filament Profiles

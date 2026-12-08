@@ -7,11 +7,11 @@ user-facing UI change yet) · **Status:** provisional
 
 ## Sources
 
-- `private/reviews/agy-audit/viewpoints/quality.md` (maintainer-only): QUAL-02 (the 7,226-line
+- [`viewpoints/quality.md`](../../docs/reviews/agy-audit/viewpoints/quality.md): QUAL-02 (the 7,226-line
   front-end closure the new UI replaces).
-- `private/reviews/agy-audit/viewpoints/features.md` (maintainer-only): FEAT-14 (mobile, PWA,
+- [`viewpoints/features.md`](../../docs/reviews/agy-audit/viewpoints/features.md): FEAT-14 (mobile, PWA,
   session-expiry UX) and the full feature list.
-- `private/reviews/agy-audit/viewpoints/performance.md` (maintainer-only): PERF-12 (front-end
+- [`viewpoints/performance.md`](../../docs/reviews/agy-audit/viewpoints/performance.md): PERF-12 (front-end
   polling and rendering costs), the basis for performance budgets.
 
 ## Sprints

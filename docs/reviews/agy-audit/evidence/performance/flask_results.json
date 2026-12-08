@@ -1,0 +1,145 @@
+{
+  "GET /": {
+    "n": 200,
+    "min_ms": 1.595,
+    "median_ms": 1.979,
+    "mean_ms": 2.613,
+    "p95_ms": 6.259,
+    "p99_ms": 8.963,
+    "max_ms": 9.61,
+    "config_disk_loads_per_req": 1,
+    "response_bytes": 200792
+  },
+  "GET /api/health": {
+    "n": 300,
+    "min_ms": 0.207,
+    "median_ms": 0.215,
+    "mean_ms": 0.226,
+    "p95_ms": 0.258,
+    "p99_ms": 0.537,
+    "max_ms": 0.607,
+    "config_disk_loads_per_req": 0,
+    "response_bytes": 16
+  },
+  "GET /api/version": {
+    "n": 300,
+    "min_ms": 0.206,
+    "median_ms": 0.221,
+    "mean_ms": 0.263,
+    "p95_ms": 0.395,
+    "p99_ms": 0.627,
+    "max_ms": 1.777,
+    "config_disk_loads_per_req": 0,
+    "response_bytes": 56
+  },
+  "GET /api/printers": {
+    "n": 300,
+    "min_ms": 0.414,
+    "median_ms": 0.556,
+    "mean_ms": 0.705,
+    "p95_ms": 1.468,
+    "p99_ms": 2.62,
+    "max_ms": 4.655,
+    "config_disk_loads_per_req": 1,
+    "response_bytes": 261
+  },
+  "GET /api/history (default active, limit=50)": {
+    "n": 300,
+    "min_ms": 2.819,
+    "median_ms": 3.943,
+    "mean_ms": 4.566,
+    "p95_ms": 8.772,
+    "p99_ms": 10.823,
+    "max_ms": 16.588,
+    "config_disk_loads_per_req": 2,
+    "response_bytes": 22980
+  },
+  "GET /api/history?filter=all&limit=500": {
+    "n": 200,
+    "min_ms": 8.141,
+    "median_ms": 9.227,
+    "mean_ms": 9.778,
+    "p95_ms": 13.419,
+    "p99_ms": 16.379,
+    "max_ms": 40.894,
+    "config_disk_loads_per_req": 2,
+    "response_bytes": 216662
+  },
+  "GET /api/filaments (50 rows)": {
+    "n": 300,
+    "min_ms": 1.253,
+    "median_ms": 1.276,
+    "mean_ms": 1.304,
+    "p95_ms": 1.478,
+    "p99_ms": 1.668,
+    "max_ms": 1.806,
+    "config_disk_loads_per_req": 1,
+    "response_bytes": 40070
+  },
+  "GET /api/printer/runtime-state": {
+    "n": 300,
+    "min_ms": 0.781,
+    "median_ms": 0.794,
+    "mean_ms": 0.803,
+    "p95_ms": 0.854,
+    "p99_ms": 0.924,
+    "max_ms": 0.962,
+    "config_disk_loads_per_req": 3,
+    "response_bytes": 1383
+  },
+  "GET /api/settings/filament-service": {
+    "n": 300,
+    "min_ms": 0.659,
+    "median_ms": 0.671,
+    "mean_ms": 0.685,
+    "p95_ms": 0.724,
+    "p99_ms": 0.825,
+    "max_ms": 2.328,
+    "config_disk_loads_per_req": 2,
+    "response_bytes": 262
+  },
+  "GET /api/console/logs (2000 buf, tail 200)": {
+    "n": 300,
+    "min_ms": 0.368,
+    "median_ms": 0.376,
+    "mean_ms": 0.381,
+    "p95_ms": 0.403,
+    "p99_ms": 0.47,
+    "max_ms": 0.657,
+    "config_disk_loads_per_req": 0,
+    "response_bytes": 20695
+  },
+  "GET /api/console/logs?after=1999 (idle poll)": {
+    "n": 300,
+    "min_ms": 0.276,
+    "median_ms": 0.303,
+    "mean_ms": 0.325,
+    "p95_ms": 0.404,
+    "p99_ms": 0.641,
+    "max_ms": 2.322,
+    "config_disk_loads_per_req": 0,
+    "response_bytes": 198
+  },
+  "POST /api/files/local (unauth 401)": {
+    "n": 300,
+    "min_ms": 0.432,
+    "median_ms": 0.451,
+    "mean_ms": 0.465,
+    "p95_ms": 0.554,
+    "p99_ms": 0.667,
+    "max_ms": 0.682,
+    "config_disk_loads_per_req": 1,
+    "response_bytes": 86
+  },
+  "POST /api/files/local (auth, 10MB GCode)": {
+    "n": 10,
+    "min_ms": 8810.802,
+    "median_ms": 8928.024,
+    "mean_ms": 8977.725,
+    "p95_ms": 9222.887,
+    "p99_ms": 9239.843,
+    "max_ms": 9244.082,
+    "config_disk_loads_per_req": 4,
+    "payload_mib": 10.0
+  }
+}

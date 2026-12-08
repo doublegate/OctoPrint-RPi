@@ -1,0 +1,446 @@
+{
+  "history_500": {
+    "num_rows": 500,
+    "sizes_after_load": {
+      "db_kib": 4.0,
+      "wal_kib": 156.9
+    },
+    "ops": {
+      "list_entries_limit50_all": {
+        "n": 200,
+        "min_ms": 3.4506,
+        "median_ms": 3.5122,
+        "mean_ms": 3.5312,
+        "p95_ms": 3.6468,
+        "max_ms": 4.0613
+      },
+      "get_history_limit50_printer0": {
+        "n": 200,
+        "min_ms": 1.6959,
+        "median_ms": 1.7124,
+        "mean_ms": 1.718,
+        "p95_ms": 1.7573,
+        "max_ms": 1.8529
+      },
+      "get_history_limit500_all": {
+        "n": 60,
+        "min_ms": 5.0151,
+        "median_ms": 5.163,
+        "mean_ms": 5.2696,
+        "p95_ms": 5.6883,
+        "max_ms": 5.7643
+      },
+      "get_count_printer0": {
+        "n": 300,
+        "min_ms": 0.0186,
+        "median_ms": 0.0189,
+        "mean_ms": 0.0201,
+        "p95_ms": 0.0229,
+        "max_ms": 0.0615
+      },
+      "get_count_all": {
+        "n": 300,
+        "min_ms": 0.0034,
+        "median_ms": 0.0036,
+        "mean_ms": 0.0036,
+        "p95_ms": 0.0037,
+        "max_ms": 0.0065
+      },
+      "get_entry_by_id": {
+        "n": 300,
+        "min_ms": 0.0134,
+        "median_ms": 0.0139,
+        "mean_ms": 0.0148,
+        "p95_ms": 0.0172,
+        "max_ms": 0.0535
+      },
+      "get_history_offset100_limit50_no_archives": {
+        "n": 200,
+        "min_ms": 0.3936,
+        "median_ms": 0.4003,
+        "mean_ms": 0.4076,
+        "p95_ms": 0.4453,
+        "max_ms": 0.5367
+      },
+      "record_start_50x": {
+        "n": 50,
+        "min_ms": 0.0873,
+        "median_ms": 0.1266,
+        "mean_ms": 0.1357,
+        "p95_ms": 0.1819,
+        "max_ms": 0.4521
+      },
+      "record_finish_50x": {
+        "n": 50,
+        "min_ms": 0.2983,
+        "median_ms": 0.3241,
+        "mean_ms": 0.3283,
+        "p95_ms": 0.3485,
+        "max_ms": 0.5946
+      },
+      "prune_noop": {
+        "n": 50,
+        "min_ms": 0.2459,
+        "median_ms": 0.2516,
+        "mean_ms": 0.3062,
+        "p95_ms": 0.4446,
+        "max_ms": 0.4935
+      },
+      "prune_trim_50_rows_ms": 0.3263
+    },
+    "wal_growth_after_50_start_finish_kib": 1641.6,
+    "live_pragmas": {
+      "journal_mode": "wal",
+      "synchronous": 1,
+      "page_size": 4096,
+      "cache_size": -2000,
+      "wal_autocheckpoint": 1000,
+      "busy_timeout": 10000,
+      "user_version": 2,
+      "foreign_keys": 1
+    }
+  },
+  "history_5000": {
+    "num_rows": 5000,
+    "sizes_after_load": {
+      "db_kib": 4.0,
+      "wal_kib": 885.2
+    },
+    "ops": {
+      "list_entries_limit50_all": {
+        "n": 200,
+        "min_ms": 3.553,
+        "median_ms": 3.6103,
+        "mean_ms": 3.6318,
+        "p95_ms": 3.7343,
+        "max_ms": 4.0453
+      },
+      "get_history_limit50_printer0": {
+        "n": 200,
+        "min_ms": 2.1218,
+        "median_ms": 2.1861,
+        "mean_ms": 2.1983,
+        "p95_ms": 2.3081,
+        "max_ms": 2.6003
+      },
+      "get_history_limit500_all": {
+        "n": 60,
+        "min_ms": 5.2549,
+        "median_ms": 5.3764,
+        "mean_ms": 5.4126,
+        "p95_ms": 5.6984,
+        "max_ms": 6.0174
+      },
+      "get_count_printer0": {
+        "n": 300,
+        "min_ms": 0.1654,
+        "median_ms": 0.1668,
+        "mean_ms": 0.1716,
+        "p95_ms": 0.2056,
+        "max_ms": 0.2933
+      },
+      "get_count_all": {
+        "n": 300,
+        "min_ms": 0.0042,
+        "median_ms": 0.0045,
+        "mean_ms": 0.0045,
+        "p95_ms": 0.0048,
+        "max_ms": 0.0151
+      },
+      "get_entry_by_id": {
+        "n": 300,
+        "min_ms": 0.0143,
+        "median_ms": 0.0151,
+        "mean_ms": 0.0165,
+        "p95_ms": 0.0182,
+        "max_ms": 0.2466
+      },
+      "get_history_offset100_limit50_no_archives": {
+        "n": 200,
+        "min_ms": 1.4055,
+        "median_ms": 1.4478,
+        "mean_ms": 1.4555,
+        "p95_ms": 1.5341,
+        "max_ms": 1.7308
+      },
+      "record_start_50x": {
+        "n": 50,
+        "min_ms": 0.0924,
+        "median_ms": 0.1375,
+        "mean_ms": 0.1355,
+        "p95_ms": 0.1729,
+        "max_ms": 0.3068
+      },
+      "record_finish_50x": {
+        "n": 50,
+        "min_ms": 0.9368,
+        "median_ms": 0.9697,
+        "mean_ms": 1.0328,
+        "p95_ms": 1.0212,
+        "max_ms": 3.7531
+      },
+      "prune_noop": {
+        "n": 50,
+        "min_ms": 0.9129,
+        "median_ms": 1.2157,
+        "mean_ms": 1.137,
+        "p95_ms": 1.2658,
+        "max_ms": 1.454
+      },
+      "prune_trim_50_rows_ms": 0.9219
+    },
+    "wal_growth_after_50_start_finish_kib": 2116.3,
+    "live_pragmas": {
+      "journal_mode": "wal",
+      "synchronous": 1,
+      "page_size": 4096,
+      "cache_size": -2000,
+      "wal_autocheckpoint": 1000,
+      "busy_timeout": 10000,
+      "user_version": 2,
+      "foreign_keys": 1
+    }
+  },
+  "filament_50": {
+    "num_profiles": 50,
+    "ops": {
+      "list_all_50": {
+        "n": 300,
+        "min_ms": 0.5031,
+        "median_ms": 0.5075,
+        "mean_ms": 0.5091,
+        "p95_ms": 0.5123,
+        "max_ms": 0.7042
+      },
+      "get_by_id": {
+        "n": 300,
+        "min_ms": 0.0169,
+        "median_ms": 0.0171,
+        "mean_ms": 0.0173,
+        "p95_ms": 0.0176,
+        "max_ms": 0.0226
+      },
+      "create_50x": {
+        "n": 50,
+        "min_ms": 0.0408,
+        "median_ms": 0.0416,
+        "mean_ms": 0.0449,
+        "p95_ms": 0.0466,
+        "max_ms": 0.1728
+      },
+      "delete_50x": {
+        "n": 50,
+        "min_ms": 0.0109,
+        "median_ms": 0.0113,
+        "mean_ms": 0.012,
+        "p95_ms": 0.0136,
+        "max_ms": 0.0348
+      }
+    },
+    "live_pragmas": {
+      "journal_mode": "wal",
+      "synchronous": 1,
+      "page_size": 4096,
+      "cache_size": -2000,
+      "wal_autocheckpoint": 1000,
+      "busy_timeout": 10000,
+      "user_version": 1,
+      "foreign_keys": 1
+    }
+  },
+  "explain_query_plans": {
+    "history": [
+      {
+        "query": "get_history(printer_index=None, limit=50)",
+        "plan": [
+          "SCAN print_history"
+        ]
+      },
+      {
+        "query": "get_history(printer_index=0, limit=50) [DEFAULT API]",
+        "plan": [
+          "MULTI-INDEX OR",
+          "INDEX 1",
+          "SEARCH print_history USING INDEX idx_print_history_printer_status (printer_index=?)",
+          "INDEX 2",
+          "SEARCH print_history USING INDEX idx_print_history_printer_status (printer_index=?)",
+          "USE TEMP B-TREE FOR ORDER BY"
+        ]
+      },
+      {
+        "query": "get_count(printer_index=None)",
+        "plan": [
+          "SCAN print_history USING COVERING INDEX idx_task_id"
+        ]
+      },
+      {
+        "query": "get_count(printer_index=0) [DEFAULT API]",
+        "plan": [
+          "MULTI-INDEX OR",
+          "INDEX 1",
+          "SEARCH print_history USING COVERING INDEX idx_print_history_printer_status (printer_index=?)",
+          "INDEX 2",
+          "SEARCH print_history USING COVERING INDEX idx_print_history_printer_status (printer_index=?)"
+        ]
+      },
+      {
+        "query": "get_entry(id)",
+        "plan": [
+          "SEARCH print_history USING INTEGER PRIMARY KEY (rowid=?)"
+        ]
+      },
+      {
+        "query": "_select_existing_task_row(printer_index=0)",
+        "plan": [
+          "SEARCH print_history USING INDEX idx_task_id (task_id=?)",
+          "USE TEMP B-TREE FOR ORDER BY"
+        ]
+      },
+      {
+        "query": "_batch_archive_fallbacks(10 task_ids)",
+        "plan": [
+          "SEARCH print_history USING INDEX idx_task_id (task_id=?)",
+          "USE TEMP B-TREE FOR ORDER BY"
+        ]
+      },
+      {
+        "query": "_prune: DELETE by started_at cutoff",
+        "plan": [
+          "SCAN print_history"
+        ]
+      },
+      {
+        "query": "_prune: DELETE excess max_entries (NOT IN subquery)",
+        "plan": [
+          "SCAN print_history",
+          "LIST SUBQUERY 1",
+          "SCAN print_history",
+          "CREATE BLOOM FILTER"
+        ]
+      },
+      {
+        "query": "_delete_unreferenced_archives: SELECT DISTINCT archive_relpath",
+        "plan": [
+          "SCAN print_history",
+          "USE TEMP B-TREE FOR DISTINCT"
+        ]
+      },
+      {
+        "query": "record_start: find orphan started rows (printer_index=0)",
+        "plan": [
+          "SEARCH print_history USING INDEX idx_print_history_printer_status (printer_index=? AND status=?)"
+        ]
+      },
+      {
+        "query": "record_start: find orphan started rows (printer_index=None)",
+        "plan": [
+          "SCAN print_history"
+        ]
+      },
+      {
+        "query": "_find_active: by task_id + printer_index",
+        "plan": [
+          "SEARCH print_history USING INDEX idx_print_history_task_printer (task_id=? AND printer_index=?)"
+        ]
+      },
+      {
+        "query": "_find_active: by filename + printer_index",
+        "plan": [
+          "SEARCH print_history USING INDEX idx_print_history_printer_status (printer_index=? AND status=?)"
+        ]
+      },
+      {
+        "query": "_find_active: fallback any active (printer_index=None)",
+        "plan": [
+          "SCAN print_history"
+        ]
+      },
+      {
+        "query": "has_active_entry(printer_index=0)",
+        "plan": [
+          "SEARCH print_history USING COVERING INDEX idx_print_history_printer_status (printer_index=? AND status=?)"
+        ]
+      },
+      {
+        "query": "clear(printer_index=0)",
+        "plan": [
+          "MULTI-INDEX OR",
+          "INDEX 1",
+          "SEARCH print_history USING COVERING INDEX idx_print_history_printer_status (printer_index=?)",
+          "INDEX 2",
+          "SEARCH print_history USING COVERING INDEX idx_print_history_printer_status (printer_index=?)"
+        ]
+      }
+    ],
+    "filament": [
+      {
+        "query": "FilamentStore.list_all",
+        "plan": [
+          "SCAN filaments"
+        ]
+      },
+      {
+        "query": "FilamentStore.get(id)",
+        "plan": [
+          "SEARCH filaments USING INTEGER PRIMARY KEY (rowid=?)"
+        ]
+      },
+      {
+        "query": "FilamentStore.delete(id)",
+        "plan": [
+          "SEARCH filaments USING INTEGER PRIMARY KEY (rowid=?)"
+        ]
+      }
+    ]
+  },
+  "disk_pragmas_and_indexes": {
+    "history": {
+      "journal_mode": "wal",
+      "synchronous": 2,
+      "page_size": 4096,
+      "cache_size": -2000,
+      "wal_autocheckpoint": 1000,
+      "auto_vacuum": 0,
+      "busy_timeout": 5000,
+      "user_version": 2,
+      "foreign_keys": 0,
+      "indexes": [
+        {
+          "name": "idx_print_history_task_printer",
+          "unique": 0,
+          "cols": [
+            "task_id",
+            "printer_index"
+          ]
+        },
+        {
+          "name": "idx_print_history_printer_status",
+          "unique": 0,
+          "cols": [
+            "printer_index",
+            "status"
+          ]
+        },
+        {
+          "name": "idx_task_id",
+          "unique": 0,
+          "cols": [
+            "task_id"
+          ]
+        }
+      ]
+    },
+    "filament": {
+      "journal_mode": "wal",
+      "synchronous": 2,
+      "page_size": 4096,
+      "cache_size": -2000,
+      "wal_autocheckpoint": 1000,
+      "auto_vacuum": 0,
+      "busy_timeout": 5000,
+      "user_version": 1,
+      "foreign_keys": 0,
+      "indexes": []
+    }
+  }
+}

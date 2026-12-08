@@ -1,0 +1,12 @@
+224	F405	[ ] undefined-local-with-import-star-usage
+ 75	E402	[ ] module-import-not-at-top-of-file
+ 34	F401	[-] unused-import
+  6	F841	[ ] unused-variable
+  3	F541	[*] f-string-missing-placeholders
+  2	E741	[ ] ambiguous-variable-name
+  2	E721	[ ] type-comparison
+  2	F403	[ ] undefined-local-with-import-star
+  1	E722	[ ] bare-except
+  1	F821	[ ] undefined-name
+Found 350 errors.
+[*] 35 fixable with `--fix` (6 unsafe fixes available with `--fix --unsafe-fixes`).
