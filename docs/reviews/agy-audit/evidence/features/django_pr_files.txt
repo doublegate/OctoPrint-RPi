@@ -1,0 +1,192 @@
+=== DJANGO PR #110 FILES ===
+HEAD: P0k3sm0t:master | STATE: closed | MERGED: true | +136/-27 across 4 files
+hint: if you need to wait for this pull request to be reviewed, merged, or closed before continuing, use this instead of polling:
+    gh event listen --resource https://github.com/Django1982/ankermake-m5-protocol/pull/110 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1
+  - It prints the first event as a JSON line on stdout and exits; run it again to wait for the next one.
+  - Add `--timeout` to stop waiting after a while, for example `--timeout 30m`; it then exits with status 8.
+  - Events carry no details; read the pull request to see what changed.
+  - It misses changes made before it starts, so read the pull request once it is running.
+  - See `gh event listen --help` for other event types.
+  - Event subscriptions are in preview and may not be enabled for your account.
+  README.md (+13/-17)
+  documentation/issue77_code_fix.md (+2/-0)
+  libflagship/ppppapi.py (+24/-6)
+  tests/test_protocol_pppp.py (+97/-4)
+hint: if you need to wait for this pull request to be reviewed, merged, or closed before continuing, use this instead of polling:
+    gh event listen --resource https://github.com/Django1982/ankermake-m5-protocol/pull/110 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1
+  - It prints the first event as a JSON line on stdout and exits; run it again to wait for the next one.
+  - Add `--timeout` to stop waiting after a while, for example `--timeout 30m`; it then exits with status 8.
+  - Events carry no details; read the pull request to see what changed.
+  - It misses changes made before it starts, so read the pull request once it is running.
+  - See `gh event listen --help` for other event types.
+  - Event subscriptions are in preview and may not be enabled for your account.
+=== DJANGO PR #114 FILES ===
+HEAD: meowteusz:offline-stack-fixes | STATE: open | MERGED: false | +8/-2 across 3 files
+hint: if you need to wait for this pull request to be reviewed, merged, or closed before continuing, use this instead of polling:
+    gh event listen --resource https://github.com/Django1982/ankermake-m5-protocol/pull/114 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1
+  - It prints the first event as a JSON line on stdout and exits; run it again to wait for the next one.
+  - Add `--timeout` to stop waiting after a while, for example `--timeout 30m`; it then exits with status 8.
+  - Events carry no details; read the pull request to see what changed.
+  - It misses changes made before it starts, so read the pull request once it is running.
+  - See `gh event listen --help` for other event types.
+  - Event subscriptions are in preview and may not be enabled for your account.
+  docker-compose_offline.yaml (+6/-1)
+  static/ankersrv.js (+1/-1)
+  static/i18n/en_EN.json (+1/-0)
+hint: if you need to wait for this pull request to be reviewed, merged, or closed before continuing, use this instead of polling:
+    gh event listen --resource https://github.com/Django1982/ankermake-m5-protocol/pull/114 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1
+  - It prints the first event as a JSON line on stdout and exits; run it again to wait for the next one.
+  - Add `--timeout` to stop waiting after a while, for example `--timeout 30m`; it then exits with status 8.
+  - Events carry no details; read the pull request to see what changed.
+  - It misses changes made before it starts, so read the pull request once it is running.
+  - See `gh event listen --help` for other event types.
+  - Event subscriptions are in preview and may not be enabled for your account.
+=== DJANGO PR #115 FILES ===
+HEAD: meowteusz:ankermake-filament-defaults | STATE: open | MERGED: false | +235/-3 across 3 files
+hint: if you need to wait for this pull request to be reviewed, merged, or closed before continuing, use this instead of polling:
+    gh event listen --resource https://github.com/Django1982/ankermake-m5-protocol/pull/115 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1
+  - It prints the first event as a JSON line on stdout and exits; run it again to wait for the next one.
+  - Add `--timeout` to stop waiting after a while, for example `--timeout 30m`; it then exits with status 8.
+  - Events carry no details; read the pull request to see what changed.
+  - It misses changes made before it starts, so read the pull request once it is running.
+  - See `gh event listen --help` for other event types.
+  - Event subscriptions are in preview and may not be enabled for your account.
+  CLAUDE.md (+1/-1)
+  tests/test_filament_store.py (+32/-1)
+  web/service/filament.py (+202/-1)
+hint: if you need to wait for this pull request to be reviewed, merged, or closed before continuing, use this instead of polling:
+    gh event listen --resource https://github.com/Django1982/ankermake-m5-protocol/pull/115 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1
+  - It prints the first event as a JSON line on stdout and exits; run it again to wait for the next one.
+  - Add `--timeout` to stop waiting after a while, for example `--timeout 30m`; it then exits with status 8.
+  - Events carry no details; read the pull request to see what changed.
+  - It misses changes made before it starts, so read the pull request once it is running.
+  - See `gh event listen --help` for other event types.
+  - Event subscriptions are in preview and may not be enabled for your account.
+=== DJANGO PR #121 FILES ===
+HEAD: P0k3sm0t:master | STATE: open | MERGED: false | +1070/-274 across 22 files
+hint: if you need to wait for this pull request to be reviewed, merged, or closed before continuing, use this instead of polling:
+    gh event listen --resource https://github.com/Django1982/ankermake-m5-protocol/pull/121 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1
+  - It prints the first event as a JSON line on stdout and exits; run it again to wait for the next one.
+  - Add `--timeout` to stop waiting after a while, for example `--timeout 30m`; it then exits with status 8.
+  - Events carry no details; read the pull request to see what changed.
+  - It misses changes made before it starts, so read the pull request once it is running.
+  - See `gh event listen --help` for other event types.
+  - Event subscriptions are in preview and may not be enabled for your account.
+  README.md (+4/-0)
+  ankerctl.py (+1/-1)
+  cli/pppp.py (+22/-17)
+  libflagship/ppppapi.py (+23/-11)
+  static/ankersrv.css (+44/-0)
+  static/ankersrv.js (+134/-155)
+  static/base.html (+1/-0)
+  static/cameras.html (+54/-0)
+  static/cameras.js (+219/-0)
+  static/tabs/home.html (+18/-10)
+  static/tabs/setup.html (+25/-1)
+  static/video-player.js (+56/-0)
+  tests/test_cli_pppp.py (+17/-5)
+  tests/test_mqttqueue_service.py (+19/-0)
+  tests/test_service_recovery_paths.py (+33/-1)
+  tests/test_settings_and_notifications_api.py (+62/-0)
+  tests/test_websockets_and_debug.py (+39/-0)
+  web/__init__.py (+97/-24)
+  web/lib/service.py (+3/-1)
+  web/service/mqtt.py (+10/-2)
+  web/service/pppp.py (+52/-46)
+  web/windows_firewall.py (+137/-0)
+hint: if you need to wait for this pull request to be reviewed, merged, or closed before continuing, use this instead of polling:
+    gh event listen --resource https://github.com/Django1982/ankermake-m5-protocol/pull/121 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1
+  - It prints the first event as a JSON line on stdout and exits; run it again to wait for the next one.
+  - Add `--timeout` to stop waiting after a while, for example `--timeout 30m`; it then exits with status 8.
+  - Events carry no details; read the pull request to see what changed.
+  - It misses changes made before it starts, so read the pull request once it is running.
+  - See `gh event listen --help` for other event types.
+  - Event subscriptions are in preview and may not be enabled for your account.
+=== DJANGO PR #124 FILES ===
+HEAD: ronschaeffer:fix/keep-ha-online-on-watchdog-restart | STATE: open | MERGED: false | +119/-7 across 2 files
+hint: if you need to wait for this pull request to be reviewed, merged, or closed before continuing, use this instead of polling:
+    gh event listen --resource https://github.com/Django1982/ankermake-m5-protocol/pull/124 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1
+  - It prints the first event as a JSON line on stdout and exits; run it again to wait for the next one.
+  - Add `--timeout` to stop waiting after a while, for example `--timeout 30m`; it then exits with status 8.
+  - Events carry no details; read the pull request to see what changed.
+  - It misses changes made before it starts, so read the pull request once it is running.
+  - See `gh event listen --help` for other event types.
+  - Event subscriptions are in preview and may not be enabled for your account.
+  tests/test_mqttqueue_service.py (+92/-0)
+  web/service/mqtt.py (+27/-7)
+hint: if you need to wait for this pull request to be reviewed, merged, or closed before continuing, use this instead of polling:
+    gh event listen --resource https://github.com/Django1982/ankermake-m5-protocol/pull/124 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1
+  - It prints the first event as a JSON line on stdout and exits; run it again to wait for the next one.
+  - Add `--timeout` to stop waiting after a while, for example `--timeout 30m`; it then exits with status 8.
+  - Events carry no details; read the pull request to see what changed.
+  - It misses changes made before it starts, so read the pull request once it is running.
+  - See `gh event listen --help` for other event types.
+  - Event subscriptions are in preview and may not be enabled for your account.
+=== DJANGO PR #126 FILES ===
+HEAD: ronschaeffer:fix/preprint-phantom-finish | STATE: open | MERGED: false | +383/-13 across 2 files
+hint: if you need to wait for this pull request to be reviewed, merged, or closed before continuing, use this instead of polling:
+    gh event listen --resource https://github.com/Django1982/ankermake-m5-protocol/pull/126 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1
+  - It prints the first event as a JSON line on stdout and exits; run it again to wait for the next one.
+  - Add `--timeout` to stop waiting after a while, for example `--timeout 30m`; it then exits with status 8.
+  - Events carry no details; read the pull request to see what changed.
+  - It misses changes made before it starts, so read the pull request once it is running.
+  - See `gh event listen --help` for other event types.
+  - Event subscriptions are in preview and may not be enabled for your account.
+  tests/test_mqttqueue_service.py (+243/-0)
+  web/service/mqtt.py (+140/-13)
+hint: if you need to wait for this pull request to be reviewed, merged, or closed before continuing, use this instead of polling:
+    gh event listen --resource https://github.com/Django1982/ankermake-m5-protocol/pull/126 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1
+  - It prints the first event as a JSON line on stdout and exits; run it again to wait for the next one.
+  - Add `--timeout` to stop waiting after a while, for example `--timeout 30m`; it then exits with status 8.
+  - Events carry no details; read the pull request to see what changed.
+  - It misses changes made before it starts, so read the pull request once it is running.
+  - See `gh event listen --help` for other event types.
+  - Event subscriptions are in preview and may not be enabled for your account.
+=== DJANGO PR #127 FILES ===
+HEAD: ronschaeffer:fix/ha-connection-sensors | STATE: open | MERGED: false | +190/-8 across 6 files
+hint: if you need to wait for this pull request to be reviewed, merged, or closed before continuing, use this instead of polling:
+    gh event listen --resource https://github.com/Django1982/ankermake-m5-protocol/pull/127 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1
+  - It prints the first event as a JSON line on stdout and exits; run it again to wait for the next one.
+  - Add `--timeout` to stop waiting after a while, for example `--timeout 30m`; it then exits with status 8.
+  - Events carry no details; read the pull request to see what changed.
+  - It misses changes made before it starts, so read the pull request once it is running.
+  - See `gh event listen --help` for other event types.
+  - Event subscriptions are in preview and may not be enabled for your account.
+  tests/test_homeassistant_service.py (+61/-0)
+  tests/test_mqttqueue_service.py (+47/-0)
+  web/service/filetransfer.py (+4/-2)
+  web/service/homeassistant.py (+24/-5)
+  web/service/mqtt.py (+28/-0)
+  web/service/pppp.py (+26/-1)
+hint: if you need to wait for this pull request to be reviewed, merged, or closed before continuing, use this instead of polling:
+    gh event listen --resource https://github.com/Django1982/ankermake-m5-protocol/pull/127 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1
+  - It prints the first event as a JSON line on stdout and exits; run it again to wait for the next one.
+  - Add `--timeout` to stop waiting after a while, for example `--timeout 30m`; it then exits with status 8.
+  - Events carry no details; read the pull request to see what changed.
+  - It misses changes made before it starts, so read the pull request once it is running.
+  - See `gh event listen --help` for other event types.
+  - Event subscriptions are in preview and may not be enabled for your account.
+=== DJANGO PR #128 FILES ===
+HEAD: ronschaeffer:fix/ha-connected-sensors | STATE: open | MERGED: false | +102/-3 across 6 files
+hint: if you need to wait for this pull request to be reviewed, merged, or closed before continuing, use this instead of polling:
+    gh event listen --resource https://github.com/Django1982/ankermake-m5-protocol/pull/128 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1
+  - It prints the first event as a JSON line on stdout and exits; run it again to wait for the next one.
+  - Add `--timeout` to stop waiting after a while, for example `--timeout 30m`; it then exits with status 8.
+  - Events carry no details; read the pull request to see what changed.
+  - It misses changes made before it starts, so read the pull request once it is running.
+  - See `gh event listen --help` for other event types.
+  - Event subscriptions are in preview and may not be enabled for your account.
+  tests/test_homeassistant_service.py (+23/-0)
+  tests/test_mqttqueue_service.py (+33/-0)
+  tests/test_service_recovery_paths.py (+16/-0)
+  web/service/homeassistant.py (+9/-2)
+  web/service/mqtt.py (+7/-1)
+  web/service/pppp.py (+14/-0)
+hint: if you need to wait for this pull request to be reviewed, merged, or closed before continuing, use this instead of polling:
+    gh event listen --resource https://github.com/Django1982/ankermake-m5-protocol/pull/128 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1
+  - It prints the first event as a JSON line on stdout and exits; run it again to wait for the next one.
+  - Add `--timeout` to stop waiting after a while, for example `--timeout 30m`; it then exits with status 8.
+  - Events carry no details; read the pull request to see what changed.
+  - It misses changes made before it starts, so read the pull request once it is running.
+  - See `gh event listen --help` for other event types.
+  - Event subscriptions are in preview and may not be enabled for your account.

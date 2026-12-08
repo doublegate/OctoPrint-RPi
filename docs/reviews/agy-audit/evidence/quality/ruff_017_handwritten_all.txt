@@ -1,0 +1,41 @@
+102	BLE001 	[ ] blind-except
+ 93	LOG015 	[ ] root-logger-call
+ 67	I001   	[*] unsorted-imports
+ 27	S110   	[ ] try-except-pass
+ 22	F401   	[-] unused-import
+ 18	SIM117 	[-] multiple-with-statements
+ 17	PLW1508	[ ] invalid-envvar-default
+ 13	PIE790 	[*] unnecessary-placeholder
+ 11	UP017  	[*] datetime-timezone-utc
+  8	SIM102 	[ ] collapsible-if
+  8	PLR1730	[*] if-stmt-min-max
+  7	TRY401 	[ ] verbose-log-message
+  6	SIM115 	[ ] open-file-with-context-handler
+  5	F841   	[ ] unused-variable
+  4	SIM114 	[*] if-with-same-arms
+  3	RUF046 	[ ] unnecessary-cast-to-int
+  2	UP034  	[*] extraneous-parentheses
+  2	G201   	[ ] logging-exc-info
+  2	RUF012 	[ ] mutable-class-default
+  2	UP024  	[*] os-error-alias
+  2	UP031  	[ ] printf-string-formatting
+  2	UP022  	[ ] replace-stdout-stderr
+  2	PLW1510	[ ] subprocess-run-without-check
+  2	PIE808 	[*] unnecessary-range-start
+  2	RUF059 	[ ] unused-unpacked-variable
+  1	B009   	[*] get-attr-with-constant
+  1	G010   	[*] logging-warn
+  1	PIE810 	[ ] multiple-starts-ends-with
+  1	SIM103 	[ ] needless-bool
+  1	EXE001 	[ ] shebang-not-executable
+  1	PLR1722	[ ] sys-exit-alias
+  1	S112   	[ ] try-except-continue
+  1	F821   	[ ] undefined-name
+  1	C408   	[ ] unnecessary-collection-call
+  1	UP012  	[*] unnecessary-encode-utf8
+  1	RET501 	[*] unnecessary-return-none
+  1	RUF022 	[*] unsorted-dunder-all
+  1	PLR1711	[*] useless-return
+  1	TRY201 	[ ] verbose-raise
+Found 443 errors.
+[*] 143 fixable with `--fix` (18 unsafe fixes available with `--fix --unsafe-fixes`).

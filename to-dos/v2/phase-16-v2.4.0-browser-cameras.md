@@ -10,7 +10,7 @@ via go2rtc or camera-streamer), taking transcoding load off the Pi.
 - [`fork-survey`](../../docs/reviews/fork-survey/index.md) §5 item 5: josephbreihan `e838ec8`
   (`static/external-camera.js`, HLS via Apache-2.0 `hls.min.js`, JMuxer, LAN WebRTC; pauses
   hidden streams).
-- **Security** (maintainer-only until fixed): `private/reviews/agy-audit/viewpoints/security.md`
+- **Security**: [`viewpoints/security.md`](../../docs/reviews/agy-audit/viewpoints/security.md)
   (SEC-03 outbound-request rules, which apply to camera URLs).
 
 ## Sprints

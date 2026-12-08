@@ -19,9 +19,27 @@ a **publicly trusted** certificate for that name from the local `tailscaled` aut
 ## Caddy
 
 ```caddyfile
+{
+	servers {
+		timeouts {
+			read_header 10s
+			idle 2m
+		}
+	}
+}
+
 <pi-host>.<tailnet>.ts.net {
-	# Slicers send only X-Api-Key and cannot answer basic auth; these two paths skip it.
-	@protected not path /api/version /api/files/local
+	# /api/version skips basic auth; uploads skip it only with an X-Api-Key header (ADR 0008).
+	@protected {
+		not path /api/version
+		not {
+			path /api/files/local
+			header X-Api-Key *
+		}
+	}
+	request_body /api/files/local {
+		max_size 105MB
+	}
 
 	basic_auth @protected {
 		printer <bcrypt hash>

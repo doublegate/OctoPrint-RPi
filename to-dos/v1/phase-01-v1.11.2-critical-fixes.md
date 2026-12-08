@@ -10,19 +10,19 @@ returns 413). Raised to 100 MB with v1.11.2 (see T-01.1-04).
 
 ## Sources
 
-- **Original report** (maintainer-only): `private/reviews/agy-audit/original/report-as-written.md`,
+- **Original report**: [`original/report-as-written.md`](../../docs/reviews/agy-audit/original/report-as-written.md),
   Executive Summary items 1–3 and the BUG-01, BUG-02, OPS-01, PERF-01/02 sections.
-- **Upload path:** `private/reviews/agy-audit/viewpoints/correctness.md` (maintainer-only)
-  (BUG-02), `private/reviews/agy-audit/viewpoints/performance.md` (maintainer-only)
+- **Upload path:** [`viewpoints/correctness.md`](../../docs/reviews/agy-audit/viewpoints/correctness.md)
+  (BUG-02), [`viewpoints/performance.md`](../../docs/reviews/agy-audit/viewpoints/performance.md)
   (PERF-01, PERF-02: measured numbers and the benchmark method),
-  `private/reviews/agy-audit/viewpoints/operations.md` (maintainer-only) (OPS-02: Pi 3B
-  memory headroom). Benchmark scripts: `private/reviews/agy-audit/evidence/performance/` (maintainer-only).
-- **Database deletion:** `private/reviews/agy-audit/viewpoints/operations.md` (maintainer-only)
-  (OPS-01), `private/reviews/agy-audit/viewpoints/correctness.md` (maintainer-only) (BUG-06).
-- **UDP port:** `private/reviews/agy-audit/viewpoints/correctness.md` (maintainer-only)
+  [`viewpoints/operations.md`](../../docs/reviews/agy-audit/viewpoints/operations.md) (OPS-02: Pi 3B
+  memory headroom). Benchmark scripts: [`evidence/performance/`](../../docs/reviews/agy-audit/evidence/performance/).
+- **Database deletion:** [`viewpoints/operations.md`](../../docs/reviews/agy-audit/viewpoints/operations.md)
+  (OPS-01), [`viewpoints/correctness.md`](../../docs/reviews/agy-audit/viewpoints/correctness.md) (BUG-06).
+- **UDP port:** [`viewpoints/correctness.md`](../../docs/reviews/agy-audit/viewpoints/correctness.md)
   (BUG-01, with the two-socket reproduction), [`fork-survey`](../../docs/reviews/fork-survey/index.md)
   (FORK-09: upstream PR #110 apply status).
-- **Calibration:** `private/reviews/agy-audit/viewpoints/adversarial-review.md` (maintainer-only)
+- **Calibration:** [`viewpoints/adversarial-review.md`](../../docs/reviews/agy-audit/viewpoints/adversarial-review.md)
   records which of these claims were challenged and upheld.
 
 ## Sprint 1.1: upload path (BUG-02, PERF-01, PERF-02, OPS-02)

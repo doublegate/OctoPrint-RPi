@@ -1,0 +1,27 @@
+ERROR:root:SlowReadyFastStop: Failed to start worker: not ready yet. Retrying in 1 second.
+Traceback (most recent call last):
+  File "<scratch>/agy-audit-wt/web/lib/service.py", line 201, in _attempt_start
+    self.worker_start()
+  File "<scratch>/agy-scratch/vp2/repro_extra.py", line 62, in worker_start
+    raise RuntimeError("not ready yet")
+RuntimeError: not ready yet
+WARNING:main:Passing the password as a command-line argument exposes it in your shell history and to other local users via 'ps'. Omit it to be prompted securely instead.
+[UDP_STEAL] Both bound local_port=35504 with SO_REUSEADDR=1 -> s1 (first/Printer0) received 0/10 pkts, s2 (second/Printer1) stole 10/10 pkts!
+[SVC_REPLACE_RACE] borrower got: [('AssertionError', '')], mgr.refs={'svc': 0}
+[FILAMENT_TX_CORRUPT] Aborted thread's row permanently committed by concurrent create(): True (names=['Generic PLA', 'Generic PETG', 'Generic ABS', 'Generic TPU', 'SHOULD_HAVE_ROLLED_BACK', 'Legit PLA'])
+[SWAP_NO_COOLDOWN] After TimeoutError during heating: phase=error, sent_gcodes=['M104 S180'], cooldown_M104_S0_sent=False
+[SWAP_DOUBLE_CONFIRM] Concurrent confirm status codes=[200, 200], spawned_threads=2 ([('_run_legacy_swap_load', 'tok2', 0), ('_run_legacy_swap_load', 'tok2', 0)])
+[WS_CTRL_PRIMITIVE] Sending JSON '123' to /ws/ctrl raised: TypeError: 'NoneType' object is not callable
+[CLI_LOGIN_UNBOUND] exit_code=1, exc=UnboundLocalError: cannot access local variable 'E' where it is not associated with a value
+[CLI_DECODE_NONE] exit_code=1, exc=AttributeError: 'NoneType' object has no attribute 'read'
+Traceback (most recent call last):
+  File "<scratch>/agy-scratch/vp2/repro_extra.py", line 315, in <module>
+    test_timelapse_sort_and_pppp_fd_leak()
+  File "<scratch>/agy-scratch/vp2/repro_extra.py", line 256, in test_timelapse_sort_and_pppp_fd_leak
+    tl = TimelapseService(cfg_mgr, captures_dir=caps, printer_index=0)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/agy-audit-wt/web/service/timelapse.py", line 100, in __init__
+    self.reload_config()
+  File "<scratch>/agy-audit-wt/web/service/timelapse.py", line 156, in reload_config
+    with config.open() as cfg:
+TypeError: 'types.SimpleNamespace' object does not support the context manager protocol

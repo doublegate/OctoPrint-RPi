@@ -11,17 +11,17 @@
 - **Measured baseline:** [`docs/design/modernization-baseline.md`](../../docs/design/modernization-baseline.md)
   (Python 3.11–3.14 install and test results, outdated packages, vendored front-end libraries,
   Actions pins, the Pi's environment).
-- **Original report** (maintainer-only): `private/reviews/agy-audit/original/report-as-written.md`
+- **Original report**: [`original/report-as-written.md`](../../docs/reviews/agy-audit/original/report-as-written.md)
   (SEC-15 dependency findings, OPS-15/21/22).
-- **Security** (maintainer-only until fixed): `private/reviews/agy-audit/viewpoints/security.md`
+- **Security**: [`viewpoints/security.md`](../../docs/reviews/agy-audit/viewpoints/security.md)
   (SEC-15: advisories, pre-release Bootstrap, container hardening) and
-  `private/reviews/agy-audit/evidence/security/` (`osv.txt`, `pip_audit.txt`).
-- `private/reviews/agy-audit/viewpoints/operations.md` (maintainer-only): OPS-15 (Docker
+  [`evidence/security/`](../../docs/reviews/agy-audit/evidence/security/) (`osv.txt`, `pip_audit.txt`).
+- [`viewpoints/operations.md`](../../docs/reviews/agy-audit/viewpoints/operations.md): OPS-15 (Docker
   base mismatch, `.dockerignore`), OPS-21 (CI matrix, stale pins, Dependabot), OPS-22 (paho
   callback API v1, certificate pinning).
-- `private/reviews/agy-audit/viewpoints/architecture.md` (maintainer-only): ARCH-01
+- [`viewpoints/architecture.md`](../../docs/reviews/agy-audit/viewpoints/architecture.md): ARCH-01
   (`transwarp` code generation broken, generated code edited by hand).
-- `private/reviews/agy-audit/viewpoints/quality.md` (maintainer-only): QUAL-09 (paho warnings),
+- [`viewpoints/quality.md`](../../docs/reviews/agy-audit/viewpoints/quality.md): QUAL-09 (paho warnings),
   QUAL-10 (linter configs).
 - [`fork-survey`](../../docs/reviews/fork-survey/index.md): FORK-10 (upstream dependency and
   Actions bumps, Django1982 PRs #111, #112).

@@ -66,6 +66,8 @@ nav = [
       "design/adr/0005-matched-version-numbers.md",
       "design/adr/0006-octoprint-connector-plugin.md",
       "design/adr/0007-python-313-and-trixie-in-v1.14.md",
+      "design/adr/0008-header-gated-slicer-exemption.md",
+      "design/adr/0009-fork-versions-contain-upstream.md",
     ] },
   ] },
   { "Roadmap" = "roadmap.md" },
@@ -79,6 +81,7 @@ nav = [
   ] },
   { "Reviews" = [
     { "Audit summary" = "reviews/agy-audit/index.md" },
+    { "Audit report" = "reviews/agy-audit/report.md" },
     { "Fork survey" = "reviews/fork-survey/index.md" },
   ] },
   { "Changelog" = "changelog.md" },

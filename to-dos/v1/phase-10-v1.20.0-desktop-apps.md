@@ -12,7 +12,7 @@ work against a real OctoPrint).
   menu-bar app (`84032d7`, `98f2a39`). It bundles the server, which this design does **not** do,
   but its Local Network permission handling is a useful reference.
 - Phase 9's API and its key flow (T-09.1-02).
-- `private/reviews/agy-audit/viewpoints/features.md` (maintainer-only): FEAT-14 (session-expiry
+- [`viewpoints/features.md`](../../docs/reviews/agy-audit/viewpoints/features.md): FEAT-14 (session-expiry
   re-authentication behavior, relevant to the apps' login handling).
 
 ## Scope for v1.20.0

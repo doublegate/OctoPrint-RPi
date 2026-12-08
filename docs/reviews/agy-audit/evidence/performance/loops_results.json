@@ -1,0 +1,36 @@
+{
+  "stopped_service_wakeups": {
+    "num_stopped_services": 4,
+    "wall_s": 2.0,
+    "wakeups_per_service": [
+      19,
+      19,
+      19,
+      19
+    ],
+    "total_wakeups_per_sec": 38.0,
+    "cpu_ms_over_window": 2.64
+  },
+  "pppp_service_loops": {
+    "idle_blocking_socket_1s": {
+      "iterations": 10,
+      "wall_s": 1.003,
+      "cpu_ms": 1.77,
+      "cpu_pct_x86": 0.18,
+      "note": "api.poll(timeout=0.1) blocks in recvfrom(timeout=0.1), ~10 iter/s"
+    },
+    "loopback_1500_drw_pkt_sec_2s": {
+      "packets_sent": 3000,
+      "acks_received": 3000,
+      "attempt_run_iters": 105,
+      "wall_s": 2.082,
+      "cpu_ms_total_process": 219.82,
+      "cpu_pct_x86_single_core": 10.56,
+      "us_cpu_per_drw_pkt_incl_ack": 73.27
+    },
+    "eight_channel_poll_10000x": {
+      "total_ms": 80.06,
+      "us_per_api_poll_call": 8.01
+    }
+  }
+}

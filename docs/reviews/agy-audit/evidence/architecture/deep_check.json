@@ -1,0 +1,4202 @@
+{
+  "web_watched_imports": {
+    "subprocess": [
+      "subprocess",
+      4734
+    ],
+    "ROOT_DIR": [
+      "libflagship.ROOT_DIR",
+      261
+    ],
+    "libflagship.httpapi": [
+      "libflagship.httpapi",
+      262
+    ],
+    "libflagship.logincache": [
+      "libflagship.logincache",
+      263
+    ],
+    "AppriseClient": [
+      "libflagship.notifications.AppriseClient",
+      264
+    ],
+    "P2PSubCmdType": [
+      "libflagship.pppp.P2PSubCmdType",
+      265
+    ],
+    "cli.util": [
+      "cli.util",
+      275
+    ],
+    "cli.config": [
+      "cli.config",
+      276
+    ],
+    "cli.countrycodes": [
+      "cli.countrycodes",
+      277
+    ],
+    "cli.mqtt": [
+      "cli.mqtt",
+      278
+    ],
+    "UPLOAD_RATE_MBPS_CHOICES": [
+      "cli.model.UPLOAD_RATE_MBPS_CHOICES",
+      279
+    ],
+    "default_apprise_config": [
+      "cli.model.default_apprise_config",
+      279
+    ],
+    "default_notifications_config": [
+      "cli.model.default_notifications_config",
+      279
+    ],
+    "merge_dict_defaults": [
+      "cli.model.merge_dict_defaults",
+      279
+    ],
+    "cli_mqtt": [
+      "cli.mqtt",
+      4340
+    ],
+    "HTTPError": [
+      "urllib.error.HTTPError",
+      4185
+    ],
+    "URLError": [
+      "urllib.error.URLError",
+      4185
+    ],
+    "Request": [
+      "urllib.request.Request",
+      4186
+    ],
+    "urlopen": [
+      "urllib.request.urlopen",
+      4186
+    ],
+    "urlencode": [
+      "urllib.parse.urlencode",
+      6092
+    ],
+    "urlparse": [
+      "urllib.parse.urlparse",
+      6092
+    ]
+  },
+  "web_direct_io": [
+    {
+      "func": "_resolve_notifications",
+      "line": 1094,
+      "is_route": false,
+      "decorators": [],
+      "calls": [
+        [
+          1095,
+          "merge_dict_defaults"
+        ],
+        [
+          1095,
+          "default_notifications_config"
+        ]
+      ]
+    },
+    {
+      "func": "_resolve_apprise",
+      "line": 1098,
+      "is_route": false,
+      "decorators": [],
+      "calls": [
+        [
+          1100,
+          "merge_dict_defaults"
+        ],
+        [
+          1100,
+          "default_apprise_config"
+        ]
+      ]
+    },
+    {
+      "func": "_resolve_filament_service_settings",
+      "line": 1107,
+      "is_route": false,
+      "decorators": [],
+      "calls": [
+        [
+          1113,
+          "merge_dict_defaults"
+        ]
+      ]
+    },
+    {
+      "func": "_hotend_all_metal_enabled",
+      "line": 1221,
+      "is_route": false,
+      "decorators": [],
+      "calls": [
+        [
+          1225,
+          "merge_dict_defaults"
+        ]
+      ]
+    },
+    {
+      "func": "_open_file_with_default_app",
+      "line": 1538,
+      "is_route": false,
+      "decorators": [],
+      "calls": [
+        [
+          1546,
+          "subprocess.Popen"
+        ]
+      ]
+    },
+    {
+      "func": "app_api_notifications_settings_update",
+      "line": 3450,
+      "is_route": true,
+      "decorators": [
+        "app.post('/api/notifications/settings')"
+      ],
+      "calls": [
+        [
+          3466,
+          "merge_dict_defaults"
+        ],
+        [
+          3466,
+          "default_apprise_config"
+        ]
+      ]
+    },
+    {
+      "func": "app_api_notifications_test",
+      "line": 3474,
+      "is_route": true,
+      "decorators": [
+        "app.post('/api/notifications/test')"
+      ],
+      "calls": [
+        [
+          3497,
+          "AppriseClient"
+        ],
+        [
+          3490,
+          "merge_dict_defaults"
+        ],
+        [
+          3490,
+          "default_apprise_config"
+        ]
+      ]
+    },
+    {
+      "func": "_read_bed_leveling_grid",
+      "line": 3988,
+      "is_route": false,
+      "decorators": [],
+      "calls": [
+        [
+          4014,
+          "cli_mqtt.mqtt_open"
+        ],
+        [
+          4020,
+          "cli_mqtt.mqtt_gcode_dump"
+        ]
+      ]
+    },
+    {
+      "func": "_probe_printer_storage_files",
+      "line": 4129,
+      "is_route": false,
+      "decorators": [],
+      "calls": [
+        [
+          4148,
+          "cli.mqtt.mqtt_open"
+        ]
+      ]
+    },
+    {
+      "func": "_fetch_remote_image",
+      "line": 4184,
+      "is_route": false,
+      "decorators": [],
+      "calls": [
+        [
+          4192,
+          "Request"
+        ],
+        [
+          4194,
+          "urlopen"
+        ]
+      ]
+    },
+    {
+      "func": "_collect_printer_gcode_output",
+      "line": 4235,
+      "is_route": false,
+      "decorators": [],
+      "calls": [
+        [
+          4239,
+          "cli_mqtt.mqtt_gcode_dump"
+        ],
+        [
+          4248,
+          "cli_mqtt.mqtt_gcode_dump"
+        ]
+      ]
+    },
+    {
+      "func": "_read_printer_report",
+      "line": 4267,
+      "is_route": false,
+      "decorators": [],
+      "calls": [
+        [
+          4285,
+          "cli_mqtt.mqtt_open"
+        ]
+      ]
+    },
+    {
+      "func": "_read_printer_settings_summary",
+      "line": 4330,
+      "is_route": false,
+      "decorators": [],
+      "calls": [
+        [
+          4349,
+          "cli_mqtt.mqtt_open"
+        ]
+      ]
+    },
+    {
+      "func": "_capture_selected_camera_snapshot_temp",
+      "line": 4532,
+      "is_route": false,
+      "decorators": [],
+      "calls": [
+        [
+          4550,
+          "web.camera.capture_camera_snapshot_to_file"
+        ]
+      ]
+    },
+    {
+      "func": "app_api_camera_stream",
+      "line": 4627,
+      "is_route": true,
+      "decorators": [
+        "app.get('/api/camera/stream')"
+      ],
+      "calls": [
+        [
+          4702,
+          "web.camera.open_external_mjpeg_stream"
+        ]
+      ]
+    },
+    {
+      "func": "_safe_same_site_redirect_target",
+      "line": 6090,
+      "is_route": false,
+      "decorators": [],
+      "calls": [
+        [
+          6102,
+          "urlparse"
+        ],
+        [
+          6096,
+          "urlencode"
+        ]
+      ]
+    }
+  ],
+  "env_vars": {
+    "code_envs": {
+      "ANKERCTL_API_KEY": [
+        [
+          "cli/config.py",
+          143,
+          "os.getenv",
+          null
+        ],
+        [
+          "web/service/homeassistant.py",
+          601,
+          "os.getenv",
+          "''"
+        ],
+        [
+          "hassio-addon/run.sh",
+          66,
+          "infra_file",
+          null
+        ]
+      ],
+      "ANKERCTL_DEV_MODE": [
+        [
+          "web/__init__.py",
+          5839,
+          "os.getenv",
+          "'false'"
+        ],
+        [
+          "web/__init__.py",
+          5833,
+          "os.getenv",
+          "'false'"
+        ]
+      ],
+      "ANKERCTL_LOG_DIR": [
+        [
+          "web/__init__.py",
+          670,
+          "os.getenv",
+          null
+        ],
+        [
+          "hassio-addon/run.sh",
+          81,
+          "infra_file",
+          null
+        ]
+      ],
+      "ANKERCTL_MQTT_CA_CERT": [
+        [
+          "docker-compose_offline.yaml",
+          14,
+          "infra_file",
+          null
+        ],
+        [
+          "docker-compose_offline.yaml",
+          53,
+          "infra_file",
+          null
+        ]
+      ],
+      "APPRISE_ENABLED": [
+        [
+          "hassio-addon/run.sh",
+          84,
+          "infra_file",
+          null
+        ]
+      ],
+      "APPRISE_K": [
+        [
+          "hassio-addon/run.sh",
+          89,
+          "infra_file",
+          null
+        ],
+        [
+          "hassio-addon/run.sh",
+          90,
+          "infra_file",
+          null
+        ],
+        [
+          "hassio-addon/run.sh",
+          91,
+          "infra_file",
+          null
+        ]
+      ],
+      "APPRISE_KEY": [
+        [
+          "hassio-addon/run.sh",
+          91,
+          "infra_file",
+          null
+        ]
+      ],
+      "APPRISE_SERVER_URL": [
+        [
+          "hassio-addon/run.sh",
+          87,
+          "infra_file",
+          null
+        ]
+      ],
+      "APPRISE_URL": [
+        [
+          "hassio-addon/run.sh",
+          85,
+          "infra_file",
+          null
+        ],
+        [
+          "hassio-addon/run.sh",
+          86,
+          "infra_file",
+          null
+        ],
+        [
+          "hassio-addon/run.sh",
+          87,
+          "infra_file",
+          null
+        ]
+      ],
+      "FILAMENT_ALLOW_LEGACY_SWAP": [
+        [
+          "cli/model.py",
+          83,
+          "os.getenv",
+          "'false'"
+        ]
+      ],
+      "FILAMENT_MANUAL_SWAP_PREHEAT_TEMP_C": [
+        [
+          "cli/model.py",
+          84,
+          "os.getenv",
+          "180"
+        ]
+      ],
+      "FILAMENT_QUICK_MOVE_LENGTH_MM": [
+        [
+          "cli/model.py",
+          85,
+          "os.getenv",
+          "40"
+        ]
+      ],
+      "FILAMENT_SERVICE_TARGET_ACK_TIMEOUT_S": [
+        [
+          "web/__init__.py",
+          1144,
+          "os.getenv",
+          "3.0"
+        ]
+      ],
+      "FILAMENT_SERVICE_TEMP_MAX_AGE_S": [
+        [
+          "web/__init__.py",
+          1148,
+          "os.getenv",
+          "15.0"
+        ]
+      ],
+      "FILAMENT_SWAP_COOLDOWN_DELAY_S": [
+        [
+          "web/__init__.py",
+          1140,
+          "os.getenv",
+          "0.75"
+        ]
+      ],
+      "FILAMENT_SWAP_HOME_PAUSE_S": [
+        [
+          "cli/model.py",
+          89,
+          "os.getenv",
+          "os.getenv('FILAMENT_SWAP_HOME_SETTLE_S', 70)"
+        ],
+        [
+          "web/__init__.py",
+          1136,
+          "os.getenv",
+          "os.getenv('FILAMENT_SWAP_HOME_SETTLE_S', 70.0)"
+        ]
+      ],
+      "FILAMENT_SWAP_HOME_READY_TEMP_C": [
+        [
+          "web/__init__.py",
+          1135,
+          "os.getenv",
+          "180"
+        ]
+      ],
+      "FILAMENT_SWAP_HOME_SETTLE_S": [
+        [
+          "cli/model.py",
+          91,
+          "os.getenv",
+          "70"
+        ],
+        [
+          "web/__init__.py",
+          1138,
+          "os.getenv",
+          "70.0"
+        ]
+      ],
+      "FILAMENT_SWAP_LOAD_LENGTH_MM": [
+        [
+          "cli/model.py",
+          88,
+          "os.getenv",
+          "120"
+        ]
+      ],
+      "FILAMENT_SWAP_MOTION_SETTLE_S": [
+        [
+          "web/__init__.py",
+          1141,
+          "os.getenv",
+          "1.0"
+        ]
+      ],
+      "FILAMENT_SWAP_PARK_MIN_TRAVEL_MM": [
+        [
+          "web/__init__.py",
+          1142,
+          "os.getenv",
+          "250.0"
+        ]
+      ],
+      "FILAMENT_SWAP_PRIME_LENGTH_MM": [
+        [
+          "cli/model.py",
+          86,
+          "os.getenv",
+          "10"
+        ]
+      ],
+      "FILAMENT_SWAP_UNLOAD_LENGTH_MM": [
+        [
+          "cli/model.py",
+          87,
+          "os.getenv",
+          "40"
+        ]
+      ],
+      "FLASK_HOST": [
+        [
+          "ankerctl.py",
+          797,
+          "click.envvar",
+          null
+        ],
+        [
+          "web/__init__.py",
+          4502,
+          "os.getenv",
+          null
+        ],
+        [
+          "web/service/homeassistant.py",
+          553,
+          "os.getenv",
+          null
+        ],
+        [
+          "web/service/homeassistant.py",
+          587,
+          "os.getenv",
+          null
+        ],
+        [
+          "web/service/timelapse.py",
+          820,
+          "os.getenv",
+          null
+        ],
+        [
+          "hassio-addon/run.sh",
+          55,
+          "infra_file",
+          null
+        ],
+        [
+          "Dockerfile",
+          60,
+          "infra_file",
+          null
+        ]
+      ],
+      "FLASK_PORT": [
+        [
+          "ankerctl.py",
+          798,
+          "click.envvar",
+          null
+        ],
+        [
+          "web/__init__.py",
+          4505,
+          "os.getenv",
+          null
+        ],
+        [
+          "web/service/homeassistant.py",
+          556,
+          "os.getenv",
+          null
+        ],
+        [
+          "web/service/homeassistant.py",
+          590,
+          "os.getenv",
+          null
+        ],
+        [
+          "web/service/timelapse.py",
+          823,
+          "os.getenv",
+          null
+        ],
+        [
+          "hassio-addon/run.sh",
+          56,
+          "infra_file",
+          null
+        ],
+        [
+          "Dockerfile",
+          60,
+          "infra_file",
+          null
+        ]
+      ],
+      "FLASK_SECRET_KEY": [
+        [
+          "web/__init__.py",
+          5775,
+          "os.getenv",
+          null
+        ],
+        [
+          "hassio-addon/run.sh",
+          60,
+          "infra_file",
+          null
+        ]
+      ],
+      "HA_BASE_URL": [
+        [
+          "cli/model.py",
+          76,
+          "os.getenv",
+          "''"
+        ],
+        [
+          "web/service/homeassistant.py",
+          141,
+          "os.getenv",
+          null
+        ]
+      ],
+      "HA_MQTT_DISCOVERY_PREFIX": [
+        [
+          "cli/model.py",
+          74,
+          "os.getenv",
+          "'homeassistant'"
+        ]
+      ],
+      "HA_MQTT_ENABLED": [
+        [
+          "cli/model.py",
+          69,
+          "os.getenv",
+          "'false'"
+        ],
+        [
+          "hassio-addon/run.sh",
+          95,
+          "infra_file",
+          null
+        ]
+      ],
+      "HA_MQTT_HOST": [
+        [
+          "cli/model.py",
+          70,
+          "os.getenv",
+          "'localhost'"
+        ],
+        [
+          "hassio-addon/run.sh",
+          96,
+          "infra_file",
+          null
+        ]
+      ],
+      "HA_MQTT_PASSWORD": [
+        [
+          "cli/model.py",
+          73,
+          "os.getenv",
+          "''"
+        ],
+        [
+          "hassio-addon/run.sh",
+          104,
+          "infra_file",
+          null
+        ]
+      ],
+      "HA_MQTT_PORT": [
+        [
+          "cli/model.py",
+          71,
+          "os.getenv",
+          "1883"
+        ],
+        [
+          "hassio-addon/run.sh",
+          97,
+          "infra_file",
+          null
+        ]
+      ],
+      "HA_MQTT_TOPIC_PREFIX": [
+        [
+          "web/service/homeassistant.py",
+          113,
+          "os.getenv",
+          "_DEFAULT_TOPIC_PREFIX"
+        ]
+      ],
+      "HA_MQTT_USER": [
+        [
+          "cli/model.py",
+          72,
+          "os.getenv",
+          "''"
+        ],
+        [
+          "hassio-addon/run.sh",
+          100,
+          "infra_file",
+          null
+        ]
+      ],
+      "HA_TOKEN": [
+        [
+          "cli/model.py",
+          77,
+          "os.getenv",
+          "''"
+        ],
+        [
+          "web/service/homeassistant.py",
+          142,
+          "os.getenv",
+          null
+        ]
+      ],
+      "LOCALAPPDATA": [
+        [
+          "web/__init__.py",
+          345,
+          "os.getenv",
+          null
+        ]
+      ],
+      "MQTT_PASS": [
+        [
+          "hassio-addon/run.sh",
+          102,
+          "infra_file",
+          null
+        ],
+        [
+          "hassio-addon/run.sh",
+          103,
+          "infra_file",
+          null
+        ],
+        [
+          "hassio-addon/run.sh",
+          104,
+          "infra_file",
+          null
+        ]
+      ],
+      "MQTT_USER": [
+        [
+          "hassio-addon/run.sh",
+          98,
+          "infra_file",
+          null
+        ],
+        [
+          "hassio-addon/run.sh",
+          99,
+          "infra_file",
+          null
+        ],
+        [
+          "hassio-addon/run.sh",
+          100,
+          "infra_file",
+          null
+        ]
+      ],
+      "PRINTER_INDEX": [
+        [
+          "web/__init__.py",
+          5791,
+          "os.getenv",
+          null
+        ],
+        [
+          "hassio-addon/run.sh",
+          70,
+          "infra_file",
+          null
+        ]
+      ],
+      "PRINT_HISTORY_MAX_ENTRIES": [
+        [
+          "web/service/history.py",
+          62,
+          "os.getenv",
+          "max_entries or _DEFAULT_MAX_ENTRIES"
+        ]
+      ],
+      "PRINT_HISTORY_RETENTION_DAYS": [
+        [
+          "web/service/history.py",
+          61,
+          "os.getenv",
+          "retention_days or _DEFAULT_RETENTION_DAYS"
+        ]
+      ],
+      "TIMELAPSE_CAMERA_SOURCE": [
+        [
+          "cli/model.py",
+          63,
+          "os.getenv",
+          "'follow'"
+        ]
+      ],
+      "TIMELAPSE_CAPTURES_DIR": [
+        [
+          "cli/model.py",
+          58,
+          "os.getenv",
+          "os.path.join(str(PlatformDirs('ankerctl').user_config_path), 'captures')"
+        ],
+        [
+          "web/service/timelapse.py",
+          51,
+          "os.getenv",
+          "default_captures"
+        ],
+        [
+          "hassio-addon/run.sh",
+          78,
+          "infra_file",
+          null
+        ]
+      ],
+      "TIMELAPSE_ENABLED": [
+        [
+          "cli/model.py",
+          54,
+          "os.getenv",
+          "'false'"
+        ],
+        [
+          "hassio-addon/run.sh",
+          76,
+          "infra_file",
+          null
+        ]
+      ],
+      "TIMELAPSE_INTERVAL_SEC": [
+        [
+          "cli/model.py",
+          55,
+          "os.getenv",
+          "30"
+        ],
+        [
+          "hassio-addon/run.sh",
+          77,
+          "infra_file",
+          null
+        ]
+      ],
+      "TIMELAPSE_LIGHT": [
+        [
+          "cli/model.py",
+          62,
+          "os.getenv",
+          "None"
+        ]
+      ],
+      "TIMELAPSE_MAX_VIDEOS": [
+        [
+          "cli/model.py",
+          56,
+          "os.getenv",
+          "10"
+        ]
+      ],
+      "TIMELAPSE_SAVE_PERSISTENT": [
+        [
+          "cli/model.py",
+          57,
+          "os.getenv",
+          "'true'"
+        ]
+      ],
+      "UPLOAD_RATE_MBPS": [
+        [
+          "web/__init__.py",
+          2936,
+          "os.getenv",
+          null
+        ],
+        [
+          "hassio-addon/run.sh",
+          73,
+          "infra_file",
+          null
+        ]
+      ]
+    },
+    "env_example": [
+      "ANKERCTL_API_KEY",
+      "ANKERCTL_DEV_MODE",
+      "ANKERCTL_LOG_DIR",
+      "ANKERCTL_PRINT_CONTROLS",
+      "APPRISE_ENABLED",
+      "APPRISE_EVENT_GCODE_UPLOADED",
+      "APPRISE_EVENT_PRINT_FAILED",
+      "APPRISE_EVENT_PRINT_FINISHED",
+      "APPRISE_EVENT_PRINT_PROGRESS",
+      "APPRISE_EVENT_PRINT_STARTED",
+      "APPRISE_KEY",
+      "APPRISE_PROGRESS_INCLUDE_IMAGE",
+      "APPRISE_PROGRESS_INTERVAL",
+      "APPRISE_PROGRESS_MAX",
+      "APPRISE_SERVER_URL",
+      "APPRISE_SNAPSHOT_FALLBACK",
+      "APPRISE_SNAPSHOT_LIGHT",
+      "APPRISE_SNAPSHOT_QUALITY",
+      "APPRISE_TAG",
+      "FLASK_HOST",
+      "FLASK_PORT",
+      "FLASK_SECRET_KEY",
+      "HA_MQTT_DISCOVERY_PREFIX",
+      "HA_MQTT_ENABLED",
+      "HA_MQTT_HOST",
+      "HA_MQTT_PASSWORD",
+      "HA_MQTT_PORT",
+      "HA_MQTT_TOPIC_PREFIX",
+      "HA_MQTT_USER",
+      "PRINT_HISTORY_MAX_ENTRIES",
+      "PRINT_HISTORY_RETENTION_DAYS",
+      "TIMELAPSE_CAMERA_SOURCE",
+      "TIMELAPSE_CAPTURES_DIR",
+      "TIMELAPSE_ENABLED",
+      "TIMELAPSE_INTERVAL_SEC",
+      "TIMELAPSE_LIGHT",
+      "TIMELAPSE_MAX_VIDEOS",
+      "TIMELAPSE_SAVE_PERSISTENT",
+      "UPLOAD_MAX_MB",
+      "UPLOAD_RATE_MBPS"
+    ],
+    "cfg_doc": [
+      "FLASK_HOST",
+      "HEALTHCHECK"
+    ],
+    "readme_doc": [
+      "ANKERCTL_API_KEY",
+      "ANKERCTL_DEV_MODE",
+      "ANKERCTL_LOG_DIR",
+      "APPRISE_SERVER_URL",
+      "FLASK_HOST",
+      "FLASK_PERMANENT_SESSION_LIFETIME",
+      "FLASK_PORT",
+      "FLASK_SECRET_KEY",
+      "GET",
+      "PRINTER_INDEX",
+      "PRINT_HISTORY_MAX_ENTRIES",
+      "PRINT_HISTORY_RETENTION_DAYS",
+      "TIMELAPSE_ENABLED",
+      "UPLOAD_MAX_MB",
+      "UPLOAD_RATE_MBPS"
+    ]
+  },
+  "spec_vs_code": {
+    "mqtt_enum_count": 43,
+    "mqtt_used_count": 18,
+    "mqtt_unused_count": 25,
+    "mqtt_unused_sample": [
+      "ZZ_MQTT_CMD_ADVANCED_PARAMETERS",
+      "ZZ_MQTT_CMD_AI_CALIB",
+      "ZZ_MQTT_CMD_AI_INFO_CHECK",
+      "ZZ_MQTT_CMD_AI_SWITCH",
+      "ZZ_MQTT_CMD_ALEXA_MSG",
+      "ZZ_MQTT_CMD_ALLOW_FIRMWARE_UPDATE",
+      "ZZ_MQTT_CMD_BLE_ONOFF",
+      "ZZ_MQTT_CMD_BREAK_POINT",
+      "ZZ_MQTT_CMD_DELETE_GCODE_FILE",
+      "ZZ_MQTT_CMD_DEVICE_LOG_UPLOAD",
+      "ZZ_MQTT_CMD_EXTRUSION_STEP",
+      "ZZ_MQTT_CMD_FIRMWARE_VERSION",
+      "ZZ_MQTT_CMD_GCODE_FILE_DOWNLOAD",
+      "ZZ_MQTT_CMD_MODEL_DL_PROCESS",
+      "ZZ_MQTT_CMD_MOTOR_LOCK",
+      "ZZ_MQTT_CMD_MOVE_DIRECTION",
+      "ZZ_MQTT_CMD_MOVE_STEP",
+      "ZZ_MQTT_CMD_ONLINE_NOTIFY",
+      "ZZ_MQTT_CMD_ONOFF_MODAL",
+      "ZZ_MQTT_CMD_PREHEAT_CONFIG",
+      "ZZ_MQTT_CMD_PREVIEW_IMAGE_URL",
+      "ZZ_MQTT_CMD_PRINT_MAX_SPEED",
+      "ZZ_MQTT_CMD_RESET_GCODE_PARAM",
+      "ZZ_MQTT_CMD_SYSTEM_CHECK",
+      "ZZ_MQTT_CMD_VIDEO_ONOFF"
+    ],
+    "p2p_cmd_count": 101,
+    "p2p_cmd_used": [
+      "APP_CMD_VIDEO_FRAME",
+      "P2P_JSON_CMD",
+      "P2P_SEND_FILE"
+    ],
+    "p2p_cmd_unused_count": 98,
+    "p2p_subcmd_count": 7,
+    "p2p_subcmd_used": [
+      "CLOSE_LIVE",
+      "LIGHT_STATE_SWITCH",
+      "LIVE_MODE_SET",
+      "START_LIVE"
+    ],
+    "p2p_subcmd_unused": [
+      "LIGHT_STATE_GET",
+      "LIVE_MODE_GET",
+      "VIDEO_RECORD_SWITCH"
+    ],
+    "magic_cmd_types": [
+      {
+        "file": "static/ankersrv.js",
+        "line": 529,
+        "raw": "1085",
+        "val": 1085,
+        "hex": "0x43d",
+        "in_stf": [],
+        "snippet": "if (data.commandType === 1085 && String(data.errorCode || \"\") === \"0xFF01030001\") {"
+      },
+      {
+        "file": "static/ankersrv.js",
+        "line": 532,
+        "raw": "1000",
+        "val": 1000,
+        "hex": "0x3e8",
+        "in_stf": [
+          "ZZ_MQTT_CMD_EVENT_NOTIFY"
+        ],
+        "snippet": "return data.commandType === 1000 && Number(data.subType) === 2 && Number(data.value) === 6;"
+      },
+      {
+        "file": "static/ankersrv.js",
+        "line": 1547,
+        "raw": "1000",
+        "val": 1000,
+        "hex": "0x3e8",
+        "in_stf": [
+          "ZZ_MQTT_CMD_EVENT_NOTIFY"
+        ],
+        "snippet": "if (data.commandType == 1000) {"
+      },
+      {
+        "file": "static/ankersrv.js",
+        "line": 1592,
+        "raw": "1001",
+        "val": 1001,
+        "hex": "0x3e9",
+        "in_stf": [
+          "ZZ_MQTT_CMD_PRINT_SCHEDULE"
+        ],
+        "snippet": "} else if (data.commandType == 1001) {"
+      },
+      {
+        "file": "static/ankersrv.js",
+        "line": 1615,
+        "raw": "1003",
+        "val": 1003,
+        "hex": "0x3eb",
+        "in_stf": [
+          "ZZ_MQTT_CMD_NOZZLE_TEMP"
+        ],
+        "snippet": "} else if (data.commandType == 1003) {"
+      },
+      {
+        "file": "static/ankersrv.js",
+        "line": 1634,
+        "raw": "1004",
+        "val": 1004,
+        "hex": "0x3ec",
+        "in_stf": [
+          "ZZ_MQTT_CMD_HOTBED_TEMP"
+        ],
+        "snippet": "} else if (data.commandType == 1004) {"
+      },
+      {
+        "file": "static/ankersrv.js",
+        "line": 1653,
+        "raw": "1005",
+        "val": 1005,
+        "hex": "0x3ed",
+        "in_stf": [
+          "ZZ_MQTT_CMD_FAN_SPEED"
+        ],
+        "snippet": "} else if (data.commandType == 1005) {"
+      },
+      {
+        "file": "static/ankersrv.js",
+        "line": 1656,
+        "raw": "1006",
+        "val": 1006,
+        "hex": "0x3ee",
+        "in_stf": [
+          "ZZ_MQTT_CMD_PRINT_SPEED"
+        ],
+        "snippet": "} else if (data.commandType == 1006) {"
+      },
+      {
+        "file": "static/ankersrv.js",
+        "line": 1660,
+        "raw": "1007",
+        "val": 1007,
+        "hex": "0x3ef",
+        "in_stf": [
+          "ZZ_MQTT_CMD_AUTO_LEVELING"
+        ],
+        "snippet": "} else if (data.commandType == 1007) {"
+      },
+      {
+        "file": "static/ankersrv.js",
+        "line": 1676,
+        "raw": "1021",
+        "val": 1021,
+        "hex": "0x3fd",
+        "in_stf": [
+          "ZZ_MQTT_CMD_Z_AXIS_RECOUP"
+        ],
+        "snippet": "} else if (data.commandType == 1021) {"
+      },
+      {
+        "file": "static/ankersrv.js",
+        "line": 1678,
+        "raw": "1085",
+        "val": 1085,
+        "hex": "0x43d",
+        "in_stf": [],
+        "snippet": "} else if (data.commandType == 1085 && String(data.errorCode || \"\") === \"0xFF01030001\") {"
+      },
+      {
+        "file": "static/ankersrv.js",
+        "line": 1680,
+        "raw": "1086",
+        "val": 1086,
+        "hex": "0x43e",
+        "in_stf": [],
+        "snippet": "} else if (data.commandType == 1086 && String(data.errorCode || \"\") === \"0xFF01030001\") {"
+      },
+      {
+        "file": "static/ankersrv.js",
+        "line": 1694,
+        "raw": "1023",
+        "val": 1023,
+        "hex": "0x3ff",
+        "in_stf": [
+          "ZZ_MQTT_CMD_ENTER_OR_QUIT_MATERIEL"
+        ],
+        "snippet": "} else if (data.commandType == 1023) {"
+      },
+      {
+        "file": "static/ankersrv.js",
+        "line": 1712,
+        "raw": "1044",
+        "val": 1044,
+        "hex": "0x414",
+        "in_stf": [
+          "ZZ_MQTT_CMD_PREVIEW_IMAGE_URL"
+        ],
+        "snippet": "} else if (data.commandType == 1044) {"
+      },
+      {
+        "file": "static/ankersrv.js",
+        "line": 1719,
+        "raw": "1052",
+        "val": 1052,
+        "hex": "0x41c",
+        "in_stf": [
+          "ZZ_MQTT_CMD_MODEL_LAYER"
+        ],
+        "snippet": "} else if (data.commandType == 1052) {"
+      }
+    ],
+    "py_magic_extra": [
+      {
+        "file": "web/service/mqtt.py",
+        "line": 78,
+        "val": 1057,
+        "hex": "0x421",
+        "in_stf": [],
+        "snippet": "1057,  # Observed firmware stop-complete reply on stored-file jobs"
+      },
+      {
+        "file": "web/service/mqtt.py",
+        "line": 1364,
+        "val": 1044,
+        "hex": "0x414",
+        "in_stf": [
+          "ZZ_MQTT_CMD_PREVIEW_IMAGE_URL"
+        ],
+        "snippet": "if command_type == 1044:"
+      },
+      {
+        "file": "web/service/mqtt.py",
+        "line": 1407,
+        "val": 1000,
+        "hex": "0x3e8",
+        "in_stf": [
+          "ZZ_MQTT_CMD_EVENT_NOTIFY"
+        ],
+        "snippet": "if command_type == 1000:"
+      },
+      {
+        "file": "web/service/mqtt.py",
+        "line": 979,
+        "val": 1000,
+        "hex": "0x3e8",
+        "in_stf": [
+          "ZZ_MQTT_CMD_EVENT_NOTIFY"
+        ],
+        "snippet": "return temp // 100 if temp > 1000 else temp"
+      },
+      {
+        "file": "web/service/mqtt.py",
+        "line": 1239,
+        "val": 1085,
+        "hex": "0x43d",
+        "in_stf": [],
+        "snippet": "if command_type == 1085 and str(payload.get(\"errorCode\") or \"\") == FILAMENT_RUNOUT_ERROR_CODE:"
+      },
+      {
+        "file": "web/service/mqtt.py",
+        "line": 1243,
+        "val": 1086,
+        "hex": "0x43e",
+        "in_stf": [],
+        "snippet": "if command_type == 1086 and str(payload.get(\"errorCode\") or \"\") == FILAMENT_RUNOUT_ERROR_CODE:"
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 1126,
+        "val": 2000,
+        "hex": "0x7d0",
+        "in_stf": [],
+        "snippet": "FILAMENT_SERVICE_RETRACT_FEEDRATE_MM_MIN = 2000"
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 570,
+        "val": 2000,
+        "hex": "0x7d0",
+        "in_stf": [],
+        "snippet": "max_lines = _env_int(\"ANKERCTL_CONSOLE_BUFFER_LINES\", 2000, min_value=100)"
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 4575,
+        "val": 1280,
+        "hex": "0x500",
+        "in_stf": [],
+        "snippet": "temp_path = _capture_selected_camera_snapshot_temp(camera_settings, scale=(1280, 720))"
+      }
+    ]
+  },
+  "routes_and_templates": {
+    "route_usage": [
+      {
+        "file": "web/__init__.py",
+        "line": 2407,
+        "path": "/ws/mqtt",
+        "methods": [
+          "GET"
+        ],
+        "func": "mqtt",
+        "kind": "ws",
+        "prefix": "/ws/mqtt",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 2440,
+        "path": "/ws/video",
+        "methods": [
+          "GET"
+        ],
+        "func": "video",
+        "kind": "ws",
+        "prefix": "/ws/video",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": true
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 2568,
+        "path": "/ws/pppp-state",
+        "methods": [
+          "GET"
+        ],
+        "func": "pppp_state",
+        "kind": "ws",
+        "prefix": "/ws/pppp-state",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 2727,
+        "path": "/ws/upload",
+        "methods": [
+          "GET"
+        ],
+        "func": "upload",
+        "kind": "ws",
+        "prefix": "/ws/upload",
+        "in_static": true,
+        "in_tests": false,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 2749,
+        "path": "/ws/ctrl",
+        "methods": [
+          "GET"
+        ],
+        "func": "ctrl",
+        "kind": "ws",
+        "prefix": "/ws/ctrl",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 2814,
+        "path": "/video",
+        "methods": [
+          "GET"
+        ],
+        "func": "video_download",
+        "kind": "http",
+        "prefix": "/video",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": true
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 2864,
+        "path": "/",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_root",
+        "kind": "http",
+        "prefix": "/",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": true
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 2950,
+        "path": "/api/health",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_health",
+        "kind": "http",
+        "prefix": "/api/health",
+        "in_static": false,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 2956,
+        "path": "/api/printers",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_printers",
+        "kind": "http",
+        "prefix": "/api/printers",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 2979,
+        "path": "/api/printers/lan-search",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_printers_lan_search",
+        "kind": "http",
+        "prefix": "/api/printers/lan-search",
+        "in_static": true,
+        "in_tests": false,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3015,
+        "path": "/api/printers/active",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_set_active_printer",
+        "kind": "http",
+        "prefix": "/api/printers/active",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3075,
+        "path": "/api/version",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_version",
+        "kind": "http",
+        "prefix": "/api/version",
+        "in_static": false,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3117,
+        "path": "/api/ankerctl/config/upload",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_ankerctl_config_upload",
+        "kind": "http",
+        "prefix": "/api/ankerctl/config/upload",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3142,
+        "path": "/api/ankerctl/config/import-slicer",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_ankerctl_config_import_slicer",
+        "kind": "http",
+        "prefix": "/api/ankerctl/config/import-slicer",
+        "in_static": false,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3177,
+        "path": "/api/ankerctl/config/login",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_ankerctl_config_login",
+        "kind": "http",
+        "prefix": "/api/ankerctl/config/login",
+        "in_static": false,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3214,
+        "path": "/api/ankerctl/server/reload",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_ankerctl_server_reload",
+        "kind": "http",
+        "prefix": "/api/ankerctl/server/reload",
+        "in_static": false,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3261,
+        "path": "/api/files/local",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_files_local",
+        "kind": "http",
+        "prefix": "/api/files/local",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3312,
+        "path": "/api/files/printer",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_files_printer",
+        "kind": "http",
+        "prefix": "/api/files/printer",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3352,
+        "path": "/api/files/printer/thumbnail",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_files_printer_thumbnail",
+        "kind": "http",
+        "prefix": "/api/files/printer/thumbnail",
+        "in_static": false,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3375,
+        "path": "/api/files/printer/print",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_files_printer_print",
+        "kind": "http",
+        "prefix": "/api/files/printer/print",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3409,
+        "path": "/api/ankerctl/config/upload-rate",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_ankerctl_config_upload_rate",
+        "kind": "http",
+        "prefix": "/api/ankerctl/config/upload-rate",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3439,
+        "path": "/api/notifications/settings",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_notifications_settings",
+        "kind": "http",
+        "prefix": "/api/notifications/settings",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3450,
+        "path": "/api/notifications/settings",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_notifications_settings_update",
+        "kind": "http",
+        "prefix": "/api/notifications/settings",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3474,
+        "path": "/api/notifications/test",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_notifications_test",
+        "kind": "http",
+        "prefix": "/api/notifications/test",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3530,
+        "path": "/api/settings/camera",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_settings_camera",
+        "kind": "http",
+        "prefix": "/api/settings/camera",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3541,
+        "path": "/api/settings/camera",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_settings_camera_update",
+        "kind": "http",
+        "prefix": "/api/settings/camera",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3564,
+        "path": "/api/settings/launcher-bat",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_settings_launcher_bat",
+        "kind": "http",
+        "prefix": "/api/settings/launcher-bat",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3585,
+        "path": "/api/settings/timelapse",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_settings_timelapse",
+        "kind": "http",
+        "prefix": "/api/settings/timelapse",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3599,
+        "path": "/api/settings/timelapse",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_settings_timelapse_update",
+        "kind": "http",
+        "prefix": "/api/settings/timelapse",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3631,
+        "path": "/api/settings/mqtt",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_settings_mqtt",
+        "kind": "http",
+        "prefix": "/api/settings/mqtt",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3644,
+        "path": "/api/settings/mqtt",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_settings_mqtt_update",
+        "kind": "http",
+        "prefix": "/api/settings/mqtt",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3683,
+        "path": "/api/settings/filament-service",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_settings_filament_service",
+        "kind": "http",
+        "prefix": "/api/settings/filament-service",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3697,
+        "path": "/api/settings/filament-service",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_settings_filament_service_update",
+        "kind": "http",
+        "prefix": "/api/settings/filament-service",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3761,
+        "path": "/api/settings/filament-service/advanced",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_settings_filament_service_advanced",
+        "kind": "http",
+        "prefix": "/api/settings/filament-service/advanced",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3772,
+        "path": "/api/settings/filament-service/advanced/open",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_settings_filament_service_advanced_open",
+        "kind": "http",
+        "prefix": "/api/settings/filament-service/advanced/open",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3816,
+        "path": "/api/printer/gcode",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_printer_gcode",
+        "kind": "http",
+        "prefix": "/api/printer/gcode",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3850,
+        "path": "/api/printer/home",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_printer_home",
+        "kind": "http",
+        "prefix": "/api/printer/home",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3866,
+        "path": "/api/printer/control",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_printer_control",
+        "kind": "http",
+        "prefix": "/api/printer/control",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3892,
+        "path": "/api/printer/autolevel",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_printer_autolevel",
+        "kind": "http",
+        "prefix": "/api/printer/autolevel",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3902,
+        "path": "/api/mqtt/reconnect",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_mqtt_reconnect",
+        "kind": "http",
+        "prefix": "/api/mqtt/reconnect",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3915,
+        "path": "/api/printer/z-offset",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_printer_z_offset",
+        "kind": "http",
+        "prefix": "/api/printer/z-offset",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3931,
+        "path": "/api/printer/z-offset/refresh",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_printer_z_offset_refresh",
+        "kind": "http",
+        "prefix": "/api/printer/z-offset/refresh",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3946,
+        "path": "/api/printer/z-offset",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_printer_z_offset_set",
+        "kind": "http",
+        "prefix": "/api/printer/z-offset",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 3964,
+        "path": "/api/printer/z-offset/nudge",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_printer_z_offset_nudge",
+        "kind": "http",
+        "prefix": "/api/printer/z-offset/nudge",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 4424,
+        "path": "/api/printer/bed-leveling",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_printer_bed_leveling",
+        "kind": "http",
+        "prefix": "/api/printer/bed-leveling",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 4444,
+        "path": "/api/printer/settings-summary",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_printer_settings_summary",
+        "kind": "http",
+        "prefix": "/api/printer/settings-summary",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 4458,
+        "path": "/api/printer/runtime-state",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_printer_runtime_state",
+        "kind": "http",
+        "prefix": "/api/printer/runtime-state",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 4468,
+        "path": "/api/printer/alerts",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_printer_alerts",
+        "kind": "http",
+        "prefix": "/api/printer/alerts",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 4476,
+        "path": "/api/printer/bed-leveling/last",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_printer_bed_leveling_last",
+        "kind": "http",
+        "prefix": "/api/printer/bed-leveling/last",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 4566,
+        "path": "/api/camera/frame",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_camera_frame",
+        "kind": "http",
+        "prefix": "/api/camera/frame",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 4627,
+        "path": "/api/camera/stream",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_camera_stream",
+        "kind": "http",
+        "prefix": "/api/camera/stream",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": true
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 4732,
+        "path": "/api/snapshot",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_snapshot",
+        "kind": "http",
+        "prefix": "/api/snapshot",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": true
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 4790,
+        "path": "/api/history",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_history",
+        "kind": "http",
+        "prefix": "/api/history",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 4860,
+        "path": "/api/history",
+        "methods": [
+          "DELETE"
+        ],
+        "func": "app_api_history_clear",
+        "kind": "http",
+        "prefix": "/api/history",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 4881,
+        "path": "/api/history/delete",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_history_delete_selected",
+        "kind": "http",
+        "prefix": "/api/history/delete",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 4917,
+        "path": "/api/history/<int:entry_id>/thumbnail",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_history_thumbnail",
+        "kind": "http",
+        "prefix": "/api/history",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 4947,
+        "path": "/api/history/<int:entry_id>/reprint",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_history_reprint",
+        "kind": "http",
+        "prefix": "/api/history",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5001,
+        "path": "/api/filaments",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_filaments_list",
+        "kind": "http",
+        "prefix": "/api/filaments",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5007,
+        "path": "/api/filaments",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_filaments_create",
+        "kind": "http",
+        "prefix": "/api/filaments",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5020,
+        "path": "/api/filaments/<int:profile_id>",
+        "methods": [
+          "PUT"
+        ],
+        "func": "app_api_filaments_update",
+        "kind": "http",
+        "prefix": "/api/filaments",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5035,
+        "path": "/api/filaments/<int:profile_id>",
+        "methods": [
+          "DELETE"
+        ],
+        "func": "app_api_filaments_delete",
+        "kind": "http",
+        "prefix": "/api/filaments",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5044,
+        "path": "/api/filaments/<int:profile_id>/apply",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_filaments_apply",
+        "kind": "http",
+        "prefix": "/api/filaments",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5070,
+        "path": "/api/filaments/<int:profile_id>/duplicate",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_filaments_duplicate",
+        "kind": "http",
+        "prefix": "/api/filaments",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5079,
+        "path": "/api/filaments/service/swap",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_filament_service_swap_state",
+        "kind": "http",
+        "prefix": "/api/filaments/service/swap",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5085,
+        "path": "/api/filaments/service/preheat",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_filament_service_preheat",
+        "kind": "http",
+        "prefix": "/api/filaments/service/preheat",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5115,
+        "path": "/api/filaments/service/move",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_filament_service_move",
+        "kind": "http",
+        "prefix": "/api/filaments/service/move",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5176,
+        "path": "/api/filaments/service/swap/start",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_filament_service_swap_start",
+        "kind": "http",
+        "prefix": "/api/filaments/service/swap/start",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5344,
+        "path": "/api/filaments/service/swap/confirm",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_filament_service_swap_confirm",
+        "kind": "http",
+        "prefix": "/api/filaments/service/swap/confirm",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5419,
+        "path": "/api/filaments/service/swap/cancel",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_filament_service_swap_cancel",
+        "kind": "http",
+        "prefix": "/api/filaments/service/swap/cancel",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5459,
+        "path": "/api/timelapses",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_timelapses",
+        "kind": "http",
+        "prefix": "/api/timelapses",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5471,
+        "path": "/api/timelapse-snapshots",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_timelapse_snapshots",
+        "kind": "http",
+        "prefix": "/api/timelapse-snapshots",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5483,
+        "path": "/api/timelapse/current/start",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_timelapse_current_start",
+        "kind": "http",
+        "prefix": "/api/timelapse/current/start",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5497,
+        "path": "/api/timelapse/current/dismiss",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_timelapse_current_dismiss",
+        "kind": "http",
+        "prefix": "/api/timelapse/current/dismiss",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5508,
+        "path": "/api/timelapse/current/pause",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_timelapse_current_pause",
+        "kind": "http",
+        "prefix": "/api/timelapse/current/pause",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5522,
+        "path": "/api/timelapse/current/resume",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_timelapse_current_resume",
+        "kind": "http",
+        "prefix": "/api/timelapse/current/resume",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5536,
+        "path": "/api/timelapse/current/stop",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_timelapse_current_stop",
+        "kind": "http",
+        "prefix": "/api/timelapse/current/stop",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5550,
+        "path": "/api/timelapse/<filename>",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_timelapse_download",
+        "kind": "http",
+        "prefix": "/api/timelapse",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5569,
+        "path": "/api/timelapse/<filename>",
+        "methods": [
+          "DELETE"
+        ],
+        "func": "app_api_timelapse_delete",
+        "kind": "http",
+        "prefix": "/api/timelapse",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5588,
+        "path": "/api/timelapse-snapshot/<collection_id>/<filename>",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_timelapse_snapshot_download",
+        "kind": "http",
+        "prefix": "/api/timelapse-snapshot",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5620,
+        "path": "/api/timelapse-snapshot/<collection_id>",
+        "methods": [
+          "DELETE"
+        ],
+        "func": "app_api_timelapse_snapshot_collection_delete",
+        "kind": "http",
+        "prefix": "/api/timelapse-snapshot",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5640,
+        "path": "/api/timelapse-snapshot/<collection_id>/<filename>",
+        "methods": [
+          "DELETE"
+        ],
+        "func": "app_api_timelapse_snapshot_delete",
+        "kind": "http",
+        "prefix": "/api/timelapse-snapshot",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5745,
+        "path": "/api/console/logs",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_console_logs",
+        "kind": "http",
+        "prefix": "/api/console/logs",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5841,
+        "path": "/api/debug/state",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_debug_state",
+        "kind": "http",
+        "prefix": "/api/debug/state",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5849,
+        "path": "/api/debug/config",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_debug_config",
+        "kind": "http",
+        "prefix": "/api/debug/config",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5861,
+        "path": "/api/debug/simulate",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_debug_simulate",
+        "kind": "http",
+        "prefix": "/api/debug/simulate",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5876,
+        "path": "/api/debug/logs",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_debug_logs_list",
+        "kind": "http",
+        "prefix": "/api/debug/logs",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5884,
+        "path": "/api/debug/logs/<filename>",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_debug_logs_content",
+        "kind": "http",
+        "prefix": "/api/debug/logs",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5910,
+        "path": "/api/debug/services",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_debug_services",
+        "kind": "http",
+        "prefix": "/api/debug/services",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5922,
+        "path": "/api/debug/services/<name>/restart",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_debug_service_restart",
+        "kind": "http",
+        "prefix": "/api/debug/services",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5930,
+        "path": "/api/debug/services/<name>/test",
+        "methods": [
+          "POST"
+        ],
+        "func": "app_api_debug_service_test",
+        "kind": "http",
+        "prefix": "/api/debug/services",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5951,
+        "path": "/api/debug/bed-leveling",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_debug_bed_leveling",
+        "kind": "http",
+        "prefix": "/api/debug/bed-leveling",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 5966,
+        "path": "/api/debug/printer-report/<name>",
+        "methods": [
+          "GET"
+        ],
+        "func": "app_api_debug_printer_report",
+        "kind": "http",
+        "prefix": "/api/debug/printer-report",
+        "in_static": true,
+        "in_tests": true,
+        "in_other_py": false
+      }
+    ],
+    "template_refs": {
+      "static/base.html": [
+        "static/index.html"
+      ],
+      "static/footer.html": [
+        "static/base.html"
+      ],
+      "static/index.html": [
+        "web/__init__.py"
+      ],
+      "static/macro.html": [
+        "static/base.html",
+        "static/index.html",
+        "static/tabs/debug.html"
+      ],
+      "static/tabs/debug.html": [
+        "static/index.html"
+      ],
+      "static/tabs/filaments.html": [
+        "static/index.html"
+      ],
+      "static/tabs/gcode.html": [
+        "static/index.html"
+      ],
+      "static/tabs/history.html": [
+        "static/index.html"
+      ],
+      "static/tabs/home.html": [
+        "static/index.html"
+      ],
+      "static/tabs/instructions.html": [
+        "static/index.html"
+      ],
+      "static/tabs/setup.html": [
+        "static/index.html"
+      ],
+      "static/tabs/snapshots.html": [
+        "static/index.html"
+      ],
+      "static/tabs/timelapse.html": [
+        "static/index.html"
+      ]
+    },
+    "asset_refs": {
+      "static/ankersrv.css": [
+        "static/base.html"
+      ],
+      "static/ankersrv.js": [
+        "static/base.html"
+      ],
+      "static/libflagship.js": []
+    },
+    "js_endpoints": [
+      [
+        "static/ankersrv.js",
+        "/api/ankerctl/config/upload-rate"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/camera/stream"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/debug/bed-leveling"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/debug/config"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/debug/logs"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/debug/services"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/debug/simulate"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/debug/state"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/filaments"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/filaments/${profileId}"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/filaments/${safeId}"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/filaments/${safeId}/apply"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/filaments/${safeId}/duplicate"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/filaments/service/move"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/filaments/service/preheat"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/filaments/service/swap"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/filaments/service/swap/cancel"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/filaments/service/swap/confirm"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/filaments/service/swap/start"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/files/local"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/files/printer/print"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/history/delete"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/mqtt/reconnect"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/notifications/settings"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/notifications/test"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/printer/autolevel"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/printer/bed-leveling"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/printer/bed-leveling/last"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/printer/control"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/printer/gcode"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/printer/home"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/printer/runtime-state"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/printer/settings-summary"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/printer/z-offset"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/printer/z-offset/nudge"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/printer/z-offset/refresh"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/printers"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/printers/active"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/printers/lan-search"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/settings/camera"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/settings/filament-service"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/settings/filament-service/advanced/open"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/settings/launcher-bat"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/settings/mqtt"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/settings/timelapse"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/snapshot"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/timelapse-snapshots"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/timelapse/current/dismiss"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/timelapse/current/pause"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/timelapse/current/resume"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/timelapse/current/start"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/timelapse/current/stop"
+      ],
+      [
+        "static/ankersrv.js",
+        "/api/timelapses"
+      ],
+      [
+        "static/ankersrv.js",
+        "/ws/video"
+      ]
+    ]
+  },
+  "dead_python": {
+    "orphan_modules": [],
+    "unused_in_prod": [
+      {
+        "file": "cli/mqtt.py",
+        "line": 155,
+        "kind": "func",
+        "name": "mqtt_query",
+        "test_hits": 0,
+        "example_hits": 0
+      },
+      {
+        "file": "libflagship/cyclic.py",
+        "line": 86,
+        "kind": "class",
+        "name": "TestCyclic",
+        "test_hits": 0,
+        "example_hits": 0
+      },
+      {
+        "file": "libflagship/httpapi.py",
+        "line": 180,
+        "kind": "class",
+        "name": "AnkerHTTPHubApiV1",
+        "test_hits": 3,
+        "example_hits": 0
+      },
+      {
+        "file": "libflagship/httpapi.py",
+        "line": 199,
+        "kind": "class",
+        "name": "AnkerHTTPHubApiV2",
+        "test_hits": 3,
+        "example_hits": 0
+      },
+      {
+        "file": "libflagship/notifications/events.py",
+        "line": 32,
+        "kind": "func",
+        "name": "is_known_event",
+        "test_hits": 0,
+        "example_hits": 0
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 421,
+        "kind": "func",
+        "name": "_camera_feature_available",
+        "test_hits": 0,
+        "example_hits": 0
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 1055,
+        "kind": "func",
+        "name": "_stop_switchable_services",
+        "test_hits": 0,
+        "example_hits": 0
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 1729,
+        "kind": "func",
+        "name": "_send_filament_service_gcode",
+        "test_hits": 0,
+        "example_hits": 0
+      }
+    ],
+    "completely_unused": [
+      {
+        "file": "cli/mqtt.py",
+        "line": 155,
+        "kind": "func",
+        "name": "mqtt_query",
+        "test_hits": 0,
+        "example_hits": 0
+      },
+      {
+        "file": "libflagship/cyclic.py",
+        "line": 86,
+        "kind": "class",
+        "name": "TestCyclic",
+        "test_hits": 0,
+        "example_hits": 0
+      },
+      {
+        "file": "libflagship/notifications/events.py",
+        "line": 32,
+        "kind": "func",
+        "name": "is_known_event",
+        "test_hits": 0,
+        "example_hits": 0
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 421,
+        "kind": "func",
+        "name": "_camera_feature_available",
+        "test_hits": 0,
+        "example_hits": 0
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 1055,
+        "kind": "func",
+        "name": "_stop_switchable_services",
+        "test_hits": 0,
+        "example_hits": 0
+      },
+      {
+        "file": "web/__init__.py",
+        "line": 1729,
+        "kind": "func",
+        "name": "_send_filament_service_gcode",
+        "test_hits": 0,
+        "example_hits": 0
+      }
+    ]
+  },
+  "module_map": {
+    "(root)": [
+      {
+        "file": ".docker-os-detect",
+        "loc": 6,
+        "bytes": 159
+      },
+      {
+        "file": ".editorconfig",
+        "loc": 2,
+        "bytes": 32
+      },
+      {
+        "file": ".env.example",
+        "loc": 167,
+        "bytes": 5876
+      },
+      {
+        "file": ".gitattributes",
+        "loc": 10,
+        "bytes": 217
+      },
+      {
+        "file": ".gitignore",
+        "loc": 52,
+        "bytes": 1164
+      },
+      {
+        "file": ".gitmodules",
+        "loc": 3,
+        "bytes": 91
+      },
+      {
+        "file": ".hintrc",
+        "loc": 11,
+        "bytes": 187
+      },
+      {
+        "file": ".pep8",
+        "loc": 5,
+        "bytes": 171
+      },
+      {
+        "file": ".prettierrc",
+        "loc": 8,
+        "bytes": 152
+      },
+      {
+        "file": "AGENTS.md",
+        "loc": 199,
+        "bytes": 12713
+      },
+      {
+        "file": "CHANGELOG.md",
+        "loc": 307,
+        "bytes": 18554
+      },
+      {
+        "file": "CLAUDE.md",
+        "loc": 199,
+        "bytes": 12713
+      },
+      {
+        "file": "CODE_REVIEW_REPORT.md",
+        "loc": 176,
+        "bytes": 11764
+      },
+      {
+        "file": "Dockerfile",
+        "loc": 63,
+        "bytes": 2108
+      },
+      {
+        "file": "GEMINI.md",
+        "loc": 199,
+        "bytes": 12713
+      },
+      {
+        "file": "IMPLEMENTATION_PLAN.md",
+        "loc": 86,
+        "bytes": 3706
+      },
+      {
+        "file": "LICENSE",
+        "loc": 674,
+        "bytes": 35149
+      },
+      {
+        "file": "Makefile",
+        "loc": 30,
+        "bytes": 897
+      },
+      {
+        "file": "PROGRESS.md",
+        "loc": 64,
+        "bytes": 2842
+      },
+      {
+        "file": "README.md",
+        "loc": 370,
+        "bytes": 15906
+      },
+      {
+        "file": "ankerctl.py",
+        "loc": 819,
+        "bytes": 27663
+      },
+      {
+        "file": "ankernet_probe.obj",
+        "loc": null,
+        "bytes": 988163
+      },
+      {
+        "file": "docker-compose.yaml",
+        "loc": 26,
+        "bytes": 656
+      },
+      {
+        "file": "docker-compose_offline.yaml",
+        "loc": 65,
+        "bytes": 2181
+      },
+      {
+        "file": "docker-import.sh",
+        "loc": 47,
+        "bytes": 1710
+      },
+      {
+        "file": "entrypoint.sh",
+        "loc": 15,
+        "bytes": 291
+      },
+      {
+        "file": "pyproject.toml",
+        "loc": 10,
+        "bytes": 238
+      },
+      {
+        "file": "repository.yaml",
+        "loc": 3,
+        "bytes": 94
+      },
+      {
+        "file": "requirements-dev.txt",
+        "loc": 4,
+        "bytes": 94
+      },
+      {
+        "file": "requirements.txt",
+        "loc": 15,
+        "bytes": 236
+      },
+      {
+        "file": "transwarp",
+        "loc": null,
+        "bytes": 40
+      }
+    ],
+    ".github": [
+      {
+        "file": ".github/FUNDING.yml",
+        "loc": 20,
+        "bytes": 1220
+      },
+      {
+        "file": ".github/ISSUE_TEMPLATE/bug_report.md",
+        "loc": 34,
+        "bytes": 826
+      },
+      {
+        "file": ".github/ISSUE_TEMPLATE/feature_request.md",
+        "loc": 19,
+        "bytes": 610
+      },
+      {
+        "file": ".github/dependabot.yml",
+        "loc": 37,
+        "bytes": 749
+      },
+      {
+        "file": ".github/workflows/build-and-publish.yml",
+        "loc": 287,
+        "bytes": 8606
+      },
+      {
+        "file": ".github/workflows/ci.yml",
+        "loc": 69,
+        "bytes": 1408
+      }
+    ],
+    ".tmp": [
+      {
+        "file": ".tmp/tmp6y6jxlq8.jpg",
+        "loc": 0,
+        "bytes": 0
+      },
+      {
+        "file": ".tmp/tmp7y50rgb8.jpg",
+        "loc": 0,
+        "bytes": 0
+      },
+      {
+        "file": ".tmp/tmp9ib9vgi6.jpg",
+        "loc": 0,
+        "bytes": 0
+      },
+      {
+        "file": ".tmp/tmp_lk006l4.jpg",
+        "loc": 0,
+        "bytes": 0
+      },
+      {
+        "file": ".tmp/tmpeu6vt65j.jpg",
+        "loc": 1,
+        "bytes": 4
+      },
+      {
+        "file": ".tmp/tmphvyqvlqg.jpg",
+        "loc": 1,
+        "bytes": 4
+      },
+      {
+        "file": ".tmp/tmpofdeire9.jpg",
+        "loc": 1,
+        "bytes": 4
+      },
+      {
+        "file": ".tmp/tmpwqrb7quh.jpg",
+        "loc": 1,
+        "bytes": 4
+      }
+    ],
+    "ankerctl-plugin": [
+      {
+        "file": "ankerctl-plugin/.claude-plugin/plugin.json",
+        "loc": 7,
+        "bytes": 228
+      },
+      {
+        "file": "ankerctl-plugin/commands/codegen.md",
+        "loc": 43,
+        "bytes": 871
+      },
+      {
+        "file": "ankerctl-plugin/commands/docker-run.md",
+        "loc": 43,
+        "bytes": 743
+      },
+      {
+        "file": "ankerctl-plugin/commands/smoke-test.md",
+        "loc": 40,
+        "bytes": 779
+      },
+      {
+        "file": "ankerctl-plugin/skills/cli-dev/SKILL.md",
+        "loc": 76,
+        "bytes": 2001
+      },
+      {
+        "file": "ankerctl-plugin/skills/notifications/SKILL.md",
+        "loc": 66,
+        "bytes": 1941
+      },
+      {
+        "file": "ankerctl-plugin/skills/protocol-dev/SKILL.md",
+        "loc": 74,
+        "bytes": 2296
+      },
+      {
+        "file": "ankerctl-plugin/skills/web-dev/SKILL.md",
+        "loc": 75,
+        "bytes": 1631
+      }
+    ],
+    "cli": [
+      {
+        "file": "cli/__init__.py",
+        "loc": 0,
+        "bytes": 0
+      },
+      {
+        "file": "cli/checkver.py",
+        "loc": 6,
+        "bytes": 258
+      },
+      {
+        "file": "cli/config.py",
+        "loc": 323,
+        "bytes": 10647
+      },
+      {
+        "file": "cli/countrycodes.py",
+        "loc": 263,
+        "bytes": 9651
+      },
+      {
+        "file": "cli/logfmt.py",
+        "loc": 105,
+        "bytes": 3463
+      },
+      {
+        "file": "cli/model.py",
+        "loc": 276,
+        "bytes": 8528
+      },
+      {
+        "file": "cli/mqtt.py",
+        "loc": 162,
+        "bytes": 4990
+      },
+      {
+        "file": "cli/pppp.py",
+        "loc": 367,
+        "bytes": 13332
+      },
+      {
+        "file": "cli/util.py",
+        "loc": 371,
+        "bytes": 10956
+      }
+    ],
+    "docs": [
+      {
+        "file": "docs/agents/configuration.md",
+        "loc": 147,
+        "bytes": 7608
+      },
+      {
+        "file": "docs/agents/development.md",
+        "loc": 166,
+        "bytes": 6613
+      },
+      {
+        "file": "docs/agents/features.md",
+        "loc": 72,
+        "bytes": 5207
+      },
+      {
+        "file": "docs/agents/patterns-and-tasks.md",
+        "loc": 159,
+        "bytes": 6458
+      },
+      {
+        "file": "docs/agents/web-api-and-services.md",
+        "loc": 216,
+        "bytes": 14306
+      },
+      {
+        "file": "docs/history/AGENTS-archive.md",
+        "loc": 185,
+        "bytes": 14746
+      }
+    ],
+    "documentation": [
+      {
+        "file": "documentation/APPRISE_INTEGRATION_PLAN.md",
+        "loc": 117,
+        "bytes": 3568
+      },
+      {
+        "file": "documentation/APPRISE_PROGRESS.md",
+        "loc": 16,
+        "bytes": 377
+      },
+      {
+        "file": "documentation/APPRISE_TASKS.md",
+        "loc": 124,
+        "bytes": 3662
+      },
+      {
+        "file": "documentation/MQTT_COMMANDS.md",
+        "loc": 142,
+        "bytes": 6827
+      },
+      {
+        "file": "documentation/PROGRESS.md",
+        "loc": 110,
+        "bytes": 4304
+      },
+      {
+        "file": "documentation/SECURITY_AUDIT.md",
+        "loc": 255,
+        "bytes": 9700
+      },
+      {
+        "file": "documentation/SECURITY_IMPLEMENTATION_PLAN.md",
+        "loc": 106,
+        "bytes": 3481
+      },
+      {
+        "file": "documentation/developer-docs/example-file-usage/example-file-prerequistes.md",
+        "loc": 91,
+        "bytes": 4274
+      },
+      {
+        "file": "documentation/developer-docs/example-file-usage/extract-auth-token-example-file-usage.md",
+        "loc": 25,
+        "bytes": 822
+      },
+      {
+        "file": "documentation/developer-docs/example-file-usage/mqtt-connect-example-file-usage.md",
+        "loc": 44,
+        "bytes": 2565
+      },
+      {
+        "file": "documentation/developer-docs/libflagship.md",
+        "loc": 116,
+        "bytes": 3778
+      },
+      {
+        "file": "documentation/developer-docs/mqtt-overview.md",
+        "loc": 88,
+        "bytes": 6311
+      },
+      {
+        "file": "documentation/install-from-docker.md",
+        "loc": 89,
+        "bytes": 3240
+      },
+      {
+        "file": "documentation/install-from-git.md",
+        "loc": 88,
+        "bytes": 4165
+      },
+      {
+        "file": "documentation/issue77_code_fix.md",
+        "loc": 224,
+        "bytes": 9943
+      },
+      {
+        "file": "documentation/offline-feasibility.md",
+        "loc": 427,
+        "bytes": 21208
+      },
+      {
+        "file": "documentation/web-interface.png",
+        "loc": null,
+        "bytes": 123110
+      }
+    ],
+    "examples": [
+      {
+        "file": "examples/25x25x5mm_test.gcode",
+        "loc": 7776,
+        "bytes": 209374
+      },
+      {
+        "file": "examples/accounts_login_test.py",
+        "loc": 92,
+        "bytes": 2418
+      },
+      {
+        "file": "examples/ankernet_probe.cpp",
+        "loc": 469,
+        "bytes": 14964
+      },
+      {
+        "file": "examples/ankernet_probe.exe",
+        "loc": null,
+        "bytes": 398848
+      },
+      {
+        "file": "examples/ankernet_probe.exp",
+        "loc": null,
+        "bytes": 1810
+      },
+      {
+        "file": "examples/ankernet_probe.lib",
+        "loc": null,
+        "bytes": 3616
+      },
+      {
+        "file": "examples/brute_force_pw_variants.py",
+        "loc": 42,
+        "bytes": 1256
+      },
+      {
+        "file": "examples/compare_hashes.py",
+        "loc": 49,
+        "bytes": 1713
+      },
+      {
+        "file": "examples/demo-pppp.py",
+        "loc": 23,
+        "bytes": 615
+      },
+      {
+        "file": "examples/extract-auth-token.py",
+        "loc": 75,
+        "bytes": 2134
+      },
+      {
+        "file": "examples/include/boost/signals2.hpp",
+        "loc": 6,
+        "bytes": 57
+      },
+      {
+        "file": "examples/list_printers.py",
+        "loc": 62,
+        "bytes": 1811
+      },
+      {
+        "file": "examples/mqtt-connect.py",
+        "loc": 132,
+        "bytes": 3635
+      },
+      {
+        "file": "examples/mqtt_publish_hook.js",
+        "loc": 141,
+        "bytes": 3759
+      },
+      {
+        "file": "examples/parse-pppp.py",
+        "loc": 29,
+        "bytes": 689
+      },
+      {
+        "file": "examples/password_hash_compare.py",
+        "loc": 245,
+        "bytes": 10359
+      },
+      {
+        "file": "examples/print_control_test.py",
+        "loc": 159,
+        "bytes": 5542
+      },
+      {
+        "file": "examples/probe_pppp_cmds.py",
+        "loc": 135,
+        "bytes": 4826
+      },
+      {
+        "file": "examples/repro_login.py",
+        "loc": 80,
+        "bytes": 2570
+      },
+      {
+        "file": "examples/repro_web_login.py",
+        "loc": 55,
+        "bytes": 1532
+      },
+      {
+        "file": "examples/run_eufymake_mqtt_hook.py",
+        "loc": 63,
+        "bytes": 1683
+      },
+      {
+        "file": "examples/start_eufymake_console_trace.ps1",
+        "loc": 74,
+        "bytes": 1981
+      },
+      {
+        "file": "examples/test_print_control.py",
+        "loc": 92,
+        "bytes": 2676
+      },
+      {
+        "file": "examples/test_slicer_login.py",
+        "loc": 34,
+        "bytes": 928
+      },
+      {
+        "file": "examples/web_login_test.py",
+        "loc": 120,
+        "bytes": 4144
+      },
+      {
+        "file": "examples/weblogin_debug.py",
+        "loc": 58,
+        "bytes": 2137
+      }
+    ],
+    "hassio-addon": [
+      {
+        "file": "hassio-addon/Dockerfile",
+        "loc": 9,
+        "bytes": 283
+      },
+      {
+        "file": "hassio-addon/README.md",
+        "loc": 56,
+        "bytes": 4054
+      },
+      {
+        "file": "hassio-addon/config.yaml",
+        "loc": 71,
+        "bytes": 1704
+      },
+      {
+        "file": "hassio-addon/run.sh",
+        "loc": 110,
+        "bytes": 3300
+      }
+    ],
+    "libflagship": [
+      {
+        "file": "libflagship/__init__.py",
+        "loc": 25,
+        "bytes": 761
+      },
+      {
+        "file": "libflagship/amtypes.py",
+        "loc": 221,
+        "bytes": 4561
+      },
+      {
+        "file": "libflagship/cyclic.py",
+        "loc": 134,
+        "bytes": 3624
+      },
+      {
+        "file": "libflagship/httpapi.py",
+        "loc": 248,
+        "bytes": 7436
+      },
+      {
+        "file": "libflagship/logincache.py",
+        "loc": 227,
+        "bytes": 6546
+      },
+      {
+        "file": "libflagship/megajank.py",
+        "loc": 294,
+        "bytes": 8943
+      },
+      {
+        "file": "libflagship/mqtt.py",
+        "loc": 199,
+        "bytes": 8492
+      },
+      {
+        "file": "libflagship/mqttapi.py",
+        "loc": 223,
+        "bytes": 7300
+      },
+      {
+        "file": "libflagship/pktdump.py",
+        "loc": 27,
+        "bytes": 701
+      },
+      {
+        "file": "libflagship/pppp.py",
+        "loc": 1193,
+        "bytes": 36328
+      },
+      {
+        "file": "libflagship/ppppapi.py",
+        "loc": 608,
+        "bytes": 18963
+      },
+      {
+        "file": "libflagship/seccode.py",
+        "loc": 73,
+        "bytes": 1682
+      },
+      {
+        "file": "libflagship/util.py",
+        "loc": 24,
+        "bytes": 407
+      }
+    ],
+    "libflagship/notifications": [
+      {
+        "file": "libflagship/notifications/__init__.py",
+        "loc": 4,
+        "bytes": 182
+      },
+      {
+        "file": "libflagship/notifications/apprise_client.py",
+        "loc": 335,
+        "bytes": 11094
+      },
+      {
+        "file": "libflagship/notifications/events.py",
+        "loc": 33,
+        "bytes": 937
+      }
+    ],
+    "offline": [
+      {
+        "file": "offline/mosquitto/certs/.gitkeep",
+        "loc": 0,
+        "bytes": 0
+      },
+      {
+        "file": "offline/mosquitto/config/mosquitto.conf",
+        "loc": 16,
+        "bytes": 369
+      },
+      {
+        "file": "offline/mosquitto/data/.gitkeep",
+        "loc": 0,
+        "bytes": 0
+      },
+      {
+        "file": "offline/mosquitto/log/.gitkeep",
+        "loc": 0,
+        "bytes": 0
+      },
+      {
+        "file": "offline/setup-certs.sh",
+        "loc": 38,
+        "bytes": 1431
+      }
+    ],
+    "packaging": [
+      {
+        "file": "packaging/pyinstaller/ankerctl.spec",
+        "loc": 60,
+        "bytes": 1153
+      }
+    ],
+    "specification": [
+      {
+        "file": "specification/mqtt.stf",
+        "loc": 188,
+        "bytes": 4219
+      },
+      {
+        "file": "specification/pppp.stf",
+        "loc": 590,
+        "bytes": 17527
+      }
+    ],
+    "ssl": [
+      {
+        "file": "ssl/ankermake-mqtt.crt",
+        "loc": 23,
+        "bytes": 1363
+      }
+    ],
+    "static": [
+      {
+        "file": "static/ankersrv.css",
+        "loc": 271,
+        "bytes": 5114
+      },
+      {
+        "file": "static/ankersrv.js",
+        "loc": 7226,
+        "bytes": 304774
+      },
+      {
+        "file": "static/base.html",
+        "loc": 114,
+        "bytes": 5362
+      },
+      {
+        "file": "static/footer.html",
+        "loc": 19,
+        "bytes": 575
+      },
+      {
+        "file": "static/i18n/en_EN.json",
+        "loc": 184,
+        "bytes": 9501
+      },
+      {
+        "file": "static/index.html",
+        "loc": 66,
+        "bytes": 1823
+      },
+      {
+        "file": "static/libflagship.js",
+        "loc": 52,
+        "bytes": 2336
+      },
+      {
+        "file": "static/macro.html",
+        "loc": 44,
+        "bytes": 1316
+      }
+    ],
+    "static/img": [
+      {
+        "file": "static/img/icon-bed.svg",
+        "loc": 1,
+        "bytes": 943
+      },
+      {
+        "file": "static/img/icon-hotend.svg",
+        "loc": 13,
+        "bytes": 1844
+      },
+      {
+        "file": "static/img/icon-time-passed.svg",
+        "loc": 13,
+        "bytes": 1187
+      },
+      {
+        "file": "static/img/icon-time-remaining.svg",
+        "loc": 13,
+        "bytes": 1169
+      },
+      {
+        "file": "static/img/load-screen.svg",
+        "loc": 184,
+        "bytes": 13372
+      },
+      {
+        "file": "static/img/logo.svg",
+        "loc": 48,
+        "bytes": 2081
+      },
+      {
+        "file": "static/img/setup/prusaslicer-1.png",
+        "loc": null,
+        "bytes": 26703
+      },
+      {
+        "file": "static/img/setup/prusaslicer-2.png",
+        "loc": null,
+        "bytes": 34116
+      },
+      {
+        "file": "static/img/setup/prusaslicer-3.png",
+        "loc": null,
+        "bytes": 2200
+      },
+      {
+        "file": "static/img/setup/prusaslicer-4.png",
+        "loc": null,
+        "bytes": 143982
+      }
+    ],
+    "static/tabs": [
+      {
+        "file": "static/tabs/debug.html",
+        "loc": 346,
+        "bytes": 21974
+      },
+      {
+        "file": "static/tabs/filaments.html",
+        "loc": 434,
+        "bytes": 30270
+      },
+      {
+        "file": "static/tabs/gcode.html",
+        "loc": 102,
+        "bytes": 6478
+      },
+      {
+        "file": "static/tabs/history.html",
+        "loc": 63,
+        "bytes": 3634
+      },
+      {
+        "file": "static/tabs/home.html",
+        "loc": 514,
+        "bytes": 34741
+      },
+      {
+        "file": "static/tabs/instructions.html",
+        "loc": 276,
+        "bytes": 17190
+      },
+      {
+        "file": "static/tabs/setup.html",
+        "loc": 1025,
+        "bytes": 73842
+      },
+      {
+        "file": "static/tabs/snapshots.html",
+        "loc": 65,
+        "bytes": 3905
+      },
+      {
+        "file": "static/tabs/timelapse.html",
+        "loc": 98,
+        "bytes": 5989
+      }
+    ],
+    "static/vendor": [
+      {
+        "file": "static/vendor/bootstrap-5.3.0-alpha3-dist/css/bootstrap.min.css",
+        "loc": 6,
+        "bytes": 232691
+      },
+      {
+        "file": "static/vendor/bootstrap-5.3.0-alpha3-dist/css/bootstrap.min.css.map",
+        "loc": 1,
+        "bytes": 588436
+      },
+      {
+        "file": "static/vendor/bootstrap-5.3.0-alpha3-dist/js/bootstrap.bundle.min.js",
+        "loc": 7,
+        "bytes": 80578
+      },
+      {
+        "file": "static/vendor/bootstrap-5.3.0-alpha3-dist/js/bootstrap.bundle.min.js.map",
+        "loc": 1,
+        "bytes": 333719
+      },
+      {
+        "file": "static/vendor/bootstrap-icons-1.10.5/font/bootstrap-icons.min.css",
+        "loc": 5,
+        "bytes": 81936
+      },
+      {
+        "file": "static/vendor/bootstrap-icons-1.10.5/font/fonts/bootstrap-icons.woff",
+        "loc": null,
+        "bytes": 164360
+      },
+      {
+        "file": "static/vendor/bootstrap-icons-1.10.5/font/fonts/bootstrap-icons.woff2",
+        "loc": null,
+        "bytes": 121340
+      },
+      {
+        "file": "static/vendor/cash.min.js",
+        "loc": 2,
+        "bytes": 16911
+      },
+      {
+        "file": "static/vendor/chart.umd.min.js",
+        "loc": 20,
+        "bytes": 205712
+      },
+      {
+        "file": "static/vendor/jmuxer.min.js",
+        "loc": 1,
+        "bytes": 34524
+      }
+    ],
+    "templates": [
+      {
+        "file": "templates/js/libflagship.js.tpl",
+        "loc": 10,
+        "bytes": 209
+      },
+      {
+        "file": "templates/lib/js.py",
+        "loc": 8,
+        "bytes": 383
+      },
+      {
+        "file": "templates/lib/python.py",
+        "loc": 75,
+        "bytes": 2077
+      },
+      {
+        "file": "templates/python/amtypes.py.tpl",
+        "loc": 116,
+        "bytes": 2659
+      },
+      {
+        "file": "templates/python/mqtt.py.tpl",
+        "loc": 121,
+        "bytes": 3915
+      },
+      {
+        "file": "templates/python/pppp.py.tpl",
+        "loc": 190,
+        "bytes": 4369
+      }
+    ],
+    "tests": [
+      {
+        "file": "tests/conftest.py",
+        "loc": 10,
+        "bytes": 317
+      },
+      {
+        "file": "tests/test_amtypes_and_service_mqtt.py",
+        "loc": 57,
+        "bytes": 2182
+      },
+      {
+        "file": "tests/test_ankerctl_cli.py",
+        "loc": 547,
+        "bytes": 21103
+      },
+      {
+        "file": "tests/test_apprise_client.py",
+        "loc": 116,
+        "bytes": 4042
+      },
+      {
+        "file": "tests/test_camera_helpers.py",
+        "loc": 147,
+        "bytes": 4347
+      },
+      {
+        "file": "tests/test_cli_config.py",
+        "loc": 224,
+        "bytes": 7394
+      },
+      {
+        "file": "tests/test_cli_login_and_logfmt.py",
+        "loc": 190,
+        "bytes": 7274
+      },
+      {
+        "file": "tests/test_cli_pppp.py",
+        "loc": 268,
+        "bytes": 9167
+      },
+      {
+        "file": "tests/test_cli_util.py",
+        "loc": 181,
+        "bytes": 5487
+      },
+      {
+        "file": "tests/test_crypto_and_seccode.py",
+        "loc": 55,
+        "bytes": 1639
+      },
+      {
+        "file": "tests/test_filament_api.py",
+        "loc": 811,
+        "bytes": 30296
+      },
+      {
+        "file": "tests/test_filament_store.py",
+        "loc": 138,
+        "bytes": 5142
+      },
+      {
+        "file": "tests/test_homeassistant_service.py",
+        "loc": 391,
+        "bytes": 13051
+      },
+      {
+        "file": "tests/test_httpapi.py",
+        "loc": 428,
+        "bytes": 14043
+      },
+      {
+        "file": "tests/test_model.py",
+        "loc": 68,
+        "bytes": 2097
+      },
+      {
+        "file": "tests/test_mqttqueue_service.py",
+        "loc": 2131,
+        "bytes": 82665
+      },
+      {
+        "file": "tests/test_print_history.py",
+        "loc": 490,
+        "bytes": 18209
+      },
+      {
+        "file": "tests/test_printer_media_history_api.py",
+        "loc": 1506,
+        "bytes": 54726
+      },
+      {
+        "file": "tests/test_protocol_mqtt.py",
+        "loc": 72,
+        "bytes": 1848
+      },
+      {
+        "file": "tests/test_protocol_pppp.py",
+        "loc": 244,
+        "bytes": 7212
+      },
+      {
+        "file": "tests/test_reports_video_and_webserver.py",
+        "loc": 487,
+        "bytes": 16582
+      },
+      {
+        "file": "tests/test_security_validation.py",
+        "loc": 580,
+        "bytes": 23119
+      },
+      {
+        "file": "tests/test_service_crash_recovery.py",
+        "loc": 358,
+        "bytes": 12009
+      },
+      {
+        "file": "tests/test_service_framework.py",
+        "loc": 320,
+        "bytes": 9920
+      },
+      {
+        "file": "tests/test_service_recovery_paths.py",
+        "loc": 769,
+        "bytes": 25790
+      },
+      {
+        "file": "tests/test_settings_and_notifications_api.py",
+        "loc": 545,
+        "bytes": 20670
+      },
+      {
+        "file": "tests/test_static_data_guards.py",
+        "loc": 15,
+        "bytes": 546
+      },
+      {
+        "file": "tests/test_timelapse_service.py",
+        "loc": 1172,
+        "bytes": 43106
+      },
+      {
+        "file": "tests/test_web_config_and_filetransfer.py",
+        "loc": 231,
+        "bytes": 9296
+      },
+      {
+        "file": "tests/test_web_helpers_and_api.py",
+        "loc": 1026,
+        "bytes": 36548
+      },
+      {
+        "file": "tests/test_websockets_and_debug.py",
+        "loc": 912,
+        "bytes": 31672
+      }
+    ],
+    "web": [
+      {
+        "file": "web/__init__.py",
+        "loc": 6182,
+        "bytes": 231366
+      },
+      {
+        "file": "web/camera.py",
+        "loc": 508,
+        "bytes": 17249
+      },
+      {
+        "file": "web/config.py",
+        "loc": 157,
+        "bytes": 5644
+      },
+      {
+        "file": "web/notifications.py",
+        "loc": 413,
+        "bytes": 14136
+      },
+      {
+        "file": "web/platform.py",
+        "loc": 72,
+        "bytes": 2320
+      },
+      {
+        "file": "web/timelapse_settings.py",
+        "loc": 116,
+        "bytes": 3592
+      },
+      {
+        "file": "web/util.py",
+        "loc": 26,
+        "bytes": 805
+      }
+    ],
+    "web/lib": [
+      {
+        "file": "web/lib/service.py",
+        "loc": 644,
+        "bytes": 20681
+      }
+    ],
+    "web/service": [
+      {
+        "file": "web/service/filament.py",
+        "loc": 539,
+        "bytes": 19846
+      },
+      {
+        "file": "web/service/filetransfer.py",
+        "loc": 196,
+        "bytes": 8249
+      },
+      {
+        "file": "web/service/history.py",
+        "loc": 860,
+        "bytes": 38395
+      },
+      {
+        "file": "web/service/homeassistant.py",
+        "loc": 717,
+        "bytes": 28704
+      },
+      {
+        "file": "web/service/mqtt.py",
+        "loc": 2111,
+        "bytes": 91788
+      },
+      {
+        "file": "web/service/pppp.py",
+        "loc": 548,
+        "bytes": 20639
+      },
+      {
+        "file": "web/service/timelapse.py",
+        "loc": 1581,
+        "bytes": 65293
+      },
+      {
+        "file": "web/service/video.py",
+        "loc": 812,
+        "bytes": 32414
+      }
+    ]
+  }
+}

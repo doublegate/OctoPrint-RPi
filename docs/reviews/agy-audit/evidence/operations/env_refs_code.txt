@@ -1,0 +1,77 @@
+ankerctl.py:82: envvar=cli.model.MQTT_CA_CERT_ENVVAR, type=click.Path(exists=True), default=None, help="Path to CA certificate for local MQTT broker TLS verification",
+ankerctl.py:89: @click.option("--printer", "-p", type=click.IntRange(min=0), default=environ.get('PRINTER_INDEX') or 0, help="Select printer number")
+ankerctl.py:108: environ[cli.model.MQTT_CA_CERT_ENVVAR] = env.mqtt_ca_cert
+ankerctl.py:111: log_dir = environ.get("ANKERCTL_LOG_DIR", "/logs" if os.path.isdir("/logs") else None)
+ankerctl.py:427: rate_limit_mbps = cli.util.resolve_upload_rate_mbps(cfg, override=upload_rate_mbps)
+ankerctl.py:797: @click.option("--host", default='127.0.0.1', envvar="FLASK_HOST", help="Network interface to bind to")
+ankerctl.py:798: @click.option("--port", default=4470, envvar="FLASK_PORT", help="Port to bind to")
+cli/config.py:143: env_key = os.getenv("ANKERCTL_API_KEY")
+cli/model.py:11: MQTT_CA_CERT_ENVVAR = "ANKERCTL_MQTT_CA_CERT"
+cli/model.py:54: "enabled": os.getenv("TIMELAPSE_ENABLED", "false").lower() in ("true", "1", "yes"), "interval": int(os.getenv("TIMELAPSE_INTERVAL_SEC", 30)), "max_videos": int(os.getenv("TIMELAPSE_MAX_VIDEOS", 10)), "save_persistent": os.getenv("TIMELAPSE_SAVE_PERSISTENT", "true").lower() in ("true", "1", "yes"),
+cli/model.py:55: "interval": int(os.getenv("TIMELAPSE_INTERVAL_SEC", 30)), "max_videos": int(os.getenv("TIMELAPSE_MAX_VIDEOS", 10)), "save_persistent": os.getenv("TIMELAPSE_SAVE_PERSISTENT", "true").lower() in ("true", "1", "yes"), "output_dir": os.getenv(
+cli/model.py:56: "max_videos": int(os.getenv("TIMELAPSE_MAX_VIDEOS", 10)), "save_persistent": os.getenv("TIMELAPSE_SAVE_PERSISTENT", "true").lower() in ("true", "1", "yes"), "output_dir": os.getenv( "TIMELAPSE_CAPTURES_DIR",
+cli/model.py:57: "save_persistent": os.getenv("TIMELAPSE_SAVE_PERSISTENT", "true").lower() in ("true", "1", "yes"), "output_dir": os.getenv( "TIMELAPSE_CAPTURES_DIR", os.path.join(str(PlatformDirs("ankerctl").user_config_path), "captures"),
+cli/model.py:58: "output_dir": os.getenv( "TIMELAPSE_CAPTURES_DIR", os.path.join(str(PlatformDirs("ankerctl").user_config_path), "captures"), ),
+cli/model.py:62: "light": os.getenv("TIMELAPSE_LIGHT", None), "camera_source": os.getenv("TIMELAPSE_CAMERA_SOURCE", "follow"), } 
+cli/model.py:63: "camera_source": os.getenv("TIMELAPSE_CAMERA_SOURCE", "follow"), }  
+cli/model.py:69: "enabled": os.getenv("HA_MQTT_ENABLED", "false").lower() in ("true", "1", "yes"), "mqtt_host": os.getenv("HA_MQTT_HOST", "localhost"), "mqtt_port": int(os.getenv("HA_MQTT_PORT", 1883)), "mqtt_username": os.getenv("HA_MQTT_USER", ""),
+cli/model.py:70: "mqtt_host": os.getenv("HA_MQTT_HOST", "localhost"), "mqtt_port": int(os.getenv("HA_MQTT_PORT", 1883)), "mqtt_username": os.getenv("HA_MQTT_USER", ""), "mqtt_password": os.getenv("HA_MQTT_PASSWORD", ""),
+cli/model.py:71: "mqtt_port": int(os.getenv("HA_MQTT_PORT", 1883)), "mqtt_username": os.getenv("HA_MQTT_USER", ""), "mqtt_password": os.getenv("HA_MQTT_PASSWORD", ""), "discovery_prefix": os.getenv("HA_MQTT_DISCOVERY_PREFIX", "homeassistant"),
+cli/model.py:72: "mqtt_username": os.getenv("HA_MQTT_USER", ""), "mqtt_password": os.getenv("HA_MQTT_PASSWORD", ""), "discovery_prefix": os.getenv("HA_MQTT_DISCOVERY_PREFIX", "homeassistant"), "node_id": "ankermake_m5",
+cli/model.py:73: "mqtt_password": os.getenv("HA_MQTT_PASSWORD", ""), "discovery_prefix": os.getenv("HA_MQTT_DISCOVERY_PREFIX", "homeassistant"), "node_id": "ankermake_m5", "ha_base_url": os.getenv("HA_BASE_URL", ""),
+cli/model.py:74: "discovery_prefix": os.getenv("HA_MQTT_DISCOVERY_PREFIX", "homeassistant"), "node_id": "ankermake_m5", "ha_base_url": os.getenv("HA_BASE_URL", ""), "ha_token": os.getenv("HA_TOKEN", ""),
+cli/model.py:76: "ha_base_url": os.getenv("HA_BASE_URL", ""), "ha_token": os.getenv("HA_TOKEN", ""), } 
+cli/model.py:77: "ha_token": os.getenv("HA_TOKEN", ""), }  
+cli/model.py:83: "allow_legacy_swap": os.getenv("FILAMENT_ALLOW_LEGACY_SWAP", "false").lower() in ("true", "1", "yes"), "manual_swap_preheat_temp_c": int(os.getenv("FILAMENT_MANUAL_SWAP_PREHEAT_TEMP_C", 180)), "quick_move_length_mm": float(os.getenv("FILAMENT_QUICK_MOVE_LENGTH_MM", 40)), "swap_prime_length_mm": float(os.getenv("FILAMENT_SWAP_PRIME_LENGTH_MM", 10)),
+cli/model.py:84: "manual_swap_preheat_temp_c": int(os.getenv("FILAMENT_MANUAL_SWAP_PREHEAT_TEMP_C", 180)), "quick_move_length_mm": float(os.getenv("FILAMENT_QUICK_MOVE_LENGTH_MM", 40)), "swap_prime_length_mm": float(os.getenv("FILAMENT_SWAP_PRIME_LENGTH_MM", 10)), "swap_unload_length_mm": float(os.getenv("FILAMENT_SWAP_UNLOAD_LENGTH_MM", 40)),
+cli/model.py:85: "quick_move_length_mm": float(os.getenv("FILAMENT_QUICK_MOVE_LENGTH_MM", 40)), "swap_prime_length_mm": float(os.getenv("FILAMENT_SWAP_PRIME_LENGTH_MM", 10)), "swap_unload_length_mm": float(os.getenv("FILAMENT_SWAP_UNLOAD_LENGTH_MM", 40)), "swap_load_length_mm": float(os.getenv("FILAMENT_SWAP_LOAD_LENGTH_MM", 120)),
+cli/model.py:86: "swap_prime_length_mm": float(os.getenv("FILAMENT_SWAP_PRIME_LENGTH_MM", 10)), "swap_unload_length_mm": float(os.getenv("FILAMENT_SWAP_UNLOAD_LENGTH_MM", 40)), "swap_load_length_mm": float(os.getenv("FILAMENT_SWAP_LOAD_LENGTH_MM", 120)), "swap_home_pause_s": float(os.getenv(
+cli/model.py:87: "swap_unload_length_mm": float(os.getenv("FILAMENT_SWAP_UNLOAD_LENGTH_MM", 40)), "swap_load_length_mm": float(os.getenv("FILAMENT_SWAP_LOAD_LENGTH_MM", 120)), "swap_home_pause_s": float(os.getenv( "FILAMENT_SWAP_HOME_PAUSE_S",
+cli/model.py:88: "swap_load_length_mm": float(os.getenv("FILAMENT_SWAP_LOAD_LENGTH_MM", 120)), "swap_home_pause_s": float(os.getenv( "FILAMENT_SWAP_HOME_PAUSE_S", os.getenv("FILAMENT_SWAP_HOME_SETTLE_S", 70),
+cli/model.py:89: "swap_home_pause_s": float(os.getenv( "FILAMENT_SWAP_HOME_PAUSE_S", os.getenv("FILAMENT_SWAP_HOME_SETTLE_S", 70), )),
+cli/model.py:91: os.getenv("FILAMENT_SWAP_HOME_SETTLE_S", 70), )), "per_printer": {}, }
+cli/model.py:104: value = os.getenv(MQTT_CA_CERT_ENVVAR)
+cli/util.py:171: def resolve_upload_rate_mbps(config=None, override=None, env_var="UPLOAD_RATE_MBPS"):
+cli/util.py:172: return resolve_upload_rate_mbps_with_source(config=config, override=override, env_var=env_var)[0]
+cli/util.py:175: def resolve_upload_rate_mbps_with_source(config=None, override=None, env_var="UPLOAD_RATE_MBPS"):
+cli/util.py:182: env_value = os.getenv(env_var)
+web/__init__.py:317: def _env_int(name, default, min_value=1, env=None):
+web/__init__.py:345: local_app_data = os.getenv("LOCALAPPDATA")
+web/__init__.py:555: max_upload_mb = _env_int("UPLOAD_MAX_MB", 512, env=env)
+web/__init__.py:556: max_form_memory_kb = _env_int("UPLOAD_MAX_FORM_MEMORY_KB", 512, env=env)
+web/__init__.py:557: max_form_parts = _env_int("UPLOAD_MAX_FORM_PARTS", 20, env=env)
+web/__init__.py:570: max_lines = _env_int("ANKERCTL_CONSOLE_BUFFER_LINES", 2000, min_value=100)
+web/__init__.py:594: max_entries = _env_int("ANKERCTL_PRINTER_ALERT_BUFFER_SIZE", 100, min_value=10)
+web/__init__.py:670: _log_dir = os.getenv("ANKERCTL_LOG_DIR") or ("/logs" if os.path.isdir("/logs") else None)
+web/__init__.py:1135: FILAMENT_SERVICE_SWAP_HOME_READY_TEMP_C = int(os.getenv("FILAMENT_SWAP_HOME_READY_TEMP_C", 180))
+web/__init__.py:1136: FILAMENT_SERVICE_SWAP_HOME_SETTLE_S = float(os.getenv( "FILAMENT_SWAP_HOME_PAUSE_S", os.getenv("FILAMENT_SWAP_HOME_SETTLE_S", 70.0), ))
+web/__init__.py:1138: os.getenv("FILAMENT_SWAP_HOME_SETTLE_S", 70.0), )) FILAMENT_SERVICE_SWAP_COOLDOWN_DELAY_S = float(os.getenv("FILAMENT_SWAP_COOLDOWN_DELAY_S", 0.75)) FILAMENT_SERVICE_SWAP_MOTION_SETTLE_S = float(os.getenv("FILAMENT_SWAP_MOTION_SETTLE_S", 1.0))
+web/__init__.py:1140: FILAMENT_SERVICE_SWAP_COOLDOWN_DELAY_S = float(os.getenv("FILAMENT_SWAP_COOLDOWN_DELAY_S", 0.75))
+web/__init__.py:1141: FILAMENT_SERVICE_SWAP_MOTION_SETTLE_S = float(os.getenv("FILAMENT_SWAP_MOTION_SETTLE_S", 1.0))
+web/__init__.py:1142: FILAMENT_SERVICE_SWAP_PARK_MIN_TRAVEL_MM = float(os.getenv("FILAMENT_SWAP_PARK_MIN_TRAVEL_MM", 250.0))
+web/__init__.py:1144: FILAMENT_SERVICE_TARGET_ACK_TIMEOUT_S = float(os.getenv("FILAMENT_SERVICE_TARGET_ACK_TIMEOUT_S", 3.0))
+web/__init__.py:1148: FILAMENT_SERVICE_TEMP_MAX_AGE_S = float(os.getenv("FILAMENT_SERVICE_TEMP_MAX_AGE_S", 15.0))
+web/__init__.py:2884: upload_rate_mbps, upload_rate_source = cli.util.resolve_upload_rate_mbps_with_source(cfg)
+web/__init__.py:2936: upload_rate_env=os.getenv("UPLOAD_RATE_MBPS"), upload_rate_choices=UPLOAD_RATE_MBPS_CHOICES, printer=printer, video_profiles=web.service.video.VIDEO_PROFILES,
+web/__init__.py:3288: rate_limit_mbps, rate_limit_source = cli.util.resolve_upload_rate_mbps_with_source(cfg)
+web/__init__.py:3428: effective_rate_mbps, effective_rate_source = cli.util.resolve_upload_rate_mbps_with_source(cfg)
+web/__init__.py:4502: host = os.getenv("FLASK_HOST") or "127.0.0.1"
+web/__init__.py:4505: port = os.getenv("FLASK_PORT") or str(app.config.get("port") or "4470")
+web/__init__.py:4964: rate_limit_mbps, rate_limit_source = cli.util.resolve_upload_rate_mbps_with_source(cfg)
+web/__init__.py:5775: if not os.getenv("FLASK_SECRET_KEY"):
+web/__init__.py:5791: printer_index_locked = os.getenv("PRINTER_INDEX") is not None
+web/__init__.py:5833: return {"debug_mode": os.getenv("ANKERCTL_DEV_MODE", "false").lower() == "true"}
+web/__init__.py:5839: if os.getenv("ANKERCTL_DEV_MODE", "false").lower() == "true":
+web/service/history.py:61: self._retention_days = int(os.getenv("PRINT_HISTORY_RETENTION_DAYS", retention_days or _DEFAULT_RETENTION_DAYS))
+web/service/history.py:62: self._max_entries = int(os.getenv("PRINT_HISTORY_MAX_ENTRIES", max_entries or _DEFAULT_MAX_ENTRIES))
+web/service/homeassistant.py:113: new_topic_prefix = os.getenv("HA_MQTT_TOPIC_PREFIX", _DEFAULT_TOPIC_PREFIX)
+web/service/homeassistant.py:141: self._ha_base_url = (os.getenv("HA_BASE_URL") or cfg.get("ha_base_url", "")).rstrip("/")
+web/service/homeassistant.py:142: self._ha_token = os.getenv("HA_TOKEN") or cfg.get("ha_token", "")
+web/service/homeassistant.py:553: flask_host = os.getenv("FLASK_HOST") or "127.0.0.1"
+web/service/homeassistant.py:556: flask_port = os.getenv("FLASK_PORT") or "4470"
+web/service/homeassistant.py:587: flask_host = os.getenv("FLASK_HOST") or "127.0.0.1"
+web/service/homeassistant.py:590: flask_port = os.getenv("FLASK_PORT") or "4470"
+web/service/homeassistant.py:601: api_key = api_key or os.getenv("ANKERCTL_API_KEY", "")
+web/service/timelapse.py:51: initial_captures_dir = captures_dir or os.getenv("TIMELAPSE_CAPTURES_DIR", default_captures) or default_captures
+web/service/timelapse.py:820: host = os.getenv("FLASK_HOST") or "127.0.0.1"
+web/service/timelapse.py:823: port = os.getenv("FLASK_PORT") or "4470"

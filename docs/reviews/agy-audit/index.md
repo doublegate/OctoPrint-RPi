@@ -1,11 +1,16 @@
 # Multi-viewpoint audit of the ankerctl fork: summary
 
 **Audited:** `doublegate/ankermake-m5-protocol` at commit `2d176d6` (2026-11-28)
-**Status:** summary only. The detailed report, its seven viewpoint sub-reports, the
-adversarial-review appendix and the raw evidence are **held back until the security fixes
-ship in v1.12.0** (coordinated disclosure; see [`SECURITY.md`](https://github.com/doublegate/OctoPrint-RPi/blob/main/SECURITY.md)). The same
-code runs upstream, so publishing exploit detail before fixes exist would expose upstream
-users too.
+**Status:** published in full with v1.12.0 (2026-12-08). Every security finding is fixed in
+ankerctl 1.12.0 (this fork and upstream). Read the [full report](report.md), the seven
+viewpoint sub-reports ([architecture](viewpoints/architecture.md),
+[correctness](viewpoints/correctness.md), [security](viewpoints/security.md),
+[performance](viewpoints/performance.md), [quality](viewpoints/quality.md),
+[operations](viewpoints/operations.md), [features](viewpoints/features.md)), the
+[adversarial review](viewpoints/adversarial-review.md) and the raw
+[evidence](https://github.com/doublegate/OctoPrint-RPi/tree/main/docs/reviews/agy-audit/evidence).
+Host names, addresses, paths and key material were replaced with placeholders before
+publication; nothing else was changed.
 
 ## Scope and method
 
@@ -62,12 +67,13 @@ All three are scheduled for the **v1.11.2** patch release
 
 The full list of findings, each with its severity, a neutral one-line summary, the ticket that
 fixes it and the target release, is in
-[`to-dos/traceability.md`](https://github.com/doublegate/OctoPrint-RPi/blob/main/to-dos/traceability.md). Security-relevant entries keep
-neutral summaries until they are fixed.
+[`to-dos/traceability.md`](https://github.com/doublegate/OctoPrint-RPi/blob/main/to-dos/traceability.md). The audit's original finding
+titles, before any were neutralised for the disclosure period, are in
+[`findings/findings-original.tsv`](https://github.com/doublegate/OctoPrint-RPi/blob/main/docs/reviews/agy-audit/findings/findings-original.tsv).
 
 ## Publication
 
-At v1.12.0, once upstream has had the fixes (or the agreed disclosure date has passed), the
-complete report replaces this page: the detailed viewpoints, the benchmark and profiling
-appendix, the adversarial-review appendix and the raw evidence. That step is
-[phase 2, sprint 2.8](https://github.com/doublegate/OctoPrint-RPi/blob/main/to-dos/v1/phase-02-v1.12.0-security-correctness.md).
+The security findings were reported privately to the upstream maintainer on 2026-11-29
+(GHSA-x4qf-467w-vfcp). Upstream released the fixes in its ankerctl 1.12.0 on 2026-12-07, and
+this fork's 1.12.0 followed on 2026-12-08, which released this report
+([phase 2, sprint 2.8](https://github.com/doublegate/OctoPrint-RPi/blob/main/to-dos/v1/phase-02-v1.12.0-security-correctness.md)).

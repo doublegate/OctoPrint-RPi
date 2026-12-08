@@ -1,0 +1,785 @@
+
+================================================================================
+1. RUFF DANGEROUS & NOTABLE HITS
+================================================================================
+
+--- ruff_017_full.json: total=567 ---
+
+  [B009] (1 hits):
+    tests/test_timelapse_service.py:615:15 — Do not call `getattr` with a constant attribute value. It is not any safer than normal property access.
+
+  [E722] (1 hits):
+    examples/test_print_control.py:30:9 — Do not use bare `except`
+
+  [F821] (1 hits):
+    ankerctl.py:705:50 — Undefined name `E`
+
+  [F841] (6 hits):
+    examples/repro_login.py:42:13 — Local variable `req` is assigned to but never used
+    libflagship/ppppapi.py:440:13 — Local variable `pkt` is assigned to but never used
+    tests/test_security_validation.py:142:9 — Local variable `task_id` is assigned to but never used
+    tests/test_service_crash_recovery.py:167:13 — Local variable `history` is assigned to but never used
+    tests/test_timelapse_service.py:322:5 — Local variable `svc` is assigned to but never used
+    web/__init__.py:2663:17 — Local variable `stale_probe_success` is assigned to but never used
+
+  [G010] (1 hits):
+    libflagship/ppppapi.py:185:21 — Logging statement uses `warn` instead of `warning`
+
+  [PLW1508] (17 hits):
+    ankerctl.py:111:47 — Invalid type for environment variable default; expected `str` or `None`
+    cli/model.py:55:61 — Invalid type for environment variable default; expected `str` or `None`
+    cli/model.py:56:61 — Invalid type for environment variable default; expected `str` or `None`
+    cli/model.py:71:52 — Invalid type for environment variable default; expected `str` or `None`
+    cli/model.py:84:92 — Invalid type for environment variable default; expected `str` or `None`
+    cli/model.py:85:82 — Invalid type for environment variable default; expected `str` or `None`
+    cli/model.py:86:82 — Invalid type for environment variable default; expected `str` or `None`
+    cli/model.py:87:84 — Invalid type for environment variable default; expected `str` or `None`
+    cli/model.py:88:80 — Invalid type for environment variable default; expected `str` or `None`
+    cli/model.py:91:54 — Invalid type for environment variable default; expected `str` or `None`
+    web/__init__.py:1135:92 — Invalid type for environment variable default; expected `str` or `None`
+    web/__init__.py:1138:46 — Invalid type for environment variable default; expected `str` or `None`
+    web/__init__.py:1140:92 — Invalid type for environment variable default; expected `str` or `None`
+    web/__init__.py:1141:90 — Invalid type for environment variable default; expected `str` or `None`
+    web/__init__.py:1142:96 — Invalid type for environment variable default; expected `str` or `None`
+    web/__init__.py:1144:98 — Invalid type for environment variable default; expected `str` or `None`
+    web/__init__.py:1148:86 — Invalid type for environment variable default; expected `str` or `None`
+
+  [PLW1510] (2 hits):
+    web/camera.py:269:18 — `subprocess.run` without explicit `check` argument
+    web/service/timelapse.py:1289:22 — `subprocess.run` without explicit `check` argument
+
+  [RUF012] (3 hits):
+    libflagship/httpapi.py:77:13 — Mutable default value for class attribute
+    libflagship/mqtt.py:134:19 — Mutable default value for class attribute
+    web/__init__.py:128:14 — Mutable default value for class attribute
+
+  [RUF059] (2 hits):
+    libflagship/ppppapi.py:579:9 — Unpacked variable `aabb` is never used
+    tests/test_homeassistant_service.py:87:21 — Unpacked variable `qos` is never used
+
+  [S112] (4 hits):
+    examples/password_hash_compare.py:214:17 — `try`-`except`-`continue` detected, consider logging the exception
+    examples/password_hash_compare.py:219:21 — `try`-`except`-`continue` detected, consider logging the exception
+    examples/password_hash_compare.py:225:21 — `try`-`except`-`continue` detected, consider logging the exception
+    libflagship/logincache.py:101:17 — `try`-`except`-`continue` detected, consider logging the exception
+
+  [SIM115] (8 hits):
+    examples/extract-auth-token.py:60:25 — Use a context manager for opening files
+    examples/extract-auth-token.py:64:33 — Use a context manager for opening files
+    libflagship/notifications/apprise_client.py:266:33 — Use a context manager for opening files
+    libflagship/notifications/apprise_client.py:277:26 — Use a context manager for opening files
+    libflagship/notifications/apprise_client.py:286:26 — Use a context manager for opening files
+    libflagship/pktdump.py:16:14 — Use a context manager for opening files
+    web/camera.py:222:17 — Use a context manager for opening files
+    web/notifications.py:370:29 — Use a context manager for opening files
+
+  [TRY201] (1 hits):
+    libflagship/logincache.py:227:15 — Use `raise` without specifying exception name
+
+  [W605] (1 hits):
+    examples/mqtt-connect.py:21:23 — Invalid escape sequence: `\[`
+
+  [BLE001] total=130 | top files: web/__init__.py(33), examples/password_hash_compare.py(9), web/lib/service.py(9), web/service/pppp.py(8), web/service/video.py(6), cli/pppp.py(5), examples/probe_pppp_cmds.py(5), web/service/filament.py(5), web/service/filetransfer.py(5), web/service/history.py(5)
+
+  [S110] total=33 | top files: web/__init__.py(7), web/lib/service.py(6), web/service/pppp.py(5), examples/password_hash_compare.py(4), examples/probe_pppp_cmds.py(2), web/service/filament.py(2), web/service/history.py(2), web/service/video.py(2), libflagship/notifications/apprise_client.py(1), tests/test_cli_login_and_logfmt.py(1)
+
+  [LOG015] total=93 | top files: web/lib/service.py(35), cli/pppp.py(20), cli/config.py(18), libflagship/ppppapi.py(7), libflagship/notifications/apprise_client.py(6), libflagship/mqttapi.py(4), cli/util.py(2), libflagship/httpapi.py(1)
+
+  [F401] total=34 | top files: examples/test_print_control.py(5), tests/test_service_crash_recovery.py(5), ankerctl.py(4), libflagship/amtypes.py(3), tests/test_service_framework.py(3), examples/extract-auth-token.py(2), examples/mqtt-connect.py(2), web/__init__.py(2), web/service/video.py(2), cli/pppp.py(1)
+
+--- ruff_ef_full.json: total=350 ---
+
+  [E721] (2 hits):
+    cli/model.py:141:16 — Use `is` and `is not` for type comparisons, or `isinstance()` for isinstance checks
+    cli/model.py:153:16 — Use `is` and `is not` for type comparisons, or `isinstance()` for isinstance checks
+
+  [E722] (1 hits):
+    examples/test_print_control.py:30:9 — Do not use bare `except`
+
+  [F821] (1 hits):
+    ankerctl.py:705:50 — Undefined name `E`
+
+  [F841] (6 hits):
+    examples/repro_login.py:42:13 — Local variable `req` is assigned to but never used
+    libflagship/ppppapi.py:440:13 — Local variable `pkt` is assigned to but never used
+    tests/test_security_validation.py:142:9 — Local variable `task_id` is assigned to but never used
+    tests/test_service_crash_recovery.py:167:13 — Local variable `history` is assigned to but never used
+    tests/test_timelapse_service.py:322:5 — Local variable `svc` is assigned to but never used
+    web/__init__.py:2663:17 — Local variable `stale_probe_success` is assigned to but never used
+
+  [E402] total=75 | top files: web/__init__.py(26), ankerctl.py(19), web/notifications.py(6), web/service/mqtt.py(6), web/service/timelapse.py(5), cli/mqtt.py(4), web/service/video.py(4), web/service/filetransfer.py(2), tests/test_service_framework.py(1), tests/test_websockets_and_debug.py(1)
+
+  [F401] total=34 | top files: examples/test_print_control.py(5), tests/test_service_crash_recovery.py(5), ankerctl.py(4), libflagship/amtypes.py(3), tests/test_service_framework.py(3), examples/extract-auth-token.py(2), examples/mqtt-connect.py(2), web/__init__.py(2), web/service/video.py(2), cli/pppp.py(1)
+
+--- ruff_ext_runtime_core.json: total=143 ---
+
+  [B904] (12 hits):
+    web/__init__.py:1289:9 — Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+    web/__init__.py:1309:9 — Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+    web/__init__.py:1360:9 — Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+    web/__init__.py:2299:9 — Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+    web/config.py:117:9 — Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+    web/config.py:126:9 — Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+    web/config.py:149:17 — Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+    web/config.py:153:9 — Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+    web/config.py:155:9 — Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+    web/service/filament.py:60:13 — Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+    web/service/pppp.py:364:17 — Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+    web/service/pppp.py:464:13 — Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+
+  [SIM115] (6 hits):
+    libflagship/notifications/apprise_client.py:266:33 — Use a context manager for opening files
+    libflagship/notifications/apprise_client.py:277:26 — Use a context manager for opening files
+    libflagship/notifications/apprise_client.py:286:26 — Use a context manager for opening files
+    libflagship/pktdump.py:16:14 — Use a context manager for opening files
+    web/camera.py:222:17 — Use a context manager for opening files
+    web/notifications.py:370:29 — Use a context manager for opening files
+
+  [C901] total=39 | top files: web/__init__.py(16), web/service/mqtt.py(4), ankerctl.py(2), libflagship/notifications/apprise_client.py(2), web/lib/service.py(2), web/service/timelapse.py(2), cli/util.py(1), libflagship/logincache.py(1), libflagship/mqttapi.py(1), libflagship/ppppapi.py(1)
+    ankerctl.py:528 — `_find_login_file` is too complex (12 > 10)
+    ankerctl.py:639 — `config_login` is too complex (16 > 10)
+    cli/util.py:265 — `extract_gcode_thumbnail` is too complex (11 > 10)
+    libflagship/logincache.py:135 — `_extract_fragment_fields` is too complex (14 > 10)
+    libflagship/mqttapi.py:188 — `await_responses` is too complex (11 > 10)
+    libflagship/notifications/apprise_client.py:99 — `_resolve_settings` is too complex (13 > 10)
+    libflagship/notifications/apprise_client.py:247 — `_post_with_attachments` is too complex (15 > 10)
+    libflagship/ppppapi.py:417 — `process` is too complex (14 > 10)
+    web/__init__.py:965 — `set_printer_light_state` is too complex (15 > 10)
+    web/__init__.py:1405 — `_merge_filament_swap_advanced_config` is too complex (13 > 10)
+    web/__init__.py:2161 — `_run_legacy_swap_load` is too complex (11 > 10)
+    web/__init__.py:2440 — `video` is too complex (11 > 10)
+    web/__init__.py:2568 — `pppp_state` is too complex (18 > 10)
+    web/__init__.py:2749 — `ctrl` is too complex (20 > 10)
+    web/__init__.py:2814 — `video_download` is too complex (11 > 10)
+    web/__init__.py:3697 — `app_api_settings_filament_service_update` is too complex (16 > 10)
+    web/__init__.py:3988 — `_read_bed_leveling_grid` is too complex (12 > 10)
+    web/__init__.py:4330 — `_read_printer_settings_summary` is too complex (12 > 10)
+    web/__init__.py:4627 — `app_api_camera_stream` is too complex (16 > 10)
+    web/__init__.py:4732 — `app_api_snapshot` is too complex (13 > 10)
+    web/__init__.py:4790 — `app_api_history` is too complex (12 > 10)
+    web/__init__.py:5176 — `app_api_filament_service_swap_start` is too complex (13 > 10)
+    web/__init__.py:5662 — `register_services` is too complex (23 > 10)
+    web/__init__.py:5752 — `webserver` is too complex (11 > 10)
+    web/camera.py:369 — `iter_mjpeg_frames` is too complex (22 > 10)
+    web/lib/service.py:250 — `run` is too complex (12 > 10)
+    web/lib/service.py:462 — `replace_service` is too complex (19 > 10)
+    web/notifications.py:326 — `_capture_live_snapshot` is too complex (16 > 10)
+    web/service/filetransfer.py:58 — `send_bytes` is too complex (24 > 10)
+    web/service/history.py:578 — `_find_active` is too complex (12 > 10)
+    web/service/homeassistant.py:86 — `reload_config` is too complex (14 > 10)
+    web/service/mqtt.py:982 — `_normalize_progress` is too complex (12 > 10)
+    web/service/mqtt.py:1203 — `_update_filament_state` is too complex (11 > 10)
+    web/service/mqtt.py:1258 — `_forward_to_ha` is too complex (24 > 10)
+    web/service/mqtt.py:1350 — `_handle_notification` is too complex (54 > 10)
+    web/service/pppp.py:439 — `worker_run` is too complex (25 > 10)
+    web/service/timelapse.py:535 — `start_capture` is too complex (12 > 10)
+    web/service/timelapse.py:805 — `_take_snapshot` is too complex (16 > 10)
+    web/service/video.py:563 — `worker_run` is too complex (28 > 10)
+
+  [SIM105] total=38 | top files: web/lib/service.py(6), web/__init__.py(5), web/service/timelapse.py(5), web/camera.py(3), web/notifications.py(3), web/service/filament.py(3), web/service/history.py(3), web/service/pppp.py(3), libflagship/notifications/apprise_client.py(2), libflagship/ppppapi.py(2)
+
+================================================================================
+2. RADON COMPLEXITY & MAINTAINABILITY
+================================================================================
+Total blocks (all): 1219 | grades: {'A': 935, 'B': 192, 'C': 78, 'D': 10, 'E': 3, 'F': 1}
+Total blocks (hand-written): 1009 | grades: {'A': 725, 'B': 192, 'C': 78, 'D': 10, 'E': 3, 'F': 1}
+
+--- TOP 30 HIGHEST CC FUNCTIONS/METHODS ---
+ 1. web/service/mqtt.py:1350-1626 | MqttQueue._handle_notification | CC=104 (F) | 277 LOC
+ 2. web/__init__.py:2568-2723 | pppp_state | CC=39 (E) | 156 LOC
+ 3. web/service/mqtt.py:1258-1348 | MqttQueue._forward_to_ha | CC=36 (E) | 91 LOC
+ 4. web/service/video.py:563-663 | VideoQueue.worker_run | CC=31 (E) | 101 LOC
+ 5. web/service/filetransfer.py:58-187 | FileTransferService.send_bytes | CC=28 (D) | 130 LOC
+ 6. web/service/pppp.py:439-536 | PPPPService.worker_run | CC=28 (D) | 98 LOC
+ 7. web/__init__.py:5662-5741 | register_services | CC=27 (D) | 80 LOC
+ 8. web/service/homeassistant.py:86-156 | HomeAssistantService.reload_config | CC=26 (D) | 71 LOC
+ 9. web/service/timelapse.py:535-661 | TimelapseService.start_capture | CC=25 (D) | 127 LOC
+10. web/service/timelapse.py:805-893 | TimelapseService._take_snapshot | CC=24 (D) | 89 LOC
+11. web/notifications.py:326-413 | AppriseNotifier._capture_live_snapshot | CC=23 (D) | 88 LOC
+12. web/service/mqtt.py:1203-1256 | MqttQueue._update_filament_state | CC=22 (D) | 54 LOC
+13. web/__init__.py:5176-5339 | app_api_filament_service_swap_start | CC=21 (D) | 164 LOC
+14. web/lib/service.py:462-525 | ServiceManager.replace_service | CC=21 (D) | 64 LOC
+15. web/__init__.py:5752-5836 | webserver | CC=20 (C) | 85 LOC
+16. web/__init__.py:6112-6182 | _check_api_key | CC=20 (C) | 71 LOC
+17. web/__init__.py:2749-2810 | ctrl | CC=20 (C) | 62 LOC
+18. web/camera.py:105-159 | resolve_camera_settings | CC=20 (C) | 55 LOC
+19. web/__init__.py:3988-4073 | _read_bed_leveling_grid | CC=19 (C) | 86 LOC
+20. ankerctl.py:639-711 | config_login | CC=19 (C) | 73 LOC
+21. web/service/history.py:744-790 | PrintHistory.delete_entries | CC=19 (C) | 47 LOC
+22. web/__init__.py:3697-3757 | app_api_settings_filament_service_update | CC=18 (C) | 61 LOC
+23. web/__init__.py:1405-1451 | _merge_filament_swap_advanced_config | CC=18 (C) | 47 LOC
+24. web/lib/service.py:398-435 | ServiceManager.atexit | CC=18 (C) | 38 LOC
+25. web/service/video.py:305-367 | VideoQueue._ensure_pppp_ready | CC=17 (C) | 63 LOC
+26. libflagship/notifications/apprise_client.py:99-151 | AppriseClient._resolve_settings | CC=17 (C) | 53 LOC
+27. web/__init__.py:965-1012 | set_printer_light_state | CC=17 (C) | 48 LOC
+28. web/__init__.py:2864-2945 | app_root | CC=16 (C) | 82 LOC
+29. cli/pppp.py:31-88 | pppp_open | CC=16 (C) | 58 LOC
+30. web/service/history.py:809-860 | PrintHistory.clear | CC=16 (C) | 52 LOC
+
+--- TOP 20 LONGEST FUNCTIONS/METHODS BY LOC ---
+ 1. web/service/mqtt.py:1350-1626 | MqttQueue._handle_notification | 277 LOC | CC=104 (F)
+ 2. web/__init__.py:1948-2158 | _run_legacy_swap_unload | 211 LOC | CC=9 (B)
+ 3. web/service/homeassistant.py:393-575 | HomeAssistantService._publish_discovery | 183 LOC | CC=9 (B)
+ 4. web/__init__.py:5176-5339 | app_api_filament_service_swap_start | 164 LOC | CC=21 (D)
+ 5. web/__init__.py:2568-2723 | pppp_state | 156 LOC | CC=39 (E)
+ 6. web/service/filetransfer.py:58-187 | FileTransferService.send_bytes | 130 LOC | CC=28 (D)
+ 7. web/service/timelapse.py:535-661 | TimelapseService.start_capture | 127 LOC | CC=25 (D)
+ 8. web/service/pppp.py:267-377 | PPPPService.worker_start | 111 LOC | CC=8 (B)
+ 9. web/service/history.py:424-527 | PrintHistory.record_start | 104 LOC | CC=13 (C)
+10. web/__init__.py:2161-2264 | _run_legacy_swap_load | 104 LOC | CC=8 (B)
+11. web/__init__.py:4627-4728 | app_api_camera_stream | 102 LOC | CC=11 (C)
+12. web/service/video.py:563-663 | VideoQueue.worker_run | 101 LOC | CC=31 (E)
+13. web/service/pppp.py:439-536 | PPPPService.worker_run | 98 LOC | CC=28 (D)
+14. web/service/mqtt.py:1258-1348 | MqttQueue._forward_to_ha | 91 LOC | CC=36 (E)
+15. web/service/timelapse.py:805-893 | TimelapseService._take_snapshot | 89 LOC | CC=24 (D)
+16. web/__init__.py:4330-4418 | _read_printer_settings_summary | 89 LOC | CC=14 (C)
+17. web/notifications.py:326-413 | AppriseNotifier._capture_live_snapshot | 88 LOC | CC=23 (D)
+18. web/service/mqtt.py:119-205 | MqttQueue.worker_init | 87 LOC | CC=9 (B)
+19. web/__init__.py:3988-4073 | _read_bed_leveling_grid | 86 LOC | CC=19 (C)
+20. web/__init__.py:5752-5836 | webserver | 85 LOC | CC=20 (C)
+
+--- LOWEST MAINTAINABILITY INDEX FILES (sorted ascending) ---
+  MI=  0.00 (C) | web/__init__.py                               | LOC= 6182 SLOC= 4952 LLOC= 4188 Cmt= 150
+  MI=  0.00 (C) | web/service/mqtt.py                           | LOC= 2111 SLOC= 1784 LLOC= 1453 Cmt=  54
+  MI=  0.00 (C) | web/service/timelapse.py                      | LOC= 1581 SLOC= 1321 LLOC= 1113 Cmt=  40
+  MI=  0.00 (C) | web/service/video.py                          | LOC=  812 SLOC=  685 LLOC=  561 Cmt=  15
+  MI=  9.08 (B) | web/camera.py                                 | LOC=  508 SLOC=  430 LLOC=  319 Cmt=   0
+  MI=  9.19 (B) | web/service/history.py                        | LOC=  860 SLOC=  693 LLOC=  511 Cmt=  38
+  MI= 10.38 (B) | web/lib/service.py                            | LOC=  644 SLOC=  511 LLOC=  489 Cmt=  23
+  MI= 11.88 (B) | libflagship/notifications/apprise_client.py   | LOC=  335 SLOC=  268 LLOC=  270 Cmt=   0
+  MI= 12.89 (B) | web/notifications.py                          | LOC=  413 SLOC=  361 LLOC=  331 Cmt=   2
+  MI= 17.99 (B) | libflagship/ppppapi.py                        | LOC=  608 SLOC=  465 LLOC=  411 Cmt=  18
+  MI= 27.40 (A) | cli/model.py                                  | LOC=  276 SLOC=  230 LLOC=  186 Cmt=   0
+  MI= 27.97 (A) | ankerctl.py                                   | LOC=  819 SLOC=  582 LLOC=  510 Cmt=  11
+  MI= 28.25 (A) | cli/util.py                                   | LOC=  371 SLOC=  277 LLOC=  270 Cmt=   4
+  MI= 28.30 (A) | web/service/homeassistant.py                  | LOC=  717 SLOC=  526 LLOC=  362 Cmt=  53
+  MI= 28.72 (A) | libflagship/pppp.py                           | LOC= 1193 SLOC=  910 LLOC=  977 Cmt= 389
+  MI= 30.50 (A) | cli/pppp.py                                   | LOC=  367 SLOC=  278 LLOC=  248 Cmt=  17
+  MI= 32.67 (A) | web/service/pppp.py                           | LOC=  548 SLOC=  399 LLOC=  329 Cmt=  60
+  MI= 32.88 (A) | libflagship/httpapi.py                        | LOC=  248 SLOC=  194 LLOC=  158 Cmt=   0
+  MI= 32.92 (A) | web/service/filament.py                       | LOC=  539 SLOC=  467 LLOC=  217 Cmt=  11
+  MI= 33.06 (A) | cli/config.py                                 | LOC=  323 SLOC=  245 LLOC=  210 Cmt=   8
+
+================================================================================
+3. AST CATALOG OF web/__init__.py
+================================================================================
+Total lines in web/__init__.py: 6182
+Top-level functions: 218 (of which route/hook-decorated: 9)
+Top-level classes: 6
+Top-level assignments: 73
+
+--- TOP-LEVEL CLASSES IN web/__init__.py ---
+  L49-L63 (15 LOC) class _AccessLogNoiseFilter methods=['filter']
+  L72-L124 (53 LOC) class _ConsoleLogBuffer methods=['__init__', 'max_lines', 'append', 'snapshot']
+  L127-L144 (18 LOC) class _ConsoleLogFormatter methods=['format']
+  L147-L159 (13 LOC) class _ConsoleLogBufferHandler methods=['__init__', 'emit']
+  L162-L252 (91 LOC) class _PrinterAlertBuffer methods=['__init__', 'max_entries', 'append', 'snapshot']
+  L1745-L1746 (2 LOC) class _FilamentSwapCancelled methods=[]
+
+--- TOP-LEVEL GLOBALS/CONSTANTS IN web/__init__.py ---
+  L46-L46: log
+  L287-L287: app
+  L294-L294: app.svc
+  L295-L295: app.filament_swap_lock
+  L296-L296: app.filament_swap_state
+  L297-L297: app.filament_swap_threads
+  L298-L298: app.pppp_probe_lock
+  L299-L299: app.printer_switch_lock
+  L312-L314: app.pppp_probe
+  L362-L362: SNAPSHOT_FRAME_WAIT_SEC
+  L363-L363: SNAPSHOT_FRAME_MAX_AGE_SEC
+  L364-L364: SNAPSHOT_FFMPEG_TIMEOUT_SEC
+  L365-L365: VIDEO_STREAM_QUEUE_MAX
+  L366-L366: MQTT_STREAM_QUEUE_MAX
+  L367-L367: UPLOAD_STREAM_QUEUE_MAX
+  L622-L622: app.config['SESSION_COOKIE_SAMESITE']
+  L623-L623: app.config['SESSION_COOKIE_HTTPONLY']
+  L667-L667: app.record_printer_alert
+  L670-L670: _log_dir
+  L674-L674: app.config['SOCK_SERVER_OPTIONS']
+  L675-L675: sock
+  L677-L677: PRINTERS_WITHOUT_CAMERA
+  L682-L682: UNSUPPORTED_PRINTERS
+  L684-L684: MQTT_SERVICE_PREFIX
+  L685-L685: LEGACY_MQTT_SERVICE_NAME
+  L686-L686: VIDEO_SERVICE_PREFIX
+  L687-L687: LEGACY_VIDEO_SERVICE_NAME
+  L688-L688: PPPP_SERVICE_PREFIX
+  L689-L689: LEGACY_PPPP_SERVICE_NAME
+  L1119-L1119: FILAMENT_SERVICE_DEFAULT_LENGTH_MM
+  L1120-L1120: FILAMENT_SERVICE_SWAP_PRIME_DEFAULT_LENGTH_MM
+  L1121-L1121: FILAMENT_SERVICE_SWAP_UNLOAD_DEFAULT_LENGTH_MM
+  L1122-L1122: FILAMENT_SERVICE_SWAP_LOAD_DEFAULT_LENGTH_MM
+  L1123-L1123: FILAMENT_SERVICE_MAX_LENGTH_MM
+  L1124-L1124: FILAMENT_SERVICE_FEEDRATE_MM_MIN
+  L1125-L1125: FILAMENT_SERVICE_EXTRUDE_FEEDRATE_MM_MIN
+  L1126-L1126: FILAMENT_SERVICE_RETRACT_FEEDRATE_MM_MIN
+  L1127-L1127: FILAMENT_SERVICE_SWAP_PRIME_FEEDRATE_MM_MIN
+  L1128-L1128: FILAMENT_SERVICE_SWAP_UNLOAD_FEEDRATE_MM_MIN
+  L1129-L1129: FILAMENT_SERVICE_SWAP_LOAD_FEEDRATE_MM_MIN
+  L1130-L1130: FILAMENT_SERVICE_SWAP_PARK_X_MM
+  L1131-L1131: FILAMENT_SERVICE_SWAP_PARK_Y_MM
+  L1132-L1132: FILAMENT_SERVICE_SWAP_Z_LIFT_MM
+  L1133-L1133: FILAMENT_SERVICE_SWAP_PARK_FEEDRATE_MM_MIN
+  L1134-L1134: FILAMENT_SERVICE_SWAP_Z_FEEDRATE_MM_MIN
+  L1135-L1135: FILAMENT_SERVICE_SWAP_HOME_READY_TEMP_C
+  L1136-L1139: FILAMENT_SERVICE_SWAP_HOME_SETTLE_S
+  L1140-L1140: FILAMENT_SERVICE_SWAP_COOLDOWN_DELAY_S
+  L1141-L1141: FILAMENT_SERVICE_SWAP_MOTION_SETTLE_S
+  L1142-L1142: FILAMENT_SERVICE_SWAP_PARK_MIN_TRAVEL_MM
+  L1143-L1143: FILAMENT_SERVICE_SWAP_MAX_WAIT_S
+  L1144-L1144: FILAMENT_SERVICE_TARGET_ACK_TIMEOUT_S
+  L1145-L1145: FILAMENT_SERVICE_HEAT_TIMEOUT_S
+  L1146-L1146: FILAMENT_SERVICE_HEAT_POLL_S
+  L1147-L1147: FILAMENT_SERVICE_HEAT_TOLERANCE_C
+  L1148-L1148: FILAMENT_SERVICE_TEMP_MAX_AGE_S
+  L1149-L1149: FILAMENT_SERVICE_MANUAL_SWAP_DEFAULT_TEMP_C
+  L1150-L1150: FILAMENT_SERVICE_MANUAL_SWAP_MIN_TEMP_C
+  L1151-L1151: FILAMENT_SWAP_CANCEL_JOIN_TIMEOUT_S
+  L1152-L1160: _FILAMENT_SWAP_RUNNING_PHASES
+  L1161-L1161: FILAMENT_SWAP_ADVANCED_CONFIG_NAME
+  L1162-L1203: FILAMENT_SWAP_ADVANCED_CONFIG_DEFAULT
+  L1204-L1204: Z_OFFSET_STEP_MM
+  L1205-L1205: Z_OFFSET_REFRESH_TIMEOUT_S
+  L1206-L1206: Z_OFFSET_CONFIRM_TIMEOUT_S
+  L1209-L1209: Z_OFFSET_MIN_MM
+  L1210-L1210: Z_OFFSET_MAX_MM
+  L1211-L1211: GCODE_CONSOLE_MAX_LINES
+  L3794-L3794: _UNSAFE_GCODE_PREFIXES
+  L4076-L4107: _PRINTER_REPORT_COMMANDS
+  L4110-L4116: _SUMMARY_COMMAND_GROUPS
+  L6001-L6037: _PROTECTED_GET_PATHS
+  L6045-L6049: _PRINTER_CONTROL_PREFIXES
+
+--- ALL TOP-LEVEL FUNCTIONS IN web/__init__.py ---
+  L  66-L  69 (  4 LOC) _configure_access_log_noise                   :: (helper)
+  L 302-L 309 (  8 LOC) _default_pppp_probe_state                     :: (helper)
+  L 317-L 333 ( 17 LOC) _env_int                                      :: (helper)
+  L 336-L 355 ( 20 LOC) _ffmpeg_path                                  :: (helper)
+  L 358-L 359 (  2 LOC) _ffmpeg_available                             :: (helper)
+  L 370-L 389 ( 20 LOC) _video_has_recent_frame                       :: (helper)
+  L 392-L 405 ( 14 LOC) _active_printer                               :: (helper)
+  L 408-L 418 ( 11 LOC) _resolve_camera_settings                      :: (helper)
+  L 421-L 423 (  3 LOC) _camera_feature_available                     :: (helper)
+  L 426-L 447 ( 22 LOC) _requested_printer_index                      :: (helper)
+  L 450-L 457 (  8 LOC) _printer_video_supported                      :: (helper)
+  L 460-L 483 ( 24 LOC) _printer_is_unsupported                       :: (helper)
+  L 486-L 506 ( 21 LOC) _get_pppp_probe_state                         :: (helper)
+  L 509-L 515 (  7 LOC) _build_runtime_state_payload                  :: (helper)
+  L 518-L 549 ( 32 LOC) _build_windows_launcher_bat                   :: (helper)
+  L 552-L 561 ( 10 LOC) _configure_request_limits                     :: (helper)
+  L 567-L 588 ( 22 LOC) _get_console_log_buffer                       :: (helper)
+  L 591-L 597 (  7 LOC) _get_printer_alert_buffer                     :: (helper)
+  L 600-L 619 ( 20 LOC) _record_printer_alert                         :: (helper)
+  L 631-L 643 ( 13 LOC) _mark_session_authenticated                   :: (helper)
+  L 646-L 655 ( 10 LOC) _api_key_fingerprint                          :: (helper)
+  L 658-L 665 (  8 LOC) _session_is_authenticated                     :: (helper)
+  L 692-L 700 (  9 LOC) _service_printer_index                        :: (helper)
+  L 703-L 705 (  3 LOC) mqtt_service_name                             :: (helper)
+  L 708-L 727 ( 20 LOC) _mqtt_service_candidates                      :: (helper)
+  L 730-L 732 (  3 LOC) video_service_name                            :: (helper)
+  L 735-L 753 ( 19 LOC) _video_service_candidates                     :: (helper)
+  L 756-L 758 (  3 LOC) pppp_service_name                             :: (helper)
+  L 761-L 779 ( 19 LOC) _pppp_service_candidates                      :: (helper)
+  L 783-L 797 ( 15 LOC) borrow_mqtt                                   :: contextmanager
+  L 801-L 820 ( 20 LOC) borrow_pppp                                   :: contextmanager
+  L 823-L 833 ( 11 LOC) stream_mqtt                                   :: (helper)
+  L 836-L 843 (  8 LOC) get_mqtt_service                              :: (helper)
+  L 847-L 861 ( 15 LOC) borrow_videoqueue                             :: contextmanager
+  L 864-L 879 ( 16 LOC) stream_videoqueue                             :: (helper)
+  L 882-L 889 (  8 LOC) get_video_service                             :: (helper)
+  L 892-L 899 (  8 LOC) get_pppp_service                              :: (helper)
+  L 902-L 905 (  4 LOC) _send_pppp_light_state                        :: (helper)
+  L 908-L 920 ( 13 LOC) _await_pppp_connected                         :: (helper)
+  L 923-L 925 (  3 LOC) _call_videoqueue_light_state                  :: (helper)
+  L 928-L 962 ( 35 LOC) _send_light_via_videoqueue_session            :: (helper)
+  L 965-L1012 ( 48 LOC) set_printer_light_state                       :: (helper)
+  L1015-L1025 ( 11 LOC) resolve_video_service_name                    :: (helper)
+  L1028-L1038 ( 11 LOC) resolve_pppp_service_name                     :: (helper)
+  L1041-L1052 ( 12 LOC) iter_mqtt_services                            :: (helper)
+  L1055-L1078 ( 24 LOC) _stop_switchable_services                     :: (helper)
+  L1081-L1091 ( 11 LOC) _deep_update                                  :: (helper)
+  L1094-L1095 (  2 LOC) _resolve_notifications                        :: (helper)
+  L1098-L1104 (  7 LOC) _resolve_apprise                              :: (helper)
+  L1107-L1116 ( 10 LOC) _resolve_filament_service_settings            :: (helper)
+  L1214-L1218 (  5 LOC) _printer_sn                                   :: (helper)
+  L1221-L1232 ( 12 LOC) _hotend_all_metal_enabled                     :: (helper)
+  L1235-L1257 ( 23 LOC) _hotend_nozzle_max_c                          :: (helper)
+  L1260-L1273 ( 14 LOC) _filament_service_temp                        :: (helper)
+  L1276-L1281 (  6 LOC) _filament_service_bool                        :: (helper)
+  L1284-L1294 ( 11 LOC) _filament_service_length                      :: (helper)
+  L1297-L1301 (  5 LOC) _filament_service_setting_length              :: (helper)
+  L1304-L1316 ( 13 LOC) _filament_service_seconds                     :: (helper)
+  L1319-L1323 (  5 LOC) _filament_service_setting_seconds             :: (helper)
+  L1326-L1353 ( 28 LOC) _normalize_filament_service_settings          :: (helper)
+  L1356-L1364 (  9 LOC) _filament_service_profile                     :: (helper)
+  L1367-L1369 (  3 LOC) _format_extrusion_mm                          :: (helper)
+  L1372-L1382 ( 11 LOC) _filament_swap_advanced_config_path           :: (helper)
+  L1385-L1386 (  2 LOC) _default_filament_swap_commands               :: (helper)
+  L1389-L1392 (  4 LOC) _coerce_filament_swap_command                 :: (helper)
+  L1395-L1402 (  8 LOC) _coerce_filament_swap_setting                 :: (helper)
+  L1405-L1451 ( 47 LOC) _merge_filament_swap_advanced_config          :: (helper)
+  L1454-L1478 ( 25 LOC) _ensure_filament_swap_advanced_config         :: (helper)
+  L1481-L1492 ( 12 LOC) _load_filament_swap_commands                  :: (helper)
+  L1495-L1497 (  3 LOC) _filament_swap_advanced_settings              :: (helper)
+  L1500-L1513 ( 14 LOC) _filament_swap_advanced_number                :: (helper)
+  L1516-L1519 (  4 LOC) _filament_swap_command_template               :: (helper)
+  L1522-L1535 ( 14 LOC) _format_filament_swap_command                 :: (helper)
+  L1538-L1547 ( 10 LOC) _open_file_with_default_app                   :: (helper)
+  L1550-L1557 (  8 LOC) _build_filament_move_gcode                    :: (helper)
+  L1560-L1568 (  9 LOC) _build_filament_swap_z_lift_gcode             :: (helper)
+  L1571-L1609 ( 39 LOC) _serialize_filament_swap_state                :: (helper)
+  L1612-L1642 ( 31 LOC) _filament_swap_states_locked                  :: (helper)
+  L1645-L1659 ( 15 LOC) _filament_swap_state_by_token_locked          :: (helper)
+  L1662-L1672 ( 11 LOC) _filament_swap_state_get                      :: (helper)
+  L1675-L1687 ( 13 LOC) _filament_swap_state_set_if_absent            :: (helper)
+  L1690-L1700 ( 11 LOC) _filament_swap_state_update                   :: (helper)
+  L1703-L1718 ( 16 LOC) _filament_swap_state_clear                    :: (helper)
+  L1721-L1726 (  6 LOC) _filament_swap_start_background               :: (helper)
+  L1729-L1735 (  7 LOC) _send_filament_service_gcode                  :: (helper)
+  L1738-L1742 (  5 LOC) _assert_filament_service_ready                :: (helper)
+  L1749-L1754 (  6 LOC) _wait_for_filament_swap_delay                 :: (helper)
+  L1757-L1759 (  3 LOC) _wait_for_filament_swap_home                  :: (helper)
+  L1762-L1768 (  7 LOC) _filament_swap_motion_wait_s                  :: (helper)
+  L1771-L1775 (  5 LOC) _wait_for_filament_swap_motion                :: (helper)
+  L1778-L1790 ( 13 LOC) _wait_for_filament_swap_z_lift                :: (helper)
+  L1793-L1810 ( 18 LOC) _send_filament_swap_z_lift                    :: (helper)
+  L1813-L1828 ( 16 LOC) _send_filament_swap_home_all                  :: (helper)
+  L1831-L1865 ( 35 LOC) _wait_for_filament_service_nozzle             :: (helper)
+  L1868-L1905 ( 38 LOC) _wait_for_filament_service_nozzle_target      :: (helper)
+  L1908-L1914 (  7 LOC) _filament_service_nozzle_target_matches       :: (helper)
+  L1917-L1936 ( 20 LOC) _send_filament_service_nozzle_target          :: (helper)
+  L1939-L1945 (  7 LOC) _filament_service_manual_swap_temp            :: (helper)
+  L1948-L2158 (211 LOC) _run_legacy_swap_unload                       :: (helper)
+  L2161-L2264 (104 LOC) _run_legacy_swap_load                         :: (helper)
+  L2267-L2270 (  4 LOC) _z_offset_steps_to_mm                         :: (helper)
+  L2273-L2274 (  2 LOC) _z_offset_mm_to_steps                         :: (helper)
+  L2277-L2278 (  2 LOC) _format_signed_mm                             :: (helper)
+  L2281-L2290 ( 10 LOC) _serialize_z_offset_state                     :: (helper)
+  L2293-L2302 ( 10 LOC) _parse_z_offset_mm                            :: (helper)
+  L2305-L2361 ( 57 LOC) _set_printer_z_offset                         :: (helper)
+  L2373-L2403 ( 31 LOC) _validate_ws_auth                             :: (helper)
+  L2407-L2436 ( 30 LOC) mqtt                                          :: sock.route('/ws/mqtt')
+  L2440-L2483 ( 44 LOC) video                                         :: sock.route('/ws/video')
+  L2486-L2551 ( 66 LOC) _maybe_start_pppp_probe                       :: (helper)
+  L2554-L2564 ( 11 LOC) _pppp_probe_interval                          :: (helper)
+  L2568-L2723 (156 LOC) pppp_state                                    :: sock.route('/ws/pppp-state')
+  L2727-L2745 ( 19 LOC) upload                                        :: sock.route('/ws/upload')
+  L2749-L2810 ( 62 LOC) ctrl                                          :: sock.route('/ws/ctrl')
+  L2814-L2860 ( 47 LOC) video_download                                :: app.get('/video')
+  L2864-L2946 ( 83 LOC) app_root                                      :: app.get('/')
+  L2950-L2952 (  3 LOC) app_api_health                                :: app.get('/api/health')
+  L2956-L2975 ( 20 LOC) app_api_printers                              :: app.get('/api/printers')
+  L2979-L3011 ( 33 LOC) app_api_printers_lan_search                   :: app.post('/api/printers/lan-search')
+  L3015-L3071 ( 57 LOC) app_api_set_active_printer                    :: app.post('/api/printers/active')
+  L3075-L3082 (  8 LOC) app_api_version                               :: app.get('/api/version')
+  L3085-L3086 (  2 LOC) _queue_post_reload_flash                      :: (helper)
+  L3089-L3113 ( 25 LOC) _config_import_status_message                 :: (helper)
+  L3117-L3138 ( 22 LOC) app_api_ankerctl_config_upload                :: app.post('/api/ankerctl/config/upload')
+  L3142-L3173 ( 32 LOC) app_api_ankerctl_config_import_slicer         :: app.post('/api/ankerctl/config/import-slicer')
+  L3177-L3210 ( 34 LOC) app_api_ankerctl_config_login                 :: app.post('/api/ankerctl/config/login')
+  L3214-L3257 ( 44 LOC) app_api_ankerctl_server_reload                :: app.get('/api/ankerctl/server/reload')
+  L3261-L3308 ( 48 LOC) app_api_files_local                           :: app.post('/api/files/local')
+  L3312-L3348 ( 37 LOC) app_api_files_printer                         :: app.get('/api/files/printer')
+  L3352-L3371 ( 20 LOC) app_api_files_printer_thumbnail               :: app.get('/api/files/printer/thumbnail')
+  L3375-L3405 ( 31 LOC) app_api_files_printer_print                   :: app.post('/api/files/printer/print')
+  L3409-L3435 ( 27 LOC) app_api_ankerctl_config_upload_rate           :: app.post('/api/ankerctl/config/upload-rate')
+  L3439-L3446 (  8 LOC) app_api_notifications_settings                :: app.get('/api/notifications/settings')
+  L3450-L3470 ( 21 LOC) app_api_notifications_settings_update         :: app.post('/api/notifications/settings')
+  L3474-L3504 ( 31 LOC) app_api_notifications_test                    :: app.post('/api/notifications/test')
+  L3507-L3526 ( 20 LOC) _enrich_camera_integration                    :: (helper)
+  L3530-L3537 (  8 LOC) app_api_settings_camera                       :: app.get('/api/settings/camera')
+  L3541-L3560 ( 20 LOC) app_api_settings_camera_update                :: app.post('/api/settings/camera')
+  L3564-L3581 ( 18 LOC) app_api_settings_launcher_bat                 :: app.post('/api/settings/launcher-bat')
+  L3585-L3595 ( 11 LOC) app_api_settings_timelapse                    :: app.get('/api/settings/timelapse')
+  L3599-L3627 ( 29 LOC) app_api_settings_timelapse_update             :: app.post('/api/settings/timelapse')
+  L3631-L3640 ( 10 LOC) app_api_settings_mqtt                         :: app.get('/api/settings/mqtt')
+  L3644-L3679 ( 36 LOC) app_api_settings_mqtt_update                  :: app.post('/api/settings/mqtt')
+  L3683-L3693 ( 11 LOC) app_api_settings_filament_service             :: app.get('/api/settings/filament-service')
+  L3697-L3757 ( 61 LOC) app_api_settings_filament_service_update      :: app.post('/api/settings/filament-service')
+  L3761-L3768 (  8 LOC) app_api_settings_filament_service_advanced    :: app.get('/api/settings/filament-service/advanced')
+  L3772-L3790 ( 19 LOC) app_api_settings_filament_service_advanced_open :: app.post('/api/settings/filament-service/advanced/open')
+  L3797-L3812 ( 16 LOC) _gcode_unsafe_while_printing                  :: (helper)
+  L3816-L3846 ( 31 LOC) app_api_printer_gcode                         :: app.post('/api/printer/gcode')
+  L3850-L3862 ( 13 LOC) app_api_printer_home                          :: app.post('/api/printer/home')
+  L3866-L3888 ( 23 LOC) app_api_printer_control                       :: app.post('/api/printer/control')
+  L3892-L3898 (  7 LOC) app_api_printer_autolevel                     :: app.post('/api/printer/autolevel')
+  L3902-L3911 ( 10 LOC) app_api_mqtt_reconnect                        :: app.post('/api/mqtt/reconnect')
+  L3915-L3927 ( 13 LOC) app_api_printer_z_offset                      :: app.get('/api/printer/z-offset')
+  L3931-L3942 ( 12 LOC) app_api_printer_z_offset_refresh              :: app.post('/api/printer/z-offset/refresh')
+  L3946-L3960 ( 15 LOC) app_api_printer_z_offset_set                  :: app.post('/api/printer/z-offset')
+  L3964-L3985 ( 22 LOC) app_api_printer_z_offset_nudge                :: app.post('/api/printer/z-offset/nudge')
+  L3988-L4073 ( 86 LOC) _read_bed_leveling_grid                       :: (helper)
+  L4119-L4126 (  8 LOC) _disconnect_mqtt_client                       :: (helper)
+  L4129-L4166 ( 38 LOC) _probe_printer_storage_files                  :: (helper)
+  L4169-L4181 ( 13 LOC) _validate_printer_storage_path                :: (helper)
+  L4184-L4201 ( 18 LOC) _fetch_remote_image                           :: (helper)
+  L4204-L4214 ( 11 LOC) _proxy_preview_image_response                 :: (helper)
+  L4217-L4232 ( 16 LOC) _clean_printer_report_output                  :: (helper)
+  L4235-L4264 ( 30 LOC) _collect_printer_gcode_output                 :: (helper)
+  L4267-L4301 ( 35 LOC) _read_printer_report                          :: (helper)
+  L4304-L4319 ( 16 LOC) _extract_report_commands                      :: (helper)
+  L4322-L4327 (  6 LOC) _build_command_group                          :: (helper)
+  L4330-L4420 ( 91 LOC) _read_printer_settings_summary                :: (helper)
+  L4424-L4440 ( 17 LOC) app_api_printer_bed_leveling                  :: app.get('/api/printer/bed-leveling')
+  L4444-L4454 ( 11 LOC) app_api_printer_settings_summary              :: app.get('/api/printer/settings-summary')
+  L4458-L4464 (  7 LOC) app_api_printer_runtime_state                 :: app.get('/api/printer/runtime-state')
+  L4468-L4472 (  5 LOC) app_api_printer_alerts                        :: app.get('/api/printer/alerts')
+  L4476-L4498 ( 23 LOC) app_api_printer_bed_leveling_last             :: app.get('/api/printer/bed-leveling/last')
+  L4501-L4506 (  6 LOC) _local_web_host_port                          :: (helper)
+  L4509-L4529 ( 21 LOC) _validate_selected_printer_camera             :: (helper)
+  L4532-L4562 ( 31 LOC) _capture_selected_camera_snapshot_temp        :: (helper)
+  L4566-L4596 ( 31 LOC) app_api_camera_frame                          :: app.get('/api/camera/frame')
+  L4599-L4623 ( 25 LOC) _prewarm_video_service                        :: (helper)
+  L4627-L4728 (102 LOC) app_api_camera_stream                         :: app.get('/api/camera/stream')
+  L4732-L4787 ( 56 LOC) app_api_snapshot                              :: app.get('/api/snapshot')
+  L4790-L4856 ( 67 LOC) app_api_history                               :: app.get('/api/history')
+  L4860-L4877 ( 18 LOC) app_api_history_clear                         :: app.delete('/api/history')
+  L4881-L4913 ( 33 LOC) app_api_history_delete_selected               :: app.post('/api/history/delete')
+  L4917-L4943 ( 27 LOC) app_api_history_thumbnail                     :: app.get('/api/history/<int:entry_id>/thumbnail')
+  L4947-L4997 ( 51 LOC) app_api_history_reprint                       :: app.post('/api/history/<int:entry_id>/reprint')
+  L5001-L5003 (  3 LOC) app_api_filaments_list                        :: app.get('/api/filaments')
+  L5007-L5016 ( 10 LOC) app_api_filaments_create                      :: app.post('/api/filaments')
+  L5020-L5031 ( 12 LOC) app_api_filaments_update                      :: app.put('/api/filaments/<int:profile_id>')
+  L5035-L5040 (  6 LOC) app_api_filaments_delete                      :: app.delete('/api/filaments/<int:profile_id>')
+  L5044-L5066 ( 23 LOC) app_api_filaments_apply                       :: app.post('/api/filaments/<int:profile_id>/apply')
+  L5070-L5075 (  6 LOC) app_api_filaments_duplicate                   :: app.post('/api/filaments/<int:profile_id>/duplicate')
+  L5079-L5081 (  3 LOC) app_api_filament_service_swap_state           :: app.get('/api/filaments/service/swap')
+  L5085-L5111 ( 27 LOC) app_api_filament_service_preheat              :: app.post('/api/filaments/service/preheat')
+  L5115-L5172 ( 58 LOC) app_api_filament_service_move                 :: app.post('/api/filaments/service/move')
+  L5176-L5340 (165 LOC) app_api_filament_service_swap_start           :: app.post('/api/filaments/service/swap/start')
+  L5344-L5415 ( 72 LOC) app_api_filament_service_swap_confirm         :: app.post('/api/filaments/service/swap/confirm')
+  L5419-L5455 ( 37 LOC) app_api_filament_service_swap_cancel          :: app.post('/api/filaments/service/swap/cancel')
+  L5459-L5467 (  9 LOC) app_api_timelapses                            :: app.get('/api/timelapses')
+  L5471-L5479 (  9 LOC) app_api_timelapse_snapshots                   :: app.get('/api/timelapse-snapshots')
+  L5483-L5493 ( 11 LOC) app_api_timelapse_current_start               :: app.post('/api/timelapse/current/start')
+  L5497-L5504 (  8 LOC) app_api_timelapse_current_dismiss             :: app.post('/api/timelapse/current/dismiss')
+  L5508-L5518 ( 11 LOC) app_api_timelapse_current_pause               :: app.post('/api/timelapse/current/pause')
+  L5522-L5532 ( 11 LOC) app_api_timelapse_current_resume              :: app.post('/api/timelapse/current/resume')
+  L5536-L5546 ( 11 LOC) app_api_timelapse_current_stop                :: app.post('/api/timelapse/current/stop')
+  L5550-L5565 ( 16 LOC) app_api_timelapse_download                    :: app.get('/api/timelapse/<filename>')
+  L5569-L5584 ( 16 LOC) app_api_timelapse_delete                      :: app.delete('/api/timelapse/<filename>')
+  L5588-L5616 ( 29 LOC) app_api_timelapse_snapshot_download           :: app.get('/api/timelapse-snapshot/<collection_id>/<filename>')
+  L5620-L5636 ( 17 LOC) app_api_timelapse_snapshot_collection_delete  :: app.delete('/api/timelapse-snapshot/<collection_id>')
+  L5640-L5659 ( 20 LOC) app_api_timelapse_snapshot_delete             :: app.delete('/api/timelapse-snapshot/<collection_id>/<filename>')
+  L5662-L5741 ( 80 LOC) register_services                             :: (helper)
+  L5745-L5749 (  5 LOC) app_api_console_logs                          :: app.get('/api/console/logs')
+  L5752-L5836 ( 85 LOC) webserver                                     :: (helper)
+  L5982-L5996 ( 15 LOC) add_security_headers                          :: app.after_request
+  L6053-L6061 (  9 LOC) _require_printer_for_control                  :: app.before_request
+  L6065-L6087 ( 23 LOC) _block_unsupported_device                     :: app.before_request
+  L6090-L6108 ( 19 LOC) _safe_same_site_redirect_target               :: (helper)
+  L6112-L6182 ( 71 LOC) _check_api_key                                :: app.before_request
+
+================================================================================
+4. AST OVERVIEW OF web/service/mqtt.py, timelapse.py, video.py, history.py, filament.py
+================================================================================
+
+--- web/service/mqtt.py (2111 LOC) ---
+  class PrintState L25-L48 (24 LOC, 0 methods):
+  class MqttQueue L107-L2111 (2005 LOC, 105 methods):
+    def worker_init L119-L205 (87 LOC)
+    def _transition_to_active L352-L408 (57 LOC)
+    def worker_run L901-L947 (47 LOC)
+    def _update_filament_state L1203-L1256 (54 LOC)
+    def _forward_to_ha L1258-L1348 (91 LOC)
+    def _handle_notification L1350-L1626 (277 LOC)
+    def get_state L1709-L1781 (73 LOC)
+    def simulate_event L1863-L1945 (83 LOC)
+    def start_stored_file L2000-L2043 (44 LOC)
+    def send_print_control L2045-L2104 (60 LOC)
+
+--- web/service/timelapse.py (1581 LOC) ---
+  class TimelapseService L43-L1581 (1539 LOC, 67 methods):
+    def __init__ L46-L101 (56 LOC)
+    def _schedule_finalize L484-L533 (50 LOC)
+    def start_capture L535-L661 (127 LOC)
+    def finish_capture L663-L718 (56 LOC)
+    def _take_snapshot L805-L893 (89 LOC)
+    def _snapshot_collection_record L1030-L1074 (45 LOC)
+    def _scan_in_progress_captures L1193-L1262 (70 LOC)
+    def _assemble_video_from L1268-L1319 (52 LOC)
+    def list_snapshots L1384-L1436 (53 LOC)
+    def delete_snapshot_collection L1486-L1531 (46 LOC)
+
+--- web/service/video.py (812 LOC) ---
+  class VideoQueue L62-L812 (751 LOC, 33 methods):
+    def _ensure_pppp_ready L305-L367 (63 LOC)
+    def request_live_recovery L394-L433 (40 LOC)
+    def _recycle_pppp_in_place L469-L525 (57 LOC)
+    def worker_run L563-L663 (101 LOC)
+
+--- web/service/history.py (860 LOC) ---
+  class PrintHistory L55-L860 (806 LOC, 39 methods):
+    def _migrate_schema L164-L205 (42 LOC)
+    def _batch_archive_fallbacks L305-L345 (41 LOC)
+    def record_start L424-L527 (104 LOC)
+    def _find_active L578-L645 (68 LOC)
+    def delete_entries L744-L790 (47 LOC)
+    def clear L809-L860 (52 LOC)
+
+--- web/service/filament.py (539 LOC) ---
+  class FilamentStore L295-L539 (245 LOC, 14 methods):
+    def _migrate_schema L381-L434 (54 LOC)
+
+--- web/camera.py (508 LOC) ---
+  class CameraCaptureError L28-L29 (2 LOC, 0 methods):
+  def resolve_camera_settings L105-L160 (56 LOC)
+  def update_camera_settings L163-L202 (40 LOC)
+  def _run_ffmpeg_snapshot L252-L283 (32 LOC)
+  def iter_mjpeg_frames L369-L433 (65 LOC)
+  def capture_camera_snapshot_to_file L450-L508 (59 LOC)
+
+--- web/notifications.py (413 LOC) ---
+  class AppriseNotifier L85-L413 (329 LOC, 18 methods):
+    def _load L101-L140 (40 LOC)
+    def _capture_live_snapshot L326-L413 (88 LOC)
+
+================================================================================
+5. STRUCTURAL ANALYSIS OF static/ankersrv.js
+================================================================================
+Total lines: 7226
+  DOM-ready block at L1: $(function () {
+Named functions/arrow-consts found: 194
+Classes found: [(1256, 'AutoWebSocket', 4)]
+Top-level var/let/const declarations (indent 0): 0
+fetch() call sites: 58
+statusText references: 8
+    L2342: flash_message(`HTTP Error ${resp.status}: ${resp.statusText}`, "danger");
+    L3415: let statusText = integration.enabled
+    L3419: statusText += " Install ffmpeg to use the stream.";
+    L3422: statusText += " API-key auth is active — the URLs above include your key.";
+    L3424: statusEl.text(statusText);
+    L5433: flash_message(`Failed to save: ${data.error || resp.statusText}`, "danger");
+    L5509: flash_message(`Failed to save: ${data.error || resp.statusText}`, "danger");
+    L5916: flash_message(`Restart failed: ${data.error || resp.statusText}`, "danger");
+Max indentation: 44 spaces; lines with indent >= 28 spaces: 118
+
+--- TOP 25 LARGEST JS FUNCTIONS (approx brace span) ---
+  L6730-L6833 ( 104 LOC) _renderFilaments
+  L4764-L4856 (  93 LOC) timelapseSelectSnapshot
+  L3083-L3174 (  92 LOC) bedLevelCompare
+  L5807-L5895 (  89 LOC) dbgRefreshServices
+  L5030-L5108 (  79 LOC) loadTimelapses
+  L2809-L2885 (  77 LOC) bedLevelRenderGrid
+  L 894-L 969 (  76 LOC) scheduleExternalCameraPreview
+  L4437-L4498 (  62 LOC) loadHistory
+  L2435-L2495 (  61 LOC) renderPrinterSettingsSummary
+  L6638-L6698 (  61 LOC) filamentUpdateSwapState
+  L 158-L 217 (  60 LOC) flash_message
+  L4858-L4916 (  59 LOC) renderTimelapseSnapshots
+  L2953-L3007 (  55 LOC) bedSnapRefreshUI
+  L3843-L3897 (  55 LOC) renderGCodeStorageFiles
+  L 829-L 879 (  51 LOC) ensureExternalCameraControls
+  L 998-L1047 (  50 LOC) renderCameraUi
+  L3030-L3078 (  49 LOC) bedLevelRead
+  L6146-L6193 (  48 LOC) dbgRefreshBedLevel
+  L 672-L 718 (  47 LOC) renderTimelapseControls
+  L1049-L1094 (  46 LOC) applyRuntimeState
+  L3176-L3221 (  46 LOC) bedLevelLoadLast
+  L5537-L5578 (  42 LOC) renderSection
+  L6360-L6401 (  42 LOC) filamentFillForm
+  L 267-L 307 (  41 LOC) homeConsoleMatchesFilter
+  L 608-L 646 (  39 LOC) renderFilamentStatus
+
+--- SECTION HEADERS IN static/ankersrv.js ---
+  L2767: // Bed Level Map — shared rendering utilities
+  L2887: // Bed Level Map — Setup > Tools card
+  L5526: // Helpers
+  L5580: // State Inspector
+  L5625: // Printer Reports
+  L5707: // Controls
+  L5721: // Simulation
+  L5786: // Services Health Dashboard
+  L5982: // Log Viewer (enhanced)
+  L6195: // Browser capabilities panel
+
+================================================================================
+6. TYPE ANNOTATION COVERAGE (AST)
+================================================================================
+  ankerctl.py                    | funcs=  29 | full=  0 (  0.0%) | ret=  0 (  0.0%) | params=   0/  59 (  0.0%) | any=  0.0%
+  cli/                           | funcs=  91 | full=  5 (  5.5%) | ret=  5 (  5.5%) | params=   6/ 155 (  3.9%) | any=  6.6%
+  libflagship/ (hand-written)    | funcs= 181 | full=  0 (  0.0%) | ret=  0 (  0.0%) | params=   0/ 314 (  0.0%) | any=  0.0%
+  libflagship/ (generated)       | funcs= 138 | full=  0 (  0.0%) | ret=  0 (  0.0%) | params=   0/ 101 (  0.0%) | any=  0.0%
+  web/__init__.py                | funcs= 252 | full=  1 (  0.4%) | ret=  1 (  0.4%) | params=   5/ 276 (  1.8%) | any=  1.2%
+  web/*.py + web/lib/            | funcs= 105 | full=  1 (  1.0%) | ret=  2 (  1.9%) | params=  29/ 138 ( 21.0%) | any= 18.1%
+  web/service/                   | funcs= 313 | full=  2 (  0.6%) | ret=  3 (  1.0%) | params=   3/ 325 (  0.9%) | any=  1.3%
+  TOTAL HAND-WRITTEN CORE        | funcs= 971 | full=  9 (  0.9%) | ret= 11 (  1.1%) | params=  43/1267 (  3.4%) | any=  3.3%
+
+================================================================================
+7. TEST SUITE COUPLING TO web/__init__.py & SKIPS
+================================================================================
+Total monkeypatch/patch calls touching web/app: 31
+  Private (_*) symbols patched: 23 calls across 15 unique symbols
+  Public symbols patched:       8 calls across 5 unique symbols
+
+--- TOP PATCHED PRIVATE SYMBOLS IN web/__init__.py ---
+  _filament_swap_start_background              : 4
+  _ffmpeg_path                                 : 2
+  _wait_for_filament_swap_home                 : 2
+  _wait_for_filament_swap_motion               : 2
+  _wait_for_filament_swap_z_lift               : 2
+  _wait_for_filament_service_nozzle_target     : 2
+  _resolve_camera_settings                     : 1
+  _local_web_host_port                         : 1
+  _wait_for_filament_service_nozzle            : 1
+  _run_legacy_swap_unload                      : 1
+  _assert_filament_service_ready               : 1
+  _log_dir                                     : 1
+  _open_file_with_default_app                  : 1
+  _get_console_log_buffer                      : 1
+  _get_printer_alert_buffer                    : 1
+
+--- TOP PATCHED PUBLIC SYMBOLS IN web/__init__.py ---
+  get_video_service                            : 3
+  set_printer_light_state                      : 2
+  capture_camera_snapshot_to_file              : 1
+  FILAMENT_SERVICE_SWAP_COOLDOWN_DELAY_S       : 1
+  FILAMENT_SWAP_CANCEL_JOIN_TIMEOUT_S          : 1
+
+--- PATCHES TO web BY TEST FILE ---
+  tests/test_filament_api.py                        : 17
+  tests/test_apprise_client.py                      : 5
+  tests/test_timelapse_service.py                   : 5
+  tests/test_web_helpers_and_api.py                 : 2
+  tests/test_security_validation.py                 : 1
+  tests/test_settings_and_notifications_api.py      : 1
+
+--- SKIP CALLS/DECORATORS IN tests/ ---
+  tests/test_security_validation.py:23 — pytest.skip(f"Pending security coverage: {reason}")
+
+================================================================================
+8. GERMAN vs ENGLISH LANGUAGE/LOCALE INCONSISTENCY SCAN
+================================================================================
+  CODE_REVIEW_REPORT.md                             :   46 lines
+      L3 (Datum): **Datum:** 2026-06-11
+      L4 (Umfang): **Umfang:** `web/` (Services + Flask-App), `web/lib/service.py`, `libflagship/ppppapi.py`, `static/ankersrv.js
+      L7 (ü): Frühere Review-Runden (K-/M-/S-Findings, JS-Perf-Pass) sind bereits eingearbeitet — dieser Report listet nur *
+      L11 (ü): ## HIGH — Bugs mit spürbarer Auswirkung
+      L15 (Dateien): **Dateien:** `web/service/timelapse.py` — `finish_capture()` (Z. 654–655), `fail_capture()` (Z. 707–708), `sta
+  .env.example                                      :   31 lines
+      L8 (nicht): #   [REQUIRED] – muss gesetzt werden, sonst funktioniert etwas nicht
+      L9 (für): #   [RECOMMENDED] – sollte gesetzt werden für sinnvollen Betrieb
+      L15 (PFLICHT): # PFLICHT / REQUIRED
+      L22 (für): # [REQUIRED] Persistenter Secret Key für Browser-Sessions.
+      L23 (wird): # Ohne diesen Wert wird bei jedem Container-Neustart ein neuer
+  documentation/SECURITY_AUDIT.md                   :   23 lines
+      L3 (Datum): **Datum:** 2026-02-17
+      L4 (ü): **Geprüfter Commit:** aktueller `master`-Branch
+      L10 (ü): Dieses Dokument beschreibt Sicherheitslücken und Fehler im `ankermake-m5-protocol`-Repository. Die Findings si
+      L33 (ü): Der Flask-Webserver bot keinerlei Authentifizierung. Alle Endpunkte – Druckersteuerung, Datei-Upload, GCode-Au
+      L39 (Dateien): | `POST /api/files/local` | Beliebige Dateien an Drucker senden |
+  documentation/SECURITY_IMPLEMENTATION_PLAN.md     :   14 lines
+      L1 (für): # Umsetzungsplan — Security Fixes für ankerctl
+      L9 (ß): | # | Maßnahme | Datei | Änderung |
+      L11 (Verzeichnis): | 1.1 | Config-Verzeichnis `0700` (K2) | `cli/config.py` | `os.chmod(dirs.user_config_path, 0o700)` nach `mkdi
+      L20 (ß): | # | Maßnahme | Datei | Änderung |
+      L24 (Prüfung): | 2.3 | WebSocket-Validierung (H2) | `web/__init__.py` | `isinstance()`-Prüfung für `light`, `quality`, `video
+  documentation/PROGRESS.md                         :   14 lines
+      L1 (Fortschritt): # ankerctl (Docker) – Fortschritt / Notes
+      L46 (Neustart): ### Erstes Login nach Neustart (API-Key gesetzt)
+      L48 (ü): Da der API-Key Browser-Sessions schützt, muss nach jedem Neustart **einmalig** die
+      L63 (Speichern): | "Unauthorized" beim Speichern | `FLASK_SECRET_KEY` nicht gesetzt → neuer Key bei jedem Start → Session ungül
+      L65 (nicht): | History zeigt nur "Loading..." | Cash.js kann Bootstrap-Events (`shown.bs.tab`) nicht korrekt abonnieren | B
+  IMPLEMENTATION_PLAN.md                            :    1 lines
+      L26 (Temperatur): ## Phase 4 — Temperatur-Grafik ✅ (COMPLETED)

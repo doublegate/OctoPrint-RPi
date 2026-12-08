@@ -119,6 +119,9 @@ FLASK_BIND_PORT = 4470
 #: OS-assigned (ephemeral) ports and the printer replies from this port, so the firewall
 #: allows UDP from each printer with *source* port 32108 (see t_firewall).
 PPPP_LAN_PORT = 32108
+
+#: UPLOAD_MAX_MB rendered into /etc/ankerctl.env; Caddy's body cap follows it.
+UPLOAD_MAX_MB_RENDERED = 100
 TAILSCALED_UDP_PORT = (
     41641  # tailscaled's default WireGuard port (inside the ephemeral range)
 )
@@ -599,6 +602,20 @@ def required_python_text(text: str) -> tuple[int, int] | None:
     return (int(m.group(1)), int(m.group(2))) if m else None
 
 
+_PROJECT_VERSION = re.compile(r'^version\s*=\s*"(\d+)\.(\d+)', re.MULTILINE)
+# ankerctl authenticates WebSocket handshakes itself (Origin, then session or key) from 1.12.
+WS_SELF_AUTH_VERSION = (1, 12)
+
+
+def ankerctl_version(checkout: Path) -> tuple[int, int] | None:
+    """The (major, minor) version of the ankerctl checkout, from its pyproject.toml."""
+    try:
+        m = _PROJECT_VERSION.search((checkout / "pyproject.toml").read_text())
+    except OSError:
+        return None
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
 def required_python(checkout: Path) -> tuple[int, int] | None:
     """The minimum (major, minor) from the checkout's pyproject.toml requires-python, if any."""
     try:
@@ -946,6 +963,10 @@ def t_ankerctl_env(ctx: Context) -> None:
 # proxies here; nothing else should reach the Flask dev server directly.
 FLASK_HOST={FLASK_BIND_HOST}
 FLASK_PORT={FLASK_BIND_PORT}
+# Caddy is the only way in, so its X-Forwarded-* headers are trusted (ankerctl 1.12+): the
+# session cookie becomes HTTPS-only and the wrong-key lockout sees each client, not Caddy.
+# Older ankerctl ignores it.
+ANKERCTL_TRUST_PROXY=true
 FLASK_SECRET_KEY={secret_key}
 PRINTER_INDEX=0
 
@@ -966,7 +987,7 @@ ANKERCTL_DEV_MODE=false
 # Measured on a Pi 3B with ankerctl 1.11.2: an upload peaks at about 1.5x its size, so
 # 100 MB peaks near 175 MB and leaves room for a timelapse ffmpeg under MemoryMax.
 # (ankerctl's own default, 512, predates the streaming upload path.)
-UPLOAD_MAX_MB=100
+UPLOAD_MAX_MB={UPLOAD_MAX_MB_RENDERED}
 # Valid choices are 5, 10, 25, 50, 100 (Mbit/s).  The Pi 3B's Ethernet shares
 # the USB 2.0 bus, so 25 is a realistic ceiling for sustained transfer.
 UPLOAD_RATE_MBPS=25
@@ -1109,6 +1130,8 @@ def t_caddy(ctx: Context) -> None:
     certificate from Caddy's local CA so the browser is not training you to
     click through warnings.  Websockets are proxied transparently -- no special
     configuration is required for /ws/mqtt, /ws/ctrl, /ws/video or /ws/pppp-state.
+    Those skip basic auth (browsers do not send it on a WebSocket handshake); ankerctl 1.12
+    authenticates them itself before the upgrade.
     """
     add_apt_repo(
         ctx,
@@ -1147,6 +1170,20 @@ def t_caddy(ctx: Context) -> None:
                 ctx, ["caddy", "hash-password", "--plaintext", password], capture=True
             ).strip()
 
+    # Only ankerctl 1.12+ authenticates /ws/* before the upgrade (ADR 0008); for an older or
+    # unknown checkout the WebSockets stay behind basic auth (the UI then asks for the password).
+    version = ankerctl_version(ctx.ankerctl_dir)
+    ws_self_auth = version is not None and version >= WS_SELF_AUTH_VERSION
+    if ws_self_auth:
+        ws_exemption = "\n        not path /ws/*"
+    else:
+        ws_exemption = ""
+        found = ".".join(map(str, version)) if version else "unknown"
+        warn(
+            f"ankerctl at {ctx.ankerctl_dir} is {found}, older than 1.12 or unreadable: keeping "
+            "/ws/* behind basic auth. Upgrade ankerctl, then re-run --only caddy."
+        )
+
     # *.ts.net names get a publicly trusted certificate from Tailscale
     # automatically; any other name falls back to Caddy's internal CA.
     if ctx.hostname.endswith(".ts.net"):
@@ -1165,15 +1202,37 @@ def t_caddy(ctx: Context) -> None:
 #
 # Serves the ankerctl UI over HTTPS with basic auth.  The upstream listens on
 # loopback only, so this proxy is the sole path in.
+{{
+    servers {{
+        # A slow client must not hold a connection (and the backend thread behind it) open.
+        timeouts {{
+            read_header 10s
+            idle 2m
+        }}
+    }}
+}}
 
 {ctx.hostname} {{
 {tls_block}
 
     # Slicers (OrcaSlicer, PrusaSlicer: OctoPrint host type) send only X-Api-Key and
-    # cannot answer basic auth.  These two OctoPrint-API paths skip it; ankerctl itself
-    # rejects uploads to /api/files/local without a valid ANKERCTL_API_KEY, and
-    # /api/version returns only a version banner.
-    @protected not path /api/version /api/files/local
+    # cannot answer basic auth.  /api/version (a version banner) skips it; uploads to
+    # /api/files/local skip it only when they carry an X-Api-Key header, which ankerctl then
+    # validates.  Anonymous requests get basic auth here and never reach ankerctl.
+    # Browsers do not answer basic auth on a WebSocket handshake, so /ws/* is left to
+    # ankerctl, which refuses cross-origin and unauthenticated handshakes before the upgrade.
+    @protected {{
+        not path /api/version{ws_exemption}
+        not {{
+            path /api/files/local
+            header X-Api-Key *
+        }}
+    }}
+
+    # Cap upload bodies at the proxy, slightly above UPLOAD_MAX_MB for multipart framing.
+    request_body /api/files/local {{
+        max_size {UPLOAD_MAX_MB_RENDERED + 5}MB
+    }}
 
     basic_auth @protected {{
         printer {hashed}

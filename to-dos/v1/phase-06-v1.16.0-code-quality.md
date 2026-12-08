@@ -8,15 +8,15 @@ it.
 
 ## Sources
 
-- **Original report** (maintainer-only): `private/reviews/agy-audit/original/report-as-written.md`,
+- **Original report**: [`original/report-as-written.md`](../../docs/reviews/agy-audit/original/report-as-written.md),
   Viewpoints 1 and 5, including the **17-module Flask Blueprint decomposition plan** for
   `web/__init__.py`.
-- `private/reviews/agy-audit/viewpoints/architecture.md` (maintainer-only): ARCH-02 to
+- [`viewpoints/architecture.md`](../../docs/reviews/agy-audit/viewpoints/architecture.md): ARCH-02 to
   ARCH-10 (module map, import cycles, coverage per module, dead code, doc drift).
-- `private/reviews/agy-audit/viewpoints/quality.md` (maintainer-only): QUAL-01 to QUAL-16
+- [`viewpoints/quality.md`](../../docs/reviews/agy-audit/viewpoints/quality.md): QUAL-01 to QUAL-16
   (radon complexity and maintainability, ruff counts by rule, duplication, typing).
-- `private/reviews/agy-audit/evidence/architecture/` (maintainer-only) (coverage,
-  TODO inventory, `transwarp` diffs) and `private/reviews/agy-audit/evidence/quality/` (maintainer-only)
+- [`evidence/architecture/`](../../docs/reviews/agy-audit/evidence/architecture/) (coverage,
+  TODO inventory, `transwarp` diffs) and [`evidence/quality/`](../../docs/reviews/agy-audit/evidence/quality/)
   (`radon_*.json`, `ruff_*.json`, test durations).
 
 ## Rule for this phase

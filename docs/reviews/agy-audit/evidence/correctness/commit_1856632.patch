@@ -1,0 +1,172 @@
+commit 18566329cf64b8a031f92da2fb9373a427968939
+Author: DoubleGate <<email>>
+Date:   Sat Nov 28 13:10:48 2026 -0500
+
+    fix(history): hold the store lock inside _connect()
+    
+    PrintHistory shares one SQLite connection across threads
+    (check_same_thread=False) and relied on every caller taking self._lock
+    before _connect(). Production callers do; the prune tests did not, so the
+    history-prune thread spawned by record_start could be mid-transaction when
+    the test issued its own UPDATE, raising "cannot start a transaction within
+    a transaction" (and related cursor errors) -- the long-standing flake in
+    tests/test_print_history.py on Python 3.10/3.11.
+    
+    _connect() now acquires the RLock itself, so the invariant is enforced
+    rather than assumed; callers already holding it are unaffected. Adds a
+    deterministic serialization test and a background-prune regression test,
+    and replaces the AGENTS.md "known flaky" note with the rule.
+    
+    Co-Authored-By: Claude Opus 5.5 <<email>>
+
+diff --git a/AGENTS.md b/AGENTS.md
+index 5a62288..4419732 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -155,14 +155,16 @@ Things that have actually cost time here. Most are not visible from the code.
+   provides `ServiceManager`, `RunState` and the holdoff/restart signalling; the workers in
+   `web/service/` are what actually touch printers. Websocket routes only pump their queues.
+ 
+-- **`tests/test_print_history.py` is flaky on Python 3.10/3.11.** Intermittent
+-  `sqlite3.OperationalError: cannot start a transaction within a transaction` (and
+-  `cannot rollback - no transaction is active`) from the `_prune` background thread in
+-  `web/service/history.py` racing the test's own connection. It surfaces as a *failure* on the
+-  3.10 CI job and as an unhandled-thread-exception *warning* on 3.13/3.14. A re-run of the
+-  identical commit passes, and upstream's CI is green on the same commit — so treat a lone red
+-  3.10 job as the race, re-run it, and investigate only if it reproduces. The underlying bug is
+-  real and unfixed.
++- **`PrintHistory` shares one SQLite connection across threads; `_connect()` holds the lock.**
++  The connection is opened with `check_same_thread=False`, so two threads inside one implicit
++  transaction corrupt it (`cannot start a transaction within a transaction`,
++  `cannot commit - no transaction is active`). This was the long-standing
++  `tests/test_print_history.py` flake: tests called `_connect()` directly while the
++  `history-prune` thread spawned by `record_start` held the lock. Fixed (2026-11-28) by having
++  `_connect()` take `self._lock` (an RLock) itself. Regression tests:
++  `test_connect_waits_for_other_lock_holders` and
++  `test_direct_connect_does_not_race_background_prune`. Never touch `self._conn` outside
++  `_connect()`. A new red history test is a real regression, not the old race.
+ 
+ - **`login.json` is credential material.** Its `user_id` authenticates to the MQTT broker and
+   works as a password, which is why `config show` redacts it. It is gitignored here. Never
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 6a339ab..6d8eb49 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -19,6 +19,11 @@ point at that repository. See "Lineage and attribution" in the README.
+    browser-session cookie, so after the browser was closed every write, including the Setup
+    page's AnkerMake config fetch, failed with `HTTP Error 401`. Override the lifetime with
+    `FLASK_PERMANENT_SESSION_LIFETIME` (seconds).
++ - Print history: `PrintHistory._connect()` now holds the store's lock for the whole
++   transaction. The SQLite connection is shared across threads, and a caller that skipped the
++   lock while the background `history-prune` thread was writing hit
++   `cannot start a transaction within a transaction`. This was the intermittent
++   `tests/test_print_history.py` failure on Python 3.10/3.11.
+ 
+ ### Changed — fork maintenance
+ 
+diff --git a/tests/test_print_history.py b/tests/test_print_history.py
+index b727253..1936228 100644
+--- a/tests/test_print_history.py
++++ b/tests/test_print_history.py
+@@ -1,4 +1,5 @@
+ import os
++import threading
+ from datetime import datetime, timedelta, timezone
+ 
+ from web.service.history import PrintHistory
+@@ -436,3 +437,54 @@ def test_delete_entries_removes_selected_rows_and_unreferenced_archives(tmp_path
+     assert history.get_entry(second_id) is not None
+     assert first_archive_path is not None and not os.path.exists(first_archive_path)
+     assert second_archive_path is not None and os.path.exists(second_archive_path)
++
++
++def test_connect_waits_for_other_lock_holders(tmp_path):
++    """_connect() must serialize on the store's lock, not rely on callers taking it.
++
++    The shared connection is opened with check_same_thread=False; two threads
++    inside one implicit transaction raise "cannot start a transaction within a
++    transaction" (the background history-prune thread vs. a direct _connect()).
++    """
++    history = PrintHistory(db_path=tmp_path / "history.db")
++    holding, release, entered = threading.Event(), threading.Event(), threading.Event()
++
++    def holder():
++        with history._lock:
++            holding.set()
++            release.wait(5)
++
++    def user():
++        with history._connect():
++            entered.set()
++
++    t_holder = threading.Thread(target=holder)
++    t_holder.start()
++    assert holding.wait(5)
++    t_user = threading.Thread(target=user)
++    t_user.start()
++    try:
++        assert not entered.wait(0.3), "_connect() entered while another thread held the lock"
++    finally:
++        release.set()
++        t_holder.join(5)
++        t_user.join(5)
++    assert entered.is_set()
++
++
++def test_direct_connect_does_not_race_background_prune(tmp_path):
++    """Regression: record_start's prune thread and a direct _connect() never collide."""
++    errors = []
++    for trial in range(50):
++        history = PrintHistory(db_path=tmp_path / f"h{trial}.db", retention_days=1)
++        row_id = history.record_start("x.gcode", task_id="t")
++        try:
++            with history._connect() as conn:
++                conn.execute("UPDATE print_history SET started_at=? WHERE id=?", ("2000-01-01", row_id))
++        except Exception as exc:  # noqa: BLE001 -- collect any sqlite error
++            errors.append(repr(exc))
++        for thread in threading.enumerate():
++            if thread.name == "history-prune":
++                thread.join(5)
++        history.close()
++    assert errors == []
+diff --git a/web/service/history.py b/web/service/history.py
+index 97cc4b0..bf6fe55 100644
+--- a/web/service/history.py
++++ b/web/service/history.py
+@@ -130,16 +130,26 @@ def _init_db(self):
+ 
+     @contextlib.contextmanager
+     def _connect(self):
+-        """Yield the persistent connection; auto-commits on clean exit, rolls back on exception."""
+-        conn = self._conn
+-        if conn is None:
+-            raise RuntimeError("History: database connection is closed")
+-        try:
+-            yield conn
+-            conn.commit()
+-        except BaseException:
+-            conn.rollback()
+-            raise
++        """Yield the persistent connection; auto-commits on clean exit, rolls back on exception.
++
++        Holds ``self._lock`` for the whole transaction.  The connection is shared
++        across threads (``check_same_thread=False``), so two threads inside one
++        implicit transaction corrupt it ("cannot start a transaction within a
++        transaction", "cannot commit - no transaction is active").  Taking the lock
++        here, instead of trusting every caller to, closes that race for the
++        background ``history-prune`` thread too.  It is an RLock, so callers that
++        already hold it are unaffected.
++        """
++        with self._lock:
++            conn = self._conn
++            if conn is None:
++                raise RuntimeError("History: database connection is closed")
++            try:
++                yield conn
++                conn.commit()
++            except BaseException:
++                conn.rollback()
++                raise
+ 
+     def close(self):
+         """Close the persistent connection. Call from worker_stop / teardown."""

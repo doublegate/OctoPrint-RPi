@@ -1,0 +1,2 @@
+2	B904	raise-without-from-inside-except
+Found 2 errors.

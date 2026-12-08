@@ -1,0 +1,92 @@
+
+  _     ._   __/__   _ _  _  _ _/_   Recorded: 13:49:56  Samples:  793
+ /_//_/// /_\ / //_// / //_'/ //     Duration: 0.398     CPU time: 0.397
+/   _/                      v5.1.4
+
+Profile at <scratch>/agy-scratch/vp4/bench_flask.py:275
+
+0.3973 main  bench_flask.py:145
+`- 0.3963 <lambda>  bench_flask.py:261
+   `- 0.3963 FlaskClient.get  werkzeug/test.py:1163
+         [48 frames hidden]  flask, werkzeug, json, itsdangerous
+            0.1829 Flask.dispatch_request  flask/app.py:879
+            `- 0.1809 app_api_printer_runtime_state  web/__init__.py:4457
+               |- 0.0938 _build_runtime_state_payload  web/__init__.py:509
+               |  `- 0.0908 _resolve_camera_settings  web/__init__.py:408
+               |     |- 0.0593 _GeneratorContextManager.__enter__  contextlib.py:132
+               |     |  `- 0.0588 AnkerConfigManager._borrow  cli/config.py:43
+               |     |     `- 0.0588 counting_load  bench_flask.py:137
+               |     |        `- 0.0583 AnkerConfigManager.load  cli/config.py:76
+               |     |           `- 0.0503 load  json/__init__.py:274
+               |     |                 [3 frames hidden]  json
+               |     |                    0.0482 JSONDecoder.raw_decode  json/decoder.py:343
+               |     |                    `- 0.0426 AnkerConfigManager._load_json  cli/config.py:57
+               |     |                       |- 0.0311 Config.from_dict  cli/model.py:237
+               |     |                       |  |- 0.0156 default_timelapse_config  cli/model.py:52
+               |     |                       |  |  |- 0.0071 Unix.user_config_path  platformdirs/api.py:280
+               |     |                       |  |  |     [2 frames hidden]  platformdirs
+               |     |                       |  |  `- 0.0050 getenv  <frozen os>:773
+               |     |                       |  |     `- 0.0045 _Environ.get  <frozen _collections_abc>:771
+               |     |                       |  `- 0.0060 merge_dict_defaults  cli/model.py:108
+               |     |                       `- 0.0085 Printer.from_dict  cli/model.py:184
+               |     |                          `- 0.0075 Printer.from_dict  cli/model.py:128
+               |     |- 0.0215 AnkerConfigManager.open  cli/config.py:106
+               |     |  `- 0.0205 Config.__init__  <string>:2
+               |     |     |- 0.0120 default_timelapse_config  cli/model.py:52
+               |     |     |  `- 0.0065 Unix.user_config_path  platformdirs/api.py:280
+               |     |     |        [2 frames hidden]  platformdirs
+               |     |     `- 0.0040 default_filament_service_config  cli/model.py:81
+               |     |        `- 0.0040 getenv  <frozen os>:773
+               |     |           `- 0.0040 _Environ.get  <frozen _collections_abc>:771
+               |     `- 0.0095 _resolve_camera_settings  web/__init__.py:408
+               |        `- 0.0095 resolve_camera_settings  web/camera.py:105
+               `- 0.0831 _requested_printer_index  web/__init__.py:426
+                  |- 0.0596 _GeneratorContextManager.__enter__  contextlib.py:132
+                  |  `- 0.0591 AnkerConfigManager._borrow  cli/config.py:43
+                  |     `- 0.0591 counting_load  bench_flask.py:137
+                  |        `- 0.0586 AnkerConfigManager.load  cli/config.py:76
+                  |           |- 0.0486 load  json/__init__.py:274
+                  |           |     [3 frames hidden]  json
+                  |           |        0.0456 JSONDecoder.raw_decode  json/decoder.py:343
+                  |           |        `- 0.0391 AnkerConfigManager._load_json  cli/config.py:57
+                  |           |           |- 0.0281 Config.from_dict  cli/model.py:237
+                  |           |           |  |- 0.0101 default_timelapse_config  cli/model.py:52
+                  |           |           |  |  `- 0.0051 Unix.user_config_path  platformdirs/api.py:280
+                  |           |           |  `- 0.0080 merge_dict_defaults  cli/model.py:108
+                  |           |           `- 0.0095 Printer.from_dict  cli/model.py:184
+                  |           |              `- 0.0060 Printer.from_dict  cli/model.py:128
+                  |           `- 0.0065 AnkerConfigManager.config_path  cli/config.py:54
+                  `- 0.0190 AnkerConfigManager.open  cli/config.py:106
+                     `- 0.0180 Config.__init__  <string>:2
+                        `- 0.0120 default_timelapse_config  cli/model.py:52
+                           |- 0.0050 Unix.user_config_path  platformdirs/api.py:280
+                           `- 0.0040 getenv  <frozen os>:773
+                              `- 0.0040 _Environ.get  <frozen _collections_abc>:771
+            0.0917 Flask.preprocess_request  flask/app.py:1271
+            `- 0.0887 _block_unsupported_device  web/__init__.py:6064
+               `- 0.0857 _requested_printer_index  web/__init__.py:426
+                  |- 0.0597 _GeneratorContextManager.__enter__  contextlib.py:132
+                  |  `- 0.0597 AnkerConfigManager._borrow  cli/config.py:43
+                  |     `- 0.0592 counting_load  bench_flask.py:137
+                  |        `- 0.0592 AnkerConfigManager.load  cli/config.py:76
+                  |           |- 0.0501 load  json/__init__.py:274
+                  |           |     [3 frames hidden]  json
+                  |           |        0.0471 JSONDecoder.raw_decode  json/decoder.py:343
+                  |           |        `- 0.0396 AnkerConfigManager._load_json  cli/config.py:57
+                  |           |           |- 0.0316 Config.from_dict  cli/model.py:237
+                  |           |           |  |- 0.0140 default_timelapse_config  cli/model.py:52
+                  |           |           |  |  |- 0.0085 Unix.user_config_path  platformdirs/api.py:280
+                  |           |           |  |  |     [3 frames hidden]  platformdirs, pathlib
+                  |           |           |  |  `- 0.0040 getenv  <frozen os>:773
+                  |           |           |  |     `- 0.0040 _Environ.get  <frozen _collections_abc>:771
+                  |           |           |  `- 0.0086 merge_dict_defaults  cli/model.py:108
+                  |           |           `- 0.0070 Printer.from_dict  cli/model.py:184
+                  |           |              `- 0.0045 Printer.from_dict  cli/model.py:128
+                  |           `- 0.0040 PosixPath.exists  pathlib.py:1230
+                  `- 0.0225 AnkerConfigManager.open  cli/config.py:106
+                     `- 0.0215 Config.__init__  <string>:2
+                        `- 0.0180 default_timelapse_config  cli/model.py:52
+                           |- 0.0100 Unix.user_config_path  platformdirs/api.py:280
+                           |     [2 frames hidden]  pathlib
+                           `- 0.0045 getenv  <frozen os>:773
+

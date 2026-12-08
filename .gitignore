@@ -62,6 +62,9 @@ venv/
 .ruff_cache/
 .pytest_cache/
 .mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
 
 # --- Large regenerable benchmark fixtures -------------------------------------------
 *.gcode

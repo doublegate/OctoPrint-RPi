@@ -1,0 +1,20 @@
+Follow-up to #123 / #124. The two Home Assistant binary sensors don't report anything useful today:
+
+- **`mqtt_connected` never turns on.** `worker_start()` calls `update_state(mqtt_connected=True)` right after `self._ha.start()`. The HA client connects with `connect_async()`, so `_connected` is still `False` at that point and `update_state()` returns without caching or publishing anything. The value is lost and HA keeps showing `off`.
+- **Even when it gets through, it means "ankerctl reached a broker", not "the printer is talking".** With a local broker (or once #124 keeps the HA bridge up), the broker accepts the connection while the printer is powered off, so the sensor would sit at `on` with no printer.
+- **`pppp_connected` is declared and published but never updated anywhere,** so it is always `off`.
+
+### Changes
+- `HomeAssistantService.update_state()` keeps the cached state up to date while the broker link is still coming up. `_on_connect()` publishes the cached state once connected, so early updates aren't lost.
+- `MqttQueue`: `mqtt_connected` turns `on` with the first message received from the printer and `off` in `worker_stop()`. `worker_start()` no longer sets it on broker connect.
+- `PPPPService` reports `pppp_connected` to the HA bridge when the PPPP link is established and when the worker stops. PPPP is on demand (video, uploads), so this shows whether that link is up right now. The report is best effort and safe on a half-initialised service.
+
+### Tests
+Three new tests, one per change. Each fails without the fix and passes with it. The full suite passes apart from two `test_print_history.py` prune tests, which also fail on current `master` without this change.
+
+Independent of #124 and #126. It merges cleanly with both; the only overlap is new tests appended to the end of `tests/test_mqttqueue_service.py`. I'm running all three together on 1.11.1 with an M5, a local broker and a smart plug that powers the printer off between jobs.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_0192MDTnidT5qCCiCrLTYKeh
+

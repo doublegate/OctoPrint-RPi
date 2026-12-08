@@ -1,0 +1,15 @@
+39	C901   	[ ] complex-structure
+38	SIM105 	[ ] suppressible-exception
+16	SIM117 	[-] multiple-with-statements
+14	B904   	[ ] raise-without-from-inside-except
+ 8	SIM102 	[ ] collapsible-if
+ 6	PERF401	[ ] manual-list-comprehension
+ 6	SIM115 	[ ] open-file-with-context-handler
+ 5	SIM108 	[ ] if-else-block-instead-of-if-exp
+ 5	B007   	[ ] unused-loop-control-variable
+ 4	SIM114 	[*] if-with-same-arms
+ 2	PIE808 	[*] unnecessary-range-start
+ 1	PIE810 	[ ] multiple-starts-ends-with
+ 1	SIM103 	[ ] needless-bool
+Found 145 errors.
+[*] 13 fixable with `--fix` (46 unsafe fixes available with `--fix --unsafe-fixes`).

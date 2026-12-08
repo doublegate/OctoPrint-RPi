@@ -8,7 +8,7 @@ and freeze the v3.0.0 breaking-change list.
 ## Sources
 
 - Beta feedback from phase 20.
-- `private/reviews/agy-audit/viewpoints/features.md` (maintainer-only) and
+- [`viewpoints/features.md`](../../docs/reviews/agy-audit/viewpoints/features.md) and
   [`fork-survey`](../../docs/reviews/fork-survey/index.md): anything still open in
   [`traceability.md`](../traceability.md).
 

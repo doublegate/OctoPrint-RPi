@@ -19,14 +19,14 @@ its own Blueprint).
 
 ## Sources
 
-- `private/reviews/agy-audit/viewpoints/features.md` (maintainer-only): FEAT-04 (complete
+- [`viewpoints/features.md`](../../docs/reviews/agy-audit/viewpoints/features.md): FEAT-04 (complete
   OctoPrint REST compatibility: endpoint list, effort, security gate).
 - [`fork-survey`](../../docs/reviews/fork-survey/index.md) §5 item 2: sabrsorensen's
   Cura/OctoPrint compatibility branch; §4 its **rejected** parts (the unauthenticated app-key
   request endpoint, the `print="true"` default, the command-line clamp on `/api/printer/gcode`).
-- **Original report** (maintainer-only): `private/reviews/agy-audit/original/report-as-written.md`
+- **Original report**: [`original/report-as-written.md`](../../docs/reviews/agy-audit/original/report-as-written.md)
   (Viewpoint 7 and the Caddy-exemption notes in Viewpoint 3).
-- **Security** (maintainer-only until fixed): `private/reviews/agy-audit/viewpoints/security.md`,
+- **Security**: [`viewpoints/security.md`](../../docs/reviews/agy-audit/viewpoints/security.md),
   for what an exempted path exposes (relevant to which new paths may skip Caddy's prompt).
 - Today's slicer path: [`docs/operations/caddy-and-slicer-access.md`](../../docs/operations/caddy-and-slicer-access.md)
   (`/api/version` and `/api/files/local` only).

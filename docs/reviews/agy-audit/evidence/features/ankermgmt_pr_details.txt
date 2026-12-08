@@ -1,0 +1,183 @@
+========================================
+ANKERMGMT PR #174
+hint: if you need to wait for this pull request to be reviewed, merged, or closed before continuing, use this instead of polling:
+    gh event listen --resource https://github.com/Ankermgmt/ankermake-m5-protocol/pull/174 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1
+  - It prints the first event as a JSON line on stdout and exits; run it again to wait for the next one.
+  - Add `--timeout` to stop waiting after a while, for example `--timeout 30m`; it then exits with status 8.
+  - Events carry no details; read the pull request to see what changed.
+  - It misses changes made before it starts, so read the pull request once it is running.
+  - See `gh event listen --help` for other event types.
+  - Event subscriptions are in preview and may not be enabled for your account.
+TITLE: Fixed Video Output and stabilised PPPP connection
+STATE: open
+AUTHOR: Django1982
+URL: https://github.com/Ankermgmt/ankermake-m5-protocol/pull/174
+CHANGED_FILES: 217 (+61135/-480)
+BODY:
+  ### What’s fixed
+  - PPPP uploads are stable now: metadata frame no longer double-NUL-terminated; AABB replies read under a lock (no more Pipe/EOF races).
+  - Web upload `/api/files/local` supports `print=false` (upload-only) and surfaces clearer PPPP error codes.
+  - File transfer handshake validates reply codes/timeouts; only sends `END` when `start_print=True`.
+  - PPPP/WebSocket stability and the earlier video fixes remain intact.
+
+  ### Verification
+  - Upload-only via `/api/files/local` → 200.
+  - Print upload via `/api/files/local` → 200 (verified live on the printer).
+
+--- FILES ---
+.docker-os-detect (+6/-0)
+.editorconfig (+2/-0)
+.env.example (+167/-0)
+.gitattributes (+4/-4)
+.github/FUNDING.yml (+15/-0)
+.github/ISSUE_TEMPLATE/bug_report.md (+34/-0)
+.github/ISSUE_TEMPLATE/feature_request.md (+19/-0)
+.github/dependabot.yml (+37/-0)
+.github/workflows/build-and-publish.yml (+287/-0)
+.github/workflows/ci.yml (+69/-0)
+.gitignore (+26/-0)
+.hintrc (+11/-0)
+.pep8 (+5/-0)
+.prettierrc (+8/-0)
+.tmp/tmp6y6jxlq8.jpg (+0/-0)
+.tmp/tmp7y50rgb8.jpg (+0/-0)
+.tmp/tmp9ib9vgi6.jpg (+0/-0)
+.tmp/tmp_lk006l4.jpg (+0/-0)
+.tmp/tmpeu6vt65j.jpg (+1/-0)
+.tmp/tmphvyqvlqg.jpg (+1/-0)
+.tmp/tmpofdeire9.jpg (+1/-0)
+.tmp/tmpwqrb7quh.jpg (+1/-0)
+AGENTS.md (+38/-0)
+CHANGELOG.md (+251/-0)
+CLAUDE.md (+967/-0)
+CODE_REVIEW_REPORT.md (+176/-0)
+Dockerfile (+42/-9)
+GEMINI.md (+113/-0)
+IMPLEMENTATION_PLAN.md (+86/-0)
+Makefile (+21/-0)
+hint: if you need to wait for this pull request to be reviewed, merged, or closed before continuing, use this instead of polling:
+    gh event listen --resource https://github.com/Ankermgmt/ankermake-m5-protocol/pull/174 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1
+  - It prints the first event as a JSON line on stdout and exits; run it again to wait for the next one.
+  - Add `--timeout` to stop waiting after a while, for example `--timeout 30m`; it then exits with status 8.
+  - Events carry no details; read the pull request to see what changed.
+  - It misses changes made before it starts, so read the pull request once it is running.
+  - See `gh event listen --help` for other event types.
+  - Event subscriptions are in preview and may not be enabled for your account.
+========================================
+ANKERMGMT PR #115
+hint: if you need to wait for this pull request to be reviewed, merged, or closed before continuing, use this instead of polling:
+    gh event listen --resource https://github.com/Ankermgmt/ankermake-m5-protocol/pull/115 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1
+  - It prints the first event as a JSON line on stdout and exits; run it again to wait for the next one.
+  - Add `--timeout` to stop waiting after a while, for example `--timeout 30m`; it then exits with status 8.
+  - Events carry no details; read the pull request to see what changed.
+  - It misses changes made before it starts, so read the pull request once it is running.
+  - See `gh event listen --help` for other event types.
+  - Event subscriptions are in preview and may not be enabled for your account.
+TITLE: chrivers/webserver-mainsail-rpc
+STATE: open
+AUTHOR: chrivers
+URL: https://github.com/Ankermgmt/ankermake-m5-protocol/pull/115
+CHANGED_FILES: 50 (+3453/-358)
+BODY:
+This PR is work-in-progress.
+
+Experimentally, we add support for the Moonraker API, allowing us to connect Mainsail to ankerctl. We can also use this API for printing from PrusaSlicer (and potentially other sources).
+
+--- FILES ---
+ankerctl.py (+1/-4)
+cli/config.py (+1/-1)
+cli/logfmt.py (+4/-1)
+cli/model.py (+45/-6)
+cli/util.py (+12/-0)
+libflagship/mqtt.py (+47/-0)
+libflagship/ppppapi.py (+4/-4)
+libflagship/seccode.py (+3/-3)
+requirements.txt (+5/-0)
+specification/mqtt.stf (+64/-0)
+static/tabs/print.html (+1/-1)
+static/tabs/setup.html (+2/-2)
+web/__init__.py (+58/-235)
+web/api/__init__.py (+0/-0)
+web/api/access.py (+38/-0)
+web/api/ankerctl.py (+84/-0)
+web/api/octoprint.py (+52/-0)
+web/api/ws.py (+56/-0)
+web/base.py (+82/-0)
+web/jsondb.py (+49/-0)
+web/lib/gcode.py (+23/-0)
+web/lib/gcodemeta/__init__.py (+39/-0)
+web/lib/gcodemeta/ankerslicer.py (+152/-0)
+web/lib/gcodemeta/prusaslicer.py (+142/-0)
+web/lib/gcodemeta/superslicer.py (+16/-0)
+web/lib/service.py (+176/-78)
+web/lib/trace.py (+30/-0)
+web/model.py (+119/-0)
+web/moonraker/__init__.py (+9/-0)
+web/moonraker/lib/updatemgr.py (+125/-0)
+hint: if you need to wait for this pull request to be reviewed, merged, or closed before continuing, use this instead of polling:
+    gh event listen --resource https://github.com/Ankermgmt/ankermake-m5-protocol/pull/115 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1
+  - It prints the first event as a JSON line on stdout and exits; run it again to wait for the next one.
+  - Add `--timeout` to stop waiting after a while, for example `--timeout 30m`; it then exits with status 8.
+  - Events carry no details; read the pull request to see what changed.
+  - It misses changes made before it starts, so read the pull request once it is running.
+  - See `gh event listen --help` for other event types.
+  - Event subscriptions are in preview and may not be enabled for your account.
+========================================
+ANKERMGMT PR #124
+hint: if you need to wait for this pull request to be reviewed, merged, or closed before continuing, use this instead of polling:
+    gh event listen --resource https://github.com/Ankermgmt/ankermake-m5-protocol/pull/124 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1
+  - It prints the first event as a JSON line on stdout and exits; run it again to wait for the next one.
+  - Add `--timeout` to stop waiting after a while, for example `--timeout 30m`; it then exits with status 8.
+  - Events carry no details; read the pull request to see what changed.
+  - It misses changes made before it starts, so read the pull request once it is running.
+  - See `gh event listen --help` for other event types.
+  - Event subscriptions are in preview and may not be enabled for your account.
+TITLE: Adding Default Webcam Method
+STATE: open
+AUTHOR: billyjbryant
+URL: https://github.com/Ankermgmt/ankermake-m5-protocol/pull/124
+CHANGED_FILES: 4 (+99/-12)
+BODY:
+### Description: 
+* Adding in method for returning the default webcam to `moonraker.rpc.server` as `server.webcams.list`. See https://moonraker.readthedocs.io/en/latest/web_api/#list-webcams
+* Populating db.json with default schema
+
+--- FILES ---
+db.json (+31/-0)
+web/base.py (+3/-7)
+web/moonraker/rpc/server/__init__.py (+35/-5)
+web/util.py (+30/-0)
+hint: if you need to wait for this pull request to be reviewed, merged, or closed before continuing, use this instead of polling:
+    gh event listen --resource https://github.com/Ankermgmt/ankermake-m5-protocol/pull/124 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1
+  - It prints the first event as a JSON line on stdout and exits; run it again to wait for the next one.
+  - Add `--timeout` to stop waiting after a while, for example `--timeout 30m`; it then exits with status 8.
+  - Events carry no details; read the pull request to see what changed.
+  - It misses changes made before it starts, so read the pull request once it is running.
+  - See `gh event listen --help` for other event types.
+  - Event subscriptions are in preview and may not be enabled for your account.
+=== ANKERMGMT RECENT ISSUES (updated desc) ===
+177 [ISSUE] 2026-11-12 update readme to mention maintained forks (https://github.com/Ankermgmt/ankermake-m5-protocol/issues/177)
+174 [PR] 2026-09-30 Fixed Video Output and stabilised PPPP connection (https://github.com/Ankermgmt/ankermake-m5-protocol/pull/174)
+173 [ISSUE] 2026-08-08 How to use Ankerctl in 2025 (including home assistant) (https://github.com/Ankermgmt/ankermake-m5-protocol/issues/173)
+167 [ISSUE] 2026-03-13 [BUG] `config import` fails because `AnkerMake` folder and "login.json" do not exist (https://github.com/Ankermgmt/ankermake-m5-protocol/issues/167)
+171 [ISSUE] 2025-09-09 [BUG] Using exiles in Podman, PPPP won't connect (https://github.com/Ankermgmt/ankermake-m5-protocol/issues/171)
+156 [ISSUE] 2025-06-21 PPPP not working (https://github.com/Ankermgmt/ankermake-m5-protocol/issues/156)
+161 [ISSUE] 2025-04-24 Support login for ankermake studio users (https://github.com/Ankermgmt/ankermake-m5-protocol/issues/161)
+142 [ISSUE] 2025-02-07 [BUG] pppp is not connecting to the printer (https://github.com/Ankermgmt/ankermake-m5-protocol/issues/142)
+166 [ISSUE] 2025-01-07 [BUG] No ankerctl directory created in AppData\local, no IP in login.json (https://github.com/Ankermgmt/ankermake-m5-protocol/issues/166)
+170 [ISSUE] 2024-12-06 TypeError: field() got an unexpected keyword argument 'kw_only' (https://github.com/Ankermgmt/ankermake-m5-protocol/issues/170)
+164 [ISSUE] 2024-07-25 [BUG] Printer shows wrong ip when i import the login.json (https://github.com/Ankermgmt/ankermake-m5-protocol/issues/164)
+165 [ISSUE] 2024-07-20 [HELP] I seem to have messed up windowsapp permissions for python. (https://github.com/Ankermgmt/ankermake-m5-protocol/issues/165)
+130 [ISSUE] 2024-07-11 Home assistant integration (https://github.com/Ankermgmt/ankermake-m5-protocol/issues/130)
+151 [ISSUE] 2024-07-11 [BUG] Is there a way to use this without needing to install the windows AnkerMaker software? (https://github.com/Ankermgmt/ankermake-m5-protocol/issues/151)
+163 [ISSUE] 2024-07-10 [HELP] How to create a login file on home assistant - check if you are logged in (https://github.com/Ankermgmt/ankermake-m5-protocol/issues/163)
+=== RECENTLY PUSHED FORKS OF DJANGO1982 ===
+ronschaeffer/ankermake-m5-protocol pushed=2026-11-27 stars=0 url=https://github.com/ronschaeffer/ankermake-m5-protocol
+CrsMthw/ankermake-m5-protocol pushed=2026-10-12 stars=0 url=https://github.com/CrsMthw/ankermake-m5-protocol
+meowteusz/ankermake-m5-protocol pushed=2026-10-08 stars=0 url=https://github.com/meowteusz/ankermake-m5-protocol
+sdb9696/ankermake-m5-protocol pushed=2026-09-30 stars=0 url=https://github.com/sdb9696/ankermake-m5-protocol
+sabrsorensen/ankermake-m5-protocol pushed=2026-06-14 stars=0 url=https://github.com/sabrsorensen/ankermake-m5-protocol
+P0k3sm0t/ankermake-m5-protocol pushed=2026-11-16 stars=1 url=https://github.com/P0k3sm0t/ankermake-m5-protocol
+boinger/ankermake-m5-protocol pushed=2026-05-26 stars=0 url=https://github.com/boinger/ankermake-m5-protocol
+takumasugino0413-boop/ankermake-m5-protocol pushed=2026-03-10 stars=0 url=https://github.com/takumasugino0413-boop/ankermake-m5-protocol
+treitmayr/ankermake-m5-protocol pushed=2026-03-14 stars=0 url=https://github.com/treitmayr/ankermake-m5-protocol

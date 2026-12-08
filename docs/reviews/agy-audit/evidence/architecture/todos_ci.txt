@@ -1,0 +1,17 @@
+ankerctl-plugin/skills/protocol-dev/SKILL.md:48:    "commandType": MqttMsgType.ZZ_MQTT_CMD_XXX.value,
+ankerctl-plugin/skills/protocol-dev/SKILL.md:53:response = client.await_response(MqttMsgType.ZZ_MQTT_CMD_XXX)
+examples/web_login_test.py:5:from Cryptodome.Cipher import AES
+examples/web_login_test.py:6:from Cryptodome.PublicKey import ECC
+examples/web_login_test.py:7:from Cryptodome.Util.Padding import pad
+examples/weblogin_debug.py:5:from Cryptodome.Cipher import AES
+examples/weblogin_debug.py:6:from Cryptodome.PublicKey import ECC
+examples/weblogin_debug.py:7:from Cryptodome.Util.Padding import pad
+libflagship/logincache.py:6:import Cryptodome.Cipher.AES
+libflagship/logincache.py:37:    aes = Cryptodome.Cipher.AES.new(key=key, mode=Cryptodome.Cipher.AES.MODE_ECB)
+libflagship/megajank.py:1:import Cryptodome.Util.Padding
+libflagship/megajank.py:2:import Cryptodome.Cipher.AES
+libflagship/megajank.py:12:    aes = Cryptodome.Cipher.AES.new(key=key, iv=iv, mode=Cryptodome.Cipher.AES.MODE_CBC)
+libflagship/megajank.py:13:    pmsg = Cryptodome.Util.Padding.pad(msg, block_size=16)
+libflagship/megajank.py:19:    aes = Cryptodome.Cipher.AES.new(key=key, iv=iv, mode=Cryptodome.Cipher.AES.MODE_CBC)
+libflagship/megajank.py:21:    msg = Cryptodome.Util.Padding.unpad(pmsg, block_size=16)
+requirements.txt:3:pycryptodomex==3.23.0

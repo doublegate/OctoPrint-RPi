@@ -11,10 +11,10 @@ cloud in the path.
   local-broker stack (NetworkManager access point, `dnsmasq`, `chrony`, `mosquitto`, systemd;
   commits `3546ef9`, `32105bb`, `348f419`) and FORK-03 (the offline stack's TLS health check).
 - The fork's existing `docker-compose_offline.yaml`, `offline/mosquitto/`, `offline/setup-certs.sh`.
-- `private/reviews/agy-audit/viewpoints/operations.md` (maintainer-only): OPS-19 (offline
+- [`viewpoints/operations.md`](../../docs/reviews/agy-audit/viewpoints/operations.md): OPS-19 (offline
   stack hardening), OPS-22
   (certificate pinning fragility).
-- **Original report** (maintainer-only): `private/reviews/agy-audit/original/report-as-written.md`
+- **Original report**: [`original/report-as-written.md`](../../docs/reviews/agy-audit/original/report-as-written.md)
   (Viewpoint 6, offline MQTT stack row of the deployment matrix).
 - Protocol reference: bigminer `documentation/printer-findings.md` and bobbyb's capture notes
   (fork survey §5 item 9).

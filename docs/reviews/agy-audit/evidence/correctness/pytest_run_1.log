@@ -1,0 +1,72 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.1.1, pluggy-1.7.0
+cachedir: <scratch>/agy-scratch/vp2/pytest_cache
+rootdir: <scratch>/agy-audit-wt
+configfile: pyproject.toml
+testpaths: tests
+collected 540 items
+
+tests/test_amtypes_and_service_mqtt.py ...                               [  0%]
+tests/test_ankerctl_cli.py ....................                          [  4%]
+tests/test_apprise_client.py ......                                      [  5%]
+tests/test_camera_helpers.py .....                                       [  6%]
+tests/test_cli_config.py ...........                                     [  8%]
+tests/test_cli_login_and_logfmt.py ......                                [  9%]
+tests/test_cli_pppp.py .......                                           [ 10%]
+tests/test_cli_util.py ..................                                [ 14%]
+tests/test_crypto_and_seccode.py ....                                    [ 14%]
+tests/test_filament_api.py ...............                               [ 17%]
+tests/test_filament_store.py .......                                     [ 18%]
+tests/test_homeassistant_service.py .............                        [ 21%]
+tests/test_httpapi.py .................................                  [ 27%]
+tests/test_model.py ...                                                  [ 27%]
+tests/test_mqttqueue_service.py ........................................ [ 35%]
+....................................................                     [ 45%]
+tests/test_print_history.py ........................                     [ 49%]
+tests/test_printer_media_history_api.py ................................ [ 55%]
+..........                                                               [ 57%]
+tests/test_protocol_mqtt.py ....                                         [ 57%]
+tests/test_protocol_pppp.py ...........                                  [ 60%]
+tests/test_reports_video_and_webserver.py ..........                     [ 61%]
+tests/test_security_validation.py ...s.sss.s...ssss.......ssssss.....    [ 68%]
+tests/test_service_crash_recovery.py ......................              [ 72%]
+tests/test_service_framework.py ...........                              [ 74%]
+tests/test_service_recovery_paths.py ......................              [ 78%]
+tests/test_settings_and_notifications_api.py .............               [ 80%]
+tests/test_static_data_guards.py .                                       [ 81%]
+tests/test_timelapse_service.py ...................................      [ 87%]
+tests/test_web_config_and_filetransfer.py ........                       [ 89%]
+tests/test_web_helpers_and_api.py ..................................     [ 95%]
+tests/test_websockets_and_debug.py .........................             [100%]
+
+=============================== warnings summary ===============================
+tests/test_homeassistant_service.py::test_homeassistant_reload_and_state_publish
+tests/test_homeassistant_service.py::test_homeassistant_publish_discovery_emits_expected_entities
+tests/test_homeassistant_service.py::test_homeassistant_ha_web_urls_use_resolved_api_key
+tests/test_homeassistant_service.py::test_homeassistant_on_connect_and_light_command
+tests/test_homeassistant_service.py::test_homeassistant_reload_restarts_on_config_change
+tests/test_homeassistant_service.py::test_homeassistant_disconnect_and_publish_failures_are_non_fatal
+tests/test_homeassistant_service.py::test_homeassistant_reload_config_survives_bad_port_type
+tests/test_homeassistant_service.py::test_register_mjpeg_camera_idempotency_matches_own_entry
+tests/test_homeassistant_service.py::test_rapid_reconnect_no_thread_leak
+  <scratch>/agy-audit-wt/web/service/homeassistant.py:183: DeprecationWarning: Callback API version 1 is deprecated, update to latest version
+    self._client = paho_mqtt.Client(paho_mqtt.CallbackAPIVersion.VERSION1, client_id=f"ankerctl-{self._printer_sn}", clean_session=True)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_security_validation.py:23: Pending security coverage: timelapse download path traversal
+SKIPPED [1] tests/test_security_validation.py:23: Pending security coverage: G-code filename escaping in rendered UI
+SKIPPED [1] tests/test_security_validation.py:23: Pending security coverage: printer name escaping in rendered UI
+SKIPPED [1] tests/test_security_validation.py:23: Pending security coverage: oversized G-code upload request
+SKIPPED [1] tests/test_security_validation.py:23: Pending security coverage: upload rate validation in settings/update routes
+SKIPPED [1] tests/test_security_validation.py:23: Pending security coverage: maximum filament profile name length
+SKIPPED [1] tests/test_security_validation.py:23: Pending security coverage: filament temperature bounds validation
+SKIPPED [1] tests/test_security_validation.py:23: Pending security coverage: multi-command raw G-code policy
+SKIPPED [1] tests/test_security_validation.py:23: Pending security coverage: printer name control-character sanitization
+SKIPPED [1] tests/test_security_validation.py:23: Pending security coverage: CSRF enforcement when that feature exists
+SKIPPED [1] tests/test_security_validation.py:23: Pending security coverage: rate limiting when that feature exists
+SKIPPED [1] tests/test_security_validation.py:23: Pending security coverage: environment value shell-metacharacter handling
+SKIPPED [1] tests/test_security_validation.py:23: Pending security coverage: log directory permissions across platforms
+SKIPPED [1] tests/test_security_validation.py:23: Pending security coverage: config file permissions across platforms
+SKIPPED [1] tests/test_security_validation.py:23: Pending security coverage: timelapse temp-file cleanup on failure
+================= 525 passed, 15 skipped, 9 warnings in 21.91s =================

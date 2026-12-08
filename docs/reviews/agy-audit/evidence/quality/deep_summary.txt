@@ -1,0 +1,313 @@
+
+================================================================================
+1. FFMPEG RESOLUTION & SUBPROCESS CALL SITES
+================================================================================
+  ankerctl.py:463: "ffplay" from the ffmpeg program suite.
+  web/__init__.py:336: def _ffmpeg_path():
+  web/__init__.py:337: found = shutil.which("ffmpeg")
+  web/__init__.py:341: cached = getattr(_ffmpeg_path, "_cached", None)
+  web/__init__.py:350: if "ffmpeg.exe" in files:
+  web/__init__.py:351: candidate = os.path.join(root, "ffmpeg.exe")
+  web/__init__.py:352: _ffmpeg_path._cached = candidate
+  web/__init__.py:358: def _ffmpeg_available():
+  web/__init__.py:359: return _ffmpeg_path() is not None
+  web/__init__.py:364: SNAPSHOT_FFMPEG_TIMEOUT_SEC = 30
+  web/__init__.py:1546: subprocess.Popen([opener, str(path)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+  web/__init__.py:2906: show_camera_ffmpeg_warning = bool(
+  web/__init__.py:2931: show_camera_ffmpeg_warning=show_camera_ffmpeg_warning,
+  web/__init__.py:2932: ffmpeg_available=_ffmpeg_available(),
+  web/__init__.py:3509: ffmpeg_path = _ffmpeg_path()
+  web/__init__.py:3510: integration["ffmpeg_available"] = bool(ffmpeg_path)
+  web/__init__.py:4537: ffmpeg_path = _ffmpeg_path()
+  web/__init__.py:4538: if not ffmpeg_path:
+  web/__init__.py:4539: raise RuntimeError("ffmpeg not installed")
+  web/__init__.py:4552: ffmpeg_path,
+  web/__init__.py:4557: timeout=SNAPSHOT_FFMPEG_TIMEOUT_SEC,
+  web/__init__.py:4581: except subprocess.TimeoutExpired:
+  web/__init__.py:4600: """Start the VideoQueue and wait for frames before ffmpeg connects.
+  web/__init__.py:4649: ffmpeg_path = _ffmpeg_path()
+  web/__init__.py:4650: if not ffmpeg_path:
+  web/__init__.py:4651: return {"error": "ffmpeg not installed"}, 500
+  web/__init__.py:4670: ffmpeg_path,
+  web/__init__.py:4698: ffmpeg_path = _ffmpeg_path()
+  web/__init__.py:4699: if not ffmpeg_path:
+  web/__init__.py:4700: return {"error": "ffmpeg not installed"}, 500
+  web/__init__.py:4703: ffmpeg_path,
+  web/__init__.py:4756: except subprocess.TimeoutExpired:
+  web/__init__.py:4761: return {"error": f"Snapshot could not run ffmpeg: {err}"}, 500
+  web/__init__.py:6134: # API endpoints and /video are accessed by programmatic clients (HA, ffmpeg,
+  web/camera.py:12: """Remove embedded credentials from URLs in ffmpeg error output."""
+  web/camera.py:252: def _run_ffmpeg_snapshot(ffmpeg_path, input_url, output_path, *, timeout, input_args=None, format_hint=None, scale=None)
+  web/camera.py:261: cmd = [ffmpeg_path, "-loglevel", "error", "-nostdin", "-y"]
+  web/camera.py:269: result = subprocess.run(
+  web/camera.py:271: stdout=subprocess.PIPE,
+  web/camera.py:272: stderr=subprocess.PIPE,
+  web/camera.py:311: def open_external_mjpeg_stream(ffmpeg_path, input_url, *, scale=None):
+  web/camera.py:317: ffmpeg_path,
+  web/camera.py:331: return subprocess.Popen(
+  web/camera.py:333: stdout=subprocess.PIPE,
+  web/camera.py:334: stderr=subprocess.DEVNULL,
+  web/camera.py:335: stdin=subprocess.DEVNULL,
+  web/camera.py:338: raise CameraCaptureError(f"External camera stream could not start ffmpeg: {exc}") from exc
+  web/camera.py:341: def open_printer_mjpeg_stream(ffmpeg_path, video_url, *, fps=5, scale=None, quality=5, extra_headers: str | None = None)
+  web/camera.py:344: ffmpeg_path, "-loglevel", "error", "-nostdin",
+  web/camera.py:359: return subprocess.Popen(
+  web/camera.py:361: stdout=subprocess.PIPE,
+  web/camera.py:362: stderr=subprocess.DEVNULL,
+  web/camera.py:363: stdin=subprocess.DEVNULL,
+  web/camera.py:366: raise CameraCaptureError(f"Printer MJPEG stream could not start ffmpeg: {exc}") from exc
+  web/camera.py:444: except subprocess.TimeoutExpired:
+  web/camera.py:452: ffmpeg_path,
+  web/camera.py:472: _run_ffmpeg_snapshot(
+  web/camera.py:473: ffmpeg_path,
+  web/camera.py:492: _run_ffmpeg_snapshot(
+  web/camera.py:493: ffmpeg_path,
+  web/notifications.py:331: ffmpeg_path = web._ffmpeg_path()
+  web/notifications.py:332: if not ffmpeg_path:
+  web/notifications.py:333: log.warning("Apprise snapshot skipped: ffmpeg not available")
+  web/notifications.py:377: ffmpeg_path,
+  web/notifications.py:394: subprocess.SubprocessError,
+  web/notifications.py:396: subprocess.TimeoutExpired,
+  web/service/timelapse.py:31: def _resolve_ffmpeg_path():
+  web/service/timelapse.py:32: """Find ffmpeg using the same fallback path as the web snapshot route."""
+  web/service/timelapse.py:34: from web import _ffmpeg_path as web_ffmpeg_path  # Lazy import avoids circular deps
+  web/service/timelapse.py:35: ffmpeg_path = web_ffmpeg_path()
+  web/service/timelapse.py:36: if ffmpeg_path:
+  web/service/timelapse.py:37: return ffmpeg_path
+  web/service/timelapse.py:39: log.debug(f"Timelapse: web ffmpeg lookup unavailable: {err}")
+  web/service/timelapse.py:40: return shutil.which("ffmpeg")
+  web/service/timelapse.py:516: # Assemble outside the lock (ffmpeg can take a while)
+  web/service/timelapse.py:542: if not _resolve_ffmpeg_path():
+  web/service/timelapse.py:543: log.warning("Timelapse: ffmpeg not available, skipping")
+  web/service/timelapse.py:655: # Assemble outside the lock — ffmpeg can take up to 120 s
+  web/service/timelapse.py:754: # Assemble outside the lock — ffmpeg can take up to 120 s
+  web/service/timelapse.py:806: """Capture a single frame using ffmpeg."""
+  web/service/timelapse.py:809: ffmpeg_path = _resolve_ffmpeg_path()
+  web/service/timelapse.py:810: if not ffmpeg_path:
+  web/service/timelapse.py:811: log.warning("Timelapse: ffmpeg not available, skipping snapshot")
+  web/service/timelapse.py:825: # Pass the key via HTTP header so it never lands in ffmpeg's argv/URL
+  web/service/timelapse.py:850: ffmpeg_path,
+  web/service/timelapse.py:870: except subprocess.TimeoutExpired:
+  web/service/timelapse.py:886: log.warning(f"Timelapse: snapshot could not run ffmpeg: {err}")
+  web/service/timelapse.py:888: # Always restore light even if ffmpeg timed out or raised an exception
+  web/service/timelapse.py:1283: ffmpeg_path = _resolve_ffmpeg_path()
+  web/service/timelapse.py:1284: if not ffmpeg_path:
+  web/service/timelapse.py:1285: log.warning("Timelapse: ffmpeg not available, skipping assembly")
+  web/service/timelapse.py:1289: result = subprocess.run(
+  web/service/timelapse.py:1291: ffmpeg_path, "-loglevel", "error", "-nostdin", "-y",
+  web/service/timelapse.py:1298: stdout=subprocess.PIPE,
+  web/service/timelapse.py:1299: stderr=subprocess.PIPE,
+  web/service/timelapse.py:1313: except (subprocess.TimeoutExpired, OSError) as err:
+
+================================================================================
+2. ENV VAR PARSING PATTERNS (BOOL / INT / FLOAT)
+================================================================================
+
+  Pattern [== "true" (strict)] (2 sites):
+    web/__init__.py:5833: return {"debug_mode": os.getenv("ANKERCTL_DEV_MODE", "false").lower() == "true"}
+    web/__init__.py:5839: if os.getenv("ANKERCTL_DEV_MODE", "false").lower() == "true":
+
+  Pattern [in ("true","1","yes")] (4 sites):
+    cli/model.py:54: "enabled": os.getenv("TIMELAPSE_ENABLED", "false").lower() in ("true", "1", "yes"),
+    cli/model.py:57: "save_persistent": os.getenv("TIMELAPSE_SAVE_PERSISTENT", "true").lower() in ("true", "1", "yes"),
+    cli/model.py:69: "enabled": os.getenv("HA_MQTT_ENABLED", "false").lower() in ("true", "1", "yes"),
+    cli/model.py:83: "allow_legacy_swap": os.getenv("FILAMENT_ALLOW_LEGACY_SWAP", "false").lower() in ("true", "1", "yes"),
+
+================================================================================
+3. ROUTE BOILERPLATE COUNTS IN web/__init__.py
+================================================================================
+  _requested_printer_index()         :  62
+  borrow_mqtt(...)                   :  46
+  borrow_pppp(...)                   :   1
+  borrow_videoqueue(...)             :   4
+  Service unavailable 503            :  20
+  request.get_json(silent=True)      :  24
+  jsonify({error...})                :  20
+  return {"error": ...}              : 190
+  getattr(..., is_printing)          :  15
+  os.getenv(...)                     :  17
+  except Exception                   :  43
+
+  TOTAL decorated routes/hooks (including nested): 97
+    HTTP routes: 87 | WebSocket routes: 5 | Hooks/context_processors: 5
+    [DEV/HOOK] L5841-L5846 ( 6 LOC) app_api_debug_state                      :: app.get('/api/debug/state')
+    [DEV/HOOK] L5849-L5858 (10 LOC) app_api_debug_config                     :: app.post('/api/debug/config')
+    [DEV/HOOK] L5861-L5873 (13 LOC) app_api_debug_simulate                   :: app.post('/api/debug/simulate')
+    [DEV/HOOK] L5876-L5881 ( 6 LOC) app_api_debug_logs_list                  :: app.get('/api/debug/logs')
+    [DEV/HOOK] L5884-L5907 (24 LOC) app_api_debug_logs_content               :: app.get('/api/debug/logs/<filename>')
+    [DEV/HOOK] L5910-L5919 (10 LOC) app_api_debug_services                   :: app.get('/api/debug/services')
+    [DEV/HOOK] L5922-L5927 ( 6 LOC) app_api_debug_service_restart            :: app.post('/api/debug/services/<name>/restart')
+    [DEV/HOOK] L5930-L5948 (19 LOC) app_api_debug_service_test               :: app.post('/api/debug/services/<name>/test')
+    [DEV/HOOK] L5951-L5963 (13 LOC) app_api_debug_bed_leveling               :: app.get('/api/debug/bed-leveling')
+    [DEV/HOOK] L5966-L5978 (13 LOC) app_api_debug_printer_report             :: app.get('/api/debug/printer-report/<name>')
+    [DEV/HOOK] L5982-L5996 (15 LOC) add_security_headers                     :: app.after_request
+    [DEV/HOOK] L6053-L6061 ( 9 LOC) _require_printer_for_control             :: app.before_request
+    [DEV/HOOK] L6065-L6087 (23 LOC) _block_unsupported_device                :: app.before_request
+    [DEV/HOOK] L6112-L6182 (71 LOC) _check_api_key                           :: app.before_request
+
+================================================================================
+4. EXHAUSTIVE TEST COUPLING TO web/__init__.py
+================================================================================
+Total monkeypatch/mock.patch calls on web/app: 195
+  Private (_*): 47 calls across 22 unique symbols
+  Public:       148 calls across 70 unique symbols
+
+  Top monkeypatched symbols on web/app:
+    service.mqtt.time.monotonic                     :  15
+    service.timelapse._resolve_ffmpeg_path          :  10
+    _ffmpeg_path                                    :   8
+    camera.capture_camera_snapshot_to_file          :   7
+    service.timelapse.threading.Thread              :   7
+    _log_dir                                        :   6
+    _filament_swap_start_background                 :   4
+    service.homeassistant.paho_mqtt                 :   4
+    service.video.time.monotonic                    :   4
+    service.timelapse.time.sleep                    :   4
+    get_video_service                               :   3
+    service.mqtt.MqttQueue                          :   3
+    service.video.time.sleep                        :   3
+    service.pppp.cli.pppp.probe_printer_ip          :   3
+    service.pppp.cli.pppp.lan_search                :   3
+    service.filetransfer.cli.pppp.pppp_open         :   3
+    set_printer_light_state                         :   3
+    service.pppp.probe_pppp                         :   3
+    webserver                                       :   2
+    _wait_for_filament_swap_home                    :   2
+    _wait_for_filament_swap_motion                  :   2
+    _wait_for_filament_swap_z_lift                  :   2
+    _wait_for_filament_service_nozzle_target        :   2
+    service.mqtt.app.record_printer_alert           :   2
+    service.mqtt.time.sleep                         :   2
+    _probe_printer_storage_files                    :   2
+    _fetch_remote_image                             :   2
+    _video_has_recent_frame                         :   2
+    _read_printer_report                            :   2
+    service.filetransfer.FileTransferService        :   2
+    service.pppp.PPPPService                        :   2
+    service.filetransfer.extract_layer_count        :   2
+    service.filetransfer.patch_gcode_time           :   2
+    service.filetransfer.cli.pppp.pppp_send_file    :   2
+    config.cli.config.import_config_from_server     :   2
+    config.cli.config.fetch_config_by_login         :   2
+    platform.current_platform                       :   2
+    platform.os.path.expandvars                     :   2
+    platform.os.path.isdir                          :   2
+    platform.os.path.isfile                         :   2
+    platform.os.listdir                             :   2
+    platform.autodetect_login_path                  :   2
+    _ffmpeg_available                               :   2
+    time.time                                       :   2
+    _maybe_start_pppp_probe                         :   2
+
+  Direct imports/attribute refs to web._* private symbols: 36 refs across 31 symbols
+    _filament_service_temp                          :   3
+    _format_filament_swap_command                   :   2
+    _api_key_fingerprint                            :   2
+    _maybe_start_pppp_probe                         :   2
+    _read_bed_leveling_grid                         :   1
+    _read_printer_report                            :   1
+    _read_printer_settings_summary                  :   1
+    _PROTECTED_GET_PATHS                            :   1
+    _AccessLogNoiseFilter                           :   1
+    _ConsoleLogBuffer                               :   1
+    _PrinterAlertBuffer                             :   1
+    _build_command_group                            :   1
+    _build_filament_move_gcode                      :   1
+    _clean_printer_report_output                    :   1
+    _configure_request_limits                       :   1
+    _deep_update                                    :   1
+    _env_int                                        :   1
+    _extract_report_commands                        :   1
+    _filament_service_length                        :   1
+    _format_signed_mm                               :   1
+    _hotend_nozzle_max_c                            :   1
+    _probe_printer_storage_files                    :   1
+    _parse_z_offset_mm                              :   1
+    _resolve_apprise                                :   1
+    _safe_same_site_redirect_target                 :   1
+    _serialize_z_offset_state                       :   1
+    _set_printer_z_offset                           :   1
+    _z_offset_mm_to_steps                           :   1
+    _z_offset_steps_to_mm                           :   1
+    _pppp_probe_interval                            :   1
+    _validate_ws_auth                               :   1
+
+  Coupling per test file (unique web symbols touched):
+    tests/test_web_helpers_and_api.py                 :  31 unique (25 private)
+    tests/test_reports_video_and_webserver.py         :  19 unique ( 6 private)
+    tests/test_websockets_and_debug.py                :  19 unique ( 6 private)
+    tests/test_filament_api.py                        :  13 unique (10 private)
+    tests/test_service_recovery_paths.py              :  12 unique ( 0 private)
+    tests/test_web_config_and_filetransfer.py         :  12 unique ( 0 private)
+    tests/test_timelapse_service.py                   :  11 unique ( 1 private)
+    tests/test_printer_media_history_api.py           :   9 unique ( 4 private)
+    tests/test_mqttqueue_service.py                   :   8 unique ( 0 private)
+    tests/test_security_validation.py                 :   6 unique ( 3 private)
+    tests/test_settings_and_notifications_api.py      :   5 unique ( 1 private)
+    tests/test_apprise_client.py                      :   4 unique ( 3 private)
+    tests/test_service_framework.py                   :   4 unique ( 0 private)
+    tests/test_homeassistant_service.py               :   3 unique ( 0 private)
+    tests/test_service_crash_recovery.py              :   3 unique ( 0 private)
+    tests/test_ankerctl_cli.py                        :   1 unique ( 0 private)
+    tests/test_camera_helpers.py                      :   1 unique ( 0 private)
+
+================================================================================
+5. static/ankersrv.js FETCH / AJAX / ERROR HANDLING & DOMAIN MAP
+================================================================================
+fetch() sites: 58 | $.ajax/get/post: 0 | XMLHttpRequest: 0
+  parses JSON error with string fallback                 :  32
+  no resp.ok check or silent catch                       :  13
+  checks resp.ok with custom/status message              :  10
+  data.error || statusText (HTTP/2 blank fallback)       :   3
+
+  Fetch sites using statusText:
+    L5423: const resp = await fetch(withActivePrinterQuery("/api/settings/timelapse"), {
+    L5499: const resp = await fetch("/api/settings/mqtt", {
+    L5907: const resp = await fetch(`/api/debug/services/${encodeURIComponent(name)}/restart`, {
+
+  Major comments in static/ankersrv.js (indent <= 4):
+    L1498: // MQTT staleness tracking for Reconnect button
+    L2767: // ------------------------------------------------------------------
+    L2768: // Bed Level Map — shared rendering utilities
+    L2770: // ------------------------------------------------------------------
+    L2887: // ------------------------------------------------------------------
+    L2888: // Bed Level Map — Setup > Tools card
+    L2889: // ------------------------------------------------------------------
+    L3223: // Wire up Setup > Tools bed level buttons
+    L3237: // Delegate delete buttons in snapshot list
+    L3243: // Initialize snapshot UI on page load
+    L3689: // Reload the per-printer hotend setting when the active printer changes (navbar switch).
+    L4006: // File upload
+    L4027: // Custom text input
+    L4058: // Enter key in textarea sends
+    L4222: // Initialize Chart.js (only if available)
+    L4315: // Time window selector
+    L4500: // Load on tab switch — use native addEventListener because Cash.js splits
+    L4519: // When the active printer changes (navbar switch), reset filter to "active" and reload.
+    L5110: // Load on tab show; auto-refresh every 15 s while active.
+    L5357: // Delete timelapse (list button or player delete button)
+    L6856: // Sort button
+    L6869: // Search input
+    L7122: // Save button: create or update
+    L7166: // Scarf sub-section toggle
+    L7172: // Wipe sub-section toggle
+    L7178: // Load when tab becomes active
+    L7191: // Printer selector — switch active printer from the navbar dropdown
+
+================================================================================
+6. FilamentStore LOCKING AUDIT vs PrintHistory
+================================================================================
+  FilamentStore.__init__                     L298-L302 | _connect=False | _lock=True 
+  FilamentStore._open_connection             L304-L315 | _connect=False | _lock=False
+  FilamentStore._connect                     L318-L328 | _connect=False | _lock=False
+  FilamentStore.close                        L330-L338 | _connect=False | _lock=True 
+  FilamentStore._recreate_db_after_corruption L340-L359 | _connect=False | _lock=False
+  FilamentStore._init_db                     L361-L379 | _connect=False | _lock=True 
+  FilamentStore._migrate_schema              L381-L434 | _connect=False | _lock=False
+  FilamentStore._seed_defaults               L436-L444 | _connect=False | _lock=False
+  FilamentStore.list_all                     L446-L453 | _connect=True  | _lock=True 
+  FilamentStore.get                          L455-L462 | _connect=True  | _lock=True 
+  FilamentStore.create                       L464-L489 | _connect=True  | _lock=True 
+  FilamentStore.update                       L491-L518 | _connect=True  | _lock=True 
+  FilamentStore.delete                       L520-L527 | _connect=True  | _lock=True 
+  FilamentStore.duplicate                    L529-L539 | _connect=False | _lock=False

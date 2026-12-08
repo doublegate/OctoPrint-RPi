@@ -1,0 +1,77 @@
+
+In <scratch>/agy-audit-wt/docker-import.sh line 34:
+                docker cp -L "${name}" ${CONTAINER}:/tmp
+                                       ^----------^ SC2086 (info): Double quote to prevent globbing and word splitting.
+
+Did you mean:
+                docker cp -L "${name}" "${CONTAINER}":/tmp
+
+
+In <scratch>/agy-audit-wt/docker-import.sh line 35:
+                if docker exec -it ${CONTAINER} /app/ankerctl.py -k config import /tmp/login.json; then
+                                   ^----------^ SC2086 (info): Double quote to prevent globbing and word splitting.
+
+Did you mean:
+                if docker exec -it "${CONTAINER}" /app/ankerctl.py -k config import /tmp/login.json; then
+
+
+In <scratch>/agy-audit-wt/docker-import.sh line 37:
+                    docker restart ${CONTAINER}
+                                   ^----------^ SC2086 (info): Double quote to prevent globbing and word splitting.
+
+Did you mean:
+                    docker restart "${CONTAINER}"
+
+
+In <scratch>/agy-audit-wt/hassio-addon/run.sh line 55:
+export FLASK_HOST="$(json_get flask_host '"0.0.0.0"')"
+       ^--------^ SC2155 (warning): Declare and assign separately to avoid masking return values.
+
+
+In <scratch>/agy-audit-wt/hassio-addon/run.sh line 56:
+export FLASK_PORT="$(json_get flask_port 4470)"
+       ^--------^ SC2155 (warning): Declare and assign separately to avoid masking return values.
+
+
+In <scratch>/agy-audit-wt/hassio-addon/run.sh line 70:
+export PRINTER_INDEX="$(json_get printer_index 0)"
+       ^-----------^ SC2155 (warning): Declare and assign separately to avoid masking return values.
+
+
+In <scratch>/agy-audit-wt/hassio-addon/run.sh line 73:
+export UPLOAD_RATE_MBPS="$(json_get upload_rate_mbps 10)"
+       ^--------------^ SC2155 (warning): Declare and assign separately to avoid masking return values.
+
+
+In <scratch>/agy-audit-wt/hassio-addon/run.sh line 76:
+export TIMELAPSE_ENABLED="$(json_bool timelapse_enabled)"
+       ^---------------^ SC2155 (warning): Declare and assign separately to avoid masking return values.
+
+
+In <scratch>/agy-audit-wt/hassio-addon/run.sh line 77:
+export TIMELAPSE_INTERVAL_SEC="$(json_get timelapse_interval_sec 30)"
+       ^--------------------^ SC2155 (warning): Declare and assign separately to avoid masking return values.
+
+
+In <scratch>/agy-audit-wt/hassio-addon/run.sh line 84:
+export APPRISE_ENABLED="$(json_bool apprise_enabled)"
+       ^-------------^ SC2155 (warning): Declare and assign separately to avoid masking return values.
+
+
+In <scratch>/agy-audit-wt/hassio-addon/run.sh line 95:
+export HA_MQTT_ENABLED="$(json_bool ha_mqtt_enabled)"
+       ^-------------^ SC2155 (warning): Declare and assign separately to avoid masking return values.
+
+
+In <scratch>/agy-audit-wt/hassio-addon/run.sh line 96:
+export HA_MQTT_HOST="$(json_get ha_mqtt_host '"localhost"')"
+       ^----------^ SC2155 (warning): Declare and assign separately to avoid masking return values.
+
+
+In <scratch>/agy-audit-wt/hassio-addon/run.sh line 97:
+export HA_MQTT_PORT="$(json_get ha_mqtt_port 1883)"
+       ^----------^ SC2155 (warning): Declare and assign separately to avoid masking return values.
+
+For more information:
+  https://www.shellcheck.net/wiki/SC2155 -- Declare and assign separately to ...
+  https://www.shellcheck.net/wiki/SC2086 -- Double quote to prevent globbing ...

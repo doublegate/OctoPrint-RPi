@@ -1,0 +1,43 @@
+[34;1m[[32;1m*[34;1m][m Diffing 3 of 3 templates
+[34;1m[[32;1m*[34;1m][m   libflagship/amtypes.py           unchanged (updating timestamp)
+--- libflagship/mqtt.py (existing)
++++ libflagship/mqtt.py (compiled)
+@@ -82,7 +82,7 @@
+     size       : u16le # length of packet, including header and checksum (minimum 65).
+     m3         : u8 # Magic constant: 5
+     m4         : u8 # Magic constant: 1
+-    m5         : u8 # Magic constant: 2
++    m5         : u8 # Magic constant: 2 (AnkerMake M5) or 1 (AnkerMake M5C)
+     m6         : u8 # Magic constant: 5
+     m7         : u8 # Magic constant: 'F'
+     packet_type: MqttPktType # Packet type
+[34;1m[[32;1m*[34;1m][m   libflagship/mqtt.py              modified
+--- libflagship/pppp.py (existing)
++++ libflagship/pppp.py (compiled)
+@@ -330,13 +330,9 @@
+ class _Duid:
+ 
+     @classmethod
+-    def from_string(cls, duid_str):
+-        try:
+-            prefix, serial, check = duid_str.split("-")
+-            serial = int(serial)
+-        except ValueError as exc:
+-            raise ValueError("Invalid DUID format, expected PREFIX-SERIAL-CHECK") from exc
+-        return cls(prefix, serial, check)
++    def from_string(cls, str):
++        prefix, serial, check = str.split("-")
++        return cls(prefix, int(serial), check)
+ 
+     def __str__(self):
+         return f"{self.prefix}-{self.serial:06}-{self.check}"
+@@ -1191,3 +1187,4 @@
+     Type.CLOSE                : PktClose,
+     Type.REPORT_SESSION_READY : PktSessionReady,
+ }
++
+[34;1m[[32;1m*[34;1m][m   libflagship/pppp.py              modified
+[34;1m[[32;1m*[34;1m][m Diffing 1 of 1 templates
+[34;1m[[32;1m*[34;1m][m   static/libflagship.js            unchanged (updating timestamp)
+=== PYTHON DIFF (-f -d) AFTER STRIPPING INVALID INLINE COMMENTS ===
+=== JS DIFF (-f -d) AFTER STRIPPING INVALID INLINE COMMENTS ===

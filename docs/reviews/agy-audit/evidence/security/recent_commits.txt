@@ -1,0 +1,15 @@
+2d176d6 fix(web): bind browser sessions to the API key in force
+1856632 fix(history): hold the store lock inside _connect()
+a8910f2 fix(web): keep API-key logins across browser restarts
+45d0914 docs: curate AGENTS.md under agy's 24 KB limit and 200 lines
+90b18c3 docs: final pass on AGENTS.md, CHANGELOG and .gitignore
+b7f9efe docs: consolidate CLAUDE.md and GEMINI.md into AGENTS.md under Master-Claude
+33b9019 docs(agents): record the flaky print-history test on Python 3.10
+b1a94e4 Merge: adopt Django1982 tree as this fork's baseline
+30694a3 chore: gitignore login.json, correct stale AGENTS.md, note fork in CHANGELOG
+5446567 docs: rewrite README and retarget fork identity to doublegate
+e97f92b docs(agents): record the CI path-filter contract and its two preconditions
+cdea542 ci: skip multi-arch image builds for documentation-only changes
+1848a95 docs(agents): record verified CI behavior and the fork Actions gate
+15759fb fix(ci): gate release creation on tag refs instead of any push
+cbcb9af ci: add workflow_dispatch trigger and allow manual runs to publish

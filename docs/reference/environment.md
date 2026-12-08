@@ -8,6 +8,7 @@ writes it; secrets are generated once and kept on re-runs. Names only below; nev
 |---|---|---|
 | `FLASK_HOST` | `127.0.0.1` | bind address; keep it on loopback behind Caddy |
 | `FLASK_PORT` | `4470` | web server port |
+| `ANKERCTL_TRUST_PROXY` | `true` | from 1.12: trust Caddy's `X-Forwarded-*` headers (one hop), so the session cookie is HTTPS-only and the wrong-key lockout (10 per minute per client, never for signed-in browsers) applies per client; set it only when ankerctl is reachable solely through the proxy |
 | `FLASK_SECRET_KEY` | *generated secret* | signs session cookies; changing it logs out every browser |
 | `FLASK_PERMANENT_SESSION_LIFETIME` | *unset* (365 days) | browser login lifetime in seconds |
 | `ANKERCTL_API_KEY` | *generated secret* | required for every write and for slicers; changing it logs out every browser and needs the slicer updated |

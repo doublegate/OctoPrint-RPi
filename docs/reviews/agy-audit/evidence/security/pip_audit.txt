@@ -1,0 +1,15 @@
+=== PIP-AUDIT requirements.txt ===
+Found 1 known vulnerability in 1 package
+Name       Version ID                  Fix Versions
+---------- ------- ------------------- ------------
+setuptools 84.0.0  GHSA-xmj3-9gf7-h52w 84.1.0
+
+=== PIP-AUDIT site-packages ===
+Found 1 known vulnerability in 1 package
+Name       Version ID                  Fix Versions
+---------- ------- ------------------- ------------
+setuptools 84.0.0  GHSA-xmj3-9gf7-h52w 84.1.0
+
+Name      Skip Reason
+--------- -------------------------------------------------------------------------
+transwarp Dependency not found on PyPI and could not be audited: transwarp (0.12.0)

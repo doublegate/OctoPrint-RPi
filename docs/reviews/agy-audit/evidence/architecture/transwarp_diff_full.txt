@@ -1,0 +1,21 @@
+Traceback (most recent call last):
+  File "<string>", line 11, in <module>
+  File "<scratch>/venv/lib/python3.11/site-packages/transwarp/cmdline/__init__.py", line 30, in main
+    compiler.compile()
+  File "<scratch>/venv/lib/python3.11/site-packages/transwarp/cmdline/compiler.py", line 40, in compile
+    data = transwarp.parser.parse(self.files)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/venv/lib/python3.11/site-packages/transwarp/parser/__init__.py", line 103, in parse
+    blocks, fields, consts = parser.parse_block()
+                             ^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/venv/lib/python3.11/site-packages/transwarp/parser/__init__.py", line 80, in parse_block
+    _blocks, _fields, _consts = self.parse_block(level=level + 1)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/venv/lib/python3.11/site-packages/transwarp/parser/__init__.py", line 68, in parse_block
+    consts.append(Const(const.group(2), Const.parse(const.group(3)), comment=comment))
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/venv/lib/python3.11/site-packages/transwarp/parser/const.py", line 8, in parse
+    return int(text, 0)
+           ^^^^^^^^^^^^
+ValueError: invalid literal for int() with base 0: '0x6a4  # alias for APP_CMD_MAKER_SET_PAYLOAD — used for JSON command payloads'
+=== PYTHON DIFF (-f -d) ===

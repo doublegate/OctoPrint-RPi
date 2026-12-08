@@ -1,0 +1,36 @@
+101	BLE001 	[ ] blind-except
+ 93	LOG015 	[ ] root-logger-call
+ 37	I001   	[*] unsorted-imports
+ 26	S110   	[ ] try-except-pass
+ 17	PLW1508	[ ] invalid-envvar-default
+ 16	SIM117 	[-] multiple-with-statements
+ 13	F401   	[-] unused-import
+  8	SIM102 	[ ] collapsible-if
+  8	PLR1730	[*] if-stmt-min-max
+  7	UP017  	[*] datetime-timezone-utc
+  7	TRY401 	[ ] verbose-log-message
+  6	SIM115 	[ ] open-file-with-context-handler
+  4	SIM114 	[*] if-with-same-arms
+  3	RUF046 	[ ] unnecessary-cast-to-int
+  2	UP034  	[*] extraneous-parentheses
+  2	G201   	[ ] logging-exc-info
+  2	RUF012 	[ ] mutable-class-default
+  2	UP024  	[*] os-error-alias
+  2	UP031  	[ ] printf-string-formatting
+  2	UP022  	[ ] replace-stdout-stderr
+  2	PLW1510	[ ] subprocess-run-without-check
+  2	PIE808 	[*] unnecessary-range-start
+  2	F841   	[ ] unused-variable
+  1	G010   	[*] logging-warn
+  1	PIE810 	[ ] multiple-starts-ends-with
+  1	SIM103 	[ ] needless-bool
+  1	EXE001 	[ ] shebang-not-executable
+  1	PLR1722	[ ] sys-exit-alias
+  1	S112   	[ ] try-except-continue
+  1	F821   	[ ] undefined-name
+  1	C408   	[ ] unnecessary-collection-call
+  1	RUF022 	[*] unsorted-dunder-all
+  1	RUF059 	[ ] unused-unpacked-variable
+  1	TRY201 	[ ] verbose-raise
+Found 375 errors.
+[*] 82 fixable with `--fix` (14 unsafe fixes available with `--fix --unsafe-fixes`).

@@ -7,10 +7,10 @@ Assistant and the Moonraker layer all consume, so no client depends on page-rend
 
 ## Sources
 
-- **Original report** (maintainer-only): `private/reviews/agy-audit/original/report-as-written.md`
+- **Original report**: [`original/report-as-written.md`](../../docs/reviews/agy-audit/original/report-as-written.md)
   (Viewpoint 1 module map; Viewpoint 4 websocket fan-out costs).
-- `private/reviews/agy-audit/viewpoints/architecture.md` (maintainer-only) (route and
-  service layout) and `private/reviews/agy-audit/viewpoints/performance.md` (maintainer-only)
+- [`viewpoints/architecture.md`](../../docs/reviews/agy-audit/viewpoints/architecture.md) (route and
+  service layout) and [`viewpoints/performance.md`](../../docs/reviews/agy-audit/viewpoints/performance.md)
   (PERF-10: per-tab websocket thread fan-out).
 - Phase 6's Blueprint layout and phase 9's OctoPrint layer (the v2 API sits beside it).
 

@@ -1,0 +1,67 @@
+Discovered env helpers: ['_env_int']
+
+=== EXACT ENV AUDIT (code=62, .env.example=40, config.md=61) ===
+In CODE, NOT in .env.example:
+  ANKERCTL_CONSOLE_BUFFER_LINES: [('web/__init__.py', 570, 'helper:_env_int')]
+  ANKERCTL_MQTT_CA_CERT: [('cli/model.py', 11, 'string_literal')]
+  ANKERCTL_PRINTER_ALERT_BUFFER_SIZE: [('web/__init__.py', 594, 'helper:_env_int')]
+  FILAMENT_ALLOW_LEGACY_SWAP: [('cli/model.py', 83, 'os.getenv')]
+  FILAMENT_MANUAL_SWAP_PREHEAT_TEMP_C: [('cli/model.py', 84, 'os.getenv')]
+  FILAMENT_QUICK_MOVE_LENGTH_MM: [('cli/model.py', 85, 'os.getenv')]
+  FILAMENT_SERVICE_TARGET_ACK_TIMEOUT_S: [('web/__init__.py', 1144, 'os.getenv')]
+  FILAMENT_SERVICE_TEMP_MAX_AGE_S: [('web/__init__.py', 1148, 'os.getenv')]
+  FILAMENT_SWAP_COOLDOWN_DELAY_S: [('web/__init__.py', 1140, 'os.getenv')]
+  FILAMENT_SWAP_HOME_PAUSE_S: [('cli/model.py', 89, 'os.getenv'), ('web/__init__.py', 1136, 'os.getenv')]
+  FILAMENT_SWAP_HOME_READY_TEMP_C: [('web/__init__.py', 1135, 'os.getenv')]
+  FILAMENT_SWAP_HOME_SETTLE_S: [('cli/model.py', 91, 'os.getenv'), ('web/__init__.py', 1138, 'os.getenv')]
+  FILAMENT_SWAP_LOAD_LENGTH_MM: [('cli/model.py', 88, 'os.getenv')]
+  FILAMENT_SWAP_MOTION_SETTLE_S: [('web/__init__.py', 1141, 'os.getenv')]
+  FILAMENT_SWAP_PARK_MIN_TRAVEL_MM: [('web/__init__.py', 1142, 'os.getenv')]
+  FILAMENT_SWAP_PRIME_LENGTH_MM: [('cli/model.py', 86, 'os.getenv')]
+  FILAMENT_SWAP_UNLOAD_LENGTH_MM: [('cli/model.py', 87, 'os.getenv')]
+  FLASK_PERMANENT_SESSION_LIFETIME: [('web/__init__.py', 626, 'in os.environ')]
+  HA_BASE_URL: [('cli/model.py', 76, 'os.getenv'), ('web/service/homeassistant.py', 141, 'os.getenv')]
+  HA_TOKEN: [('cli/model.py', 77, 'os.getenv'), ('web/service/homeassistant.py', 142, 'os.getenv')]
+  PRINTER_INDEX: [('web/__init__.py', 5791, 'os.getenv')]
+  UPLOAD_MAX_FORM_MEMORY_KB: [('web/__init__.py', 556, 'helper:_env_int')]
+  UPLOAD_MAX_FORM_PARTS: [('web/__init__.py', 557, 'helper:_env_int')]
+In .env.example, NOT in CODE:
+  ANKERCTL_PRINT_CONTROLS: line (62, '1')
+In CODE, NOT in docs/agents/configuration.md:
+  FLASK_PERMANENT_SESSION_LIFETIME: [('web/__init__.py', 626, 'in os.environ')]
+In docs/agents/configuration.md, NOT in CODE:
+
+=== CLI COMMANDS (24) ===
+  L91 main: ["click.group(context_settings=dict(help_option_names=['-h', '--help']))", "click.option('--pppp-dump', required=False, metavar='<file.log>', type=click.Path(), help='Enable logging of PPPP data to <file.log>')", "click.option('--insecure', '-k', is_flag=True, help='Disable TLS certificate validation')", "click.option('--mqtt-ca-cert', envvar=cli.model.MQTT_CA_CERT_ENVVAR, type=click.Path(exists=True), default=None, help='Path to CA certificate for local MQTT broker TLS verification')", "click.option('--verbose', '-v', count=True, help='Increase verbosity')", "click.option('--quiet', '-q', count=True, help='Decrease verbosity')", "click.option('--printer', '-p', type=click.IntRange(min=0), default=environ.get('PRINTER_INDEX') or 0, help='Select printer number')", 'click.pass_context']
+  L131 mqtt: ["main.group('mqtt', help='Low-level mqtt api access')", 'pass_env']
+  L147 mqtt_monitor: ["mqtt.command('monitor')", "click.option('--command-topics', is_flag=True, help='Also subscribe to app-to-printer command/query topics when broker ACLs permit it.')", "click.option('--sniff-topics', is_flag=True, help='Also subscribe to broad app-to-printer topic wildcards when broker ACLs permit it.')", 'pass_env']
+  L184 mqtt_send: ["mqtt.command('send')", "click.argument('command-type', type=cli.util.EnumType(MqttMsgType), required=True, metavar='<cmd>')", "click.argument('args', type=cli.util.json_key_value, nargs=-1, metavar='[key=value] ...')", "click.option('--force', '-f', default=False, is_flag=True, help='Allow dangerous commands')", 'pass_env']
+  L245 mqtt_file_list_probe: ["mqtt.command('file-list-probe')", "click.option('--source', type=click.Choice(['onboard', 'usb']), default='onboard', show_default=True, help='Storage source to probe when --value is not provided.')", "click.option('--value', 'source_value', type=int, default=None, help='Raw value for ZZ_MQTT_CMD_FILE_LIST_REQUEST. value=1 probes printer storage; any non-1 value probes alternate storage such as USB/thumb drive.')", "click.option('--timeout', '-t', type=float, default=10.0, show_default=True, help='Seconds to wait for the first response.')", "click.option('--window', '-w', type=float, default=3.0, show_default=True, help='Seconds to keep collecting after the first response.')", 'pass_env']
+  L282 mqtt_rename_printer: ["mqtt.command('rename-printer')", "click.argument('newname', type=str, required=True, metavar='<newname>')", 'pass_env']
+  L310 mqtt_gcode_dump: ["mqtt.command('gcode-dump')", "click.argument('gcode', required=True)", "click.option('--window', '-w', default=3.0, show_default=True, help='Seconds to keep collecting after first response')", "click.option('--drain', '-d', default=0, show_default=True, help='After main response, send this many M114 drain probes to read accumulated ring-buffer output. Useful for long commands like M503 when no print is running.')", 'pass_env']
+  L358 mqtt_gcode: ["mqtt.command('gcode')", 'pass_env']
+  L388 pppp: ["main.group('pppp', help='Low-level pppp api access')"]
+  L393 pppp_lan_search: ["pppp.command('lan-search')", 'pass_env']
+  L415 pppp_print_file: ["pppp.command('print-file')", "click.argument('file', required=True, type=click.File('rb'), metavar='<file>')", "click.option('--no-act', '-n', is_flag=True, help='Test upload only (do not print)')", "click.option('--upload-rate-mbps', type=int, default=None, help='Upload rate limit in Mbps (choices: 5, 10, 25, 50, 100)')", 'pass_env']
+  L458 pppp_capture_video: ["pppp.command('capture-video')", "click.argument('file', required=True, type=click.File('wb'), metavar='<output.h264>')", "click.option('--max-size', '-m', required=True, type=cli.util.FileSizeType(), help='Stop capture at this size (kb, mb, gb, etc)')", 'pass_env']
+  L492 http: ["main.group('http', help='Low-level http api access')"]
+  L498 http_calc_check_code: ["http.command('calc-check-code')", "click.argument('duid', required=True)", "click.argument('mac', required=True)"]
+  L514 http_calc_sec_code: ["http.command('calc-sec-code')", "click.argument('duid', required=True)", "click.argument('mac', required=True)"]
+  L577 config: ["main.group('config', help='View and update configuration')", 'click.pass_context']
+  L589 config_decode: ["config.command('decode')", "click.argument('fd', required=False, type=click.File('rb'), metavar='path/to/login.json')", "click.option('--show-secrets', is_flag=True, help='Print full auth_token/user_id instead of redacting them')", 'pass_env']
+  L612 config_import: ["config.command('import')", "click.argument('fd', required=False, type=click.File('rb'), metavar='path/to/login.json')", 'pass_env']
+  L639 config_login: ["config.command('login')", "click.argument('country', required=False, metavar='[COUNTRY (2 letter code)]')", "click.argument('email', required=False)", "click.argument('password', required=False)", 'pass_env']
+  L716 config_show: ["config.command('show')", 'pass_env']
+  L758 config_set_password: ["config.command('set-password')", "click.argument('key', required=False)", 'pass_env']
+  L782 config_remove_password: ["config.command('remove-password')", 'pass_env']
+  L792 webserver: ["main.group('webserver', help='Built-in webserver support')", 'pass_env']
+  L800 webserver_run: ["webserver.command('run', help='Run ankerctl webserver')", "click.option('--host', default='127.0.0.1', envvar='FLASK_HOST', help='Network interface to bind to')", "click.option('--port', default=4470, envvar='FLASK_PORT', help='Port to bind to')", 'pass_env']
+
+=== DEAD JS TOP-LEVEL FUNCTIONS (2) ===
+  ('static/ankersrv.js', 91, 'getPercentage')
+  ('static/ankersrv.js', 6146, 'dbgRefreshBedLevel')
+
+=== UNMATCHED JS API/WS URLS (0) ===
+
+=== _PROTECTED_GET_PATHS (26) ===
+  ['/api/ankerctl/server/reload', '/api/camera/frame', '/api/camera/stream', '/api/console/logs', '/api/debug/logs', '/api/debug/services', '/api/debug/state', '/api/filaments', '/api/filaments/service/swap', '/api/files/printer/thumbnail', '/api/history', '/api/notifications/settings', '/api/printer/bed-leveling', '/api/printer/bed-leveling/last', '/api/printer/runtime-state', '/api/printer/settings-summary', '/api/printer/z-offset', '/api/printers', '/api/settings/camera', '/api/settings/filament-service', '/api/settings/filament-service/advanced', '/api/settings/mqtt', '/api/settings/timelapse', '/api/snapshot', '/api/timelapse-snapshots', '/api/timelapses']

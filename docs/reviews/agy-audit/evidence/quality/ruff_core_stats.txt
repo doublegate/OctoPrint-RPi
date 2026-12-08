@@ -1,0 +1,46 @@
+130	BLE001 	[ ] blind-except
+ 95	I001   	[*] unsorted-imports
+ 93	LOG015 	[ ] root-logger-call
+ 34	F401   	[-] unused-import
+ 33	S110   	[ ] try-except-pass
+ 18	SIM117 	[-] multiple-with-statements
+ 17	PLW1508	[ ] invalid-envvar-default
+ 16	PLR2044	[*] empty-comment
+ 13	PIE790 	[*] unnecessary-placeholder
+ 11	UP017  	[*] datetime-timezone-utc
+ 11	EXE001 	[ ] shebang-not-executable
+  9	TRY401 	[ ] verbose-log-message
+  8	SIM102 	[ ] collapsible-if
+  8	PLR1730	[*] if-stmt-min-max
+  8	SIM115 	[ ] open-file-with-context-handler
+  7	PLR1722	[ ] sys-exit-alias
+  6	F841   	[ ] unused-variable
+  4	SIM114 	[*] if-with-same-arms
+  4	S112   	[ ] try-except-continue
+  3	F541   	[*] f-string-missing-placeholders
+  3	RUF012 	[ ] mutable-class-default
+  3	RUF046 	[ ] unnecessary-cast-to-int
+  2	UP034  	[*] extraneous-parentheses
+  2	G201   	[ ] logging-exc-info
+  2	PLR0402	[*] manual-from-import
+  2	UP024  	[*] os-error-alias
+  2	UP031  	[ ] printf-string-formatting
+  2	UP022  	[ ] replace-stdout-stderr
+  2	PLW1510	[ ] subprocess-run-without-check
+  2	PIE808 	[*] unnecessary-range-start
+  2	RUF059 	[ ] unused-unpacked-variable
+  1	E722   	[ ] bare-except
+  1	B009   	[*] get-attr-with-constant
+  1	W605   	[*] invalid-escape-sequence
+  1	G010   	[*] logging-warn
+  1	PIE810 	[ ] multiple-starts-ends-with
+  1	SIM103 	[ ] needless-bool
+  1	F821   	[ ] undefined-name
+  1	C408   	[ ] unnecessary-collection-call
+  1	UP012  	[*] unnecessary-encode-utf8
+  1	RET501 	[*] unnecessary-return-none
+  1	RUF022 	[*] unsorted-dunder-all
+  1	PLR1711	[*] useless-return
+  1	TRY201 	[ ] verbose-raise
+Found 565 errors.
+[*] 205 fixable with `--fix` (25 unsafe fixes available with `--fix --unsafe-fixes`).

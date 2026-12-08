@@ -10,7 +10,7 @@ and ship v2.0.0 to GitHub and to the Pi.
 - Every phase file in this folder (each lists the defaults it deferred to v2.0.0).
 - [`traceability.md`](../traceability.md): nothing may be open against Train 1 except items
   explicitly moved to Train 2.
-- **Original report** (maintainer-only): `private/reviews/agy-audit/original/report-as-written.md`
+- **Original report**: [`original/report-as-written.md`](../../docs/reviews/agy-audit/original/report-as-written.md)
   (Appendix B, the audit's remediation roadmap; check nothing was missed).
 
 ## Sprint 12.1: breaking changes

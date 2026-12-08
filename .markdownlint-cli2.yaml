@@ -21,5 +21,9 @@ ignores:
   - "node_modules/**"
   - ".github/AGY-REVIEWER.md"   # vendored verbatim from the reviewer template
   - "docs/reviews/fork-survey/**"   # agy-authored report, kept as written
+  - "docs/reviews/agy-audit/report.md"   # agy-authored audit, published as written
+  - "docs/reviews/agy-audit/viewpoints/**"
+  - "docs/reviews/agy-audit/original/**"
+  - "docs/reviews/agy-audit/evidence/**"
   - "CODE_OF_CONDUCT.md"        # Contributor Covenant text, kept verbatim
   - "CLAUDE.local.md"           # git-ignored session notes
