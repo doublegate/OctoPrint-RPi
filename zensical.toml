@@ -43,6 +43,7 @@ nav = [
     { "Caddy and slicer access" = "operations/caddy-and-slicer-access.md" },
     { "Logging and redaction" = "operations/logging.md" },
     { "Backup and restore" = "operations/backup-and-restore.md" },
+    { "The AnkerMake cloud is gone" = "operations/cloud-gone.md" },
     { "Moving to a new SD card" = "operations/state-transplant.md" },
     { "Rebuilding on trixie" = "operations/rebuild-on-trixie.md" },
     { "Upgrades and rollback" = "operations/upgrades.md" },
