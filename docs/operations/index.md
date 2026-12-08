@@ -9,6 +9,7 @@ Runbooks for keeping the Pi healthy. Every change to the host goes through the
 | [Caddy and slicer access](caddy-and-slicer-access.md) | setting up a slicer, or changing what Caddy exempts |
 | [Logging and redaction](logging.md) | reading logs, or checking that no secret was logged |
 | [Backup and restore](backup-and-restore.md) | before an upgrade, or after losing the SD card |
+| [The AnkerMake cloud is gone](cloud-gone.md) | the cloud is down for good, or the account stops working |
 | [Upgrades and rollback](upgrades.md) | updating ankerctl, OctoPrint, the OS or this repository's scripts |
 | [Troubleshooting](troubleshooting.md) | something is not working |
 

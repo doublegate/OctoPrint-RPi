@@ -12,9 +12,31 @@
 
 Everything else is rebuilt by the provisioning script.
 
-## Today: a manual, encrypted copy
+## With ankerctl 1.13.0 or later: export and import
 
-Until v1.13.0 adds `ankerctl config export`, take an encrypted copy off the Pi. Stop ankerctl
+```sh
+ankerctl config export --output ankerctl-backup.zip --encrypt   # config, keys, history, filament
+ankerctl config import --input ankerctl-backup.zip               # no network call
+```
+
+- The archive holds the configuration (with the cloud-issued printer keys), `history.db` and
+  the filament profiles, created with mode 0600; the databases are copied with SQLite's
+  online backup API, so an export while printing is consistent.
+- `--encrypt` uses AES-256-GCM with a scrypt-derived key; the passphrase is prompted for or
+  read from `ANKERCTL_BACKUP_PASSPHRASE`. Store it in your password manager.
+- `import` refuses to replace an existing configuration without confirmation (`--yes` skips
+  it) and first archives the replaced one to `backups/pre-import-<time>.zip`.
+- The web UI has both under **Setup -> Account -> Backup and Restore**; web exports are always
+  encrypted and need an API key to be set.
+- Copy `/etc/ankerctl.env` separately (root-only, `sudo` on both sides): it holds the API key
+  and is not part of the archive.
+
+If the cloud is already gone, see [The AnkerMake cloud is gone](cloud-gone.md). Design:
+[cloud independence](../design/cloud-independence.md).
+
+## Before 1.13.0: a manual, encrypted copy
+
+On older ankerctl, take an encrypted copy off the Pi by hand. Stop ankerctl
 first so the SQLite files are consistent:
 
 ```sh
@@ -30,12 +52,3 @@ with `sudo` on both sides) before starting the service.
     Anker has stopped making 3D printers. If the AnkerMake cloud shuts down, the MQTT key and PPPP
     identity in `default.json` can no longer be fetched. Keep at least one encrypted copy off the
     Pi now ([cloud independence](../design/cloud-independence.md)).
-
-## From v1.13.0: export and import
-
-```sh
-ankerctl config export --output backup.tar.age      # config + consistent SQLite snapshots
-ankerctl config import --input backup.tar.age        # no cloud call; keeps the old config
-```
-
-The same is available in the web UI's Setup tab. Design: [cloud independence](../design/cloud-independence.md).

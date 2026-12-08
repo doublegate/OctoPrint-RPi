@@ -23,46 +23,46 @@ working at any time, and they are the only way ankerctl gets the printer's keys 
 
 ## Sprint 3.1: inventory and immediate backup
 
-- [ ] **T-03.1-01** Document exactly which values come from the cloud, which are needed for LAN
+- [x] **T-03.1-01** Document exactly which values come from the cloud, which are needed for LAN
       operation (MQTT key, PPPP DUID and key, printer IP), and which only the cloud uses.
       Output: `docs/reference/cloud-issued-credentials.md` (field names and purpose, no values).
-- [ ] **T-03.1-02** **Before any code:** make an encrypted offline backup of the Pi's current
+- [x] **T-03.1-02** **Before any code:** make an encrypted offline backup of the Pi's current
       `~/.config/ankerctl/default.json` (maintainer task: `age` or `gpg` symmetric, stored off
       the Pi). This protects the keys even if every later sprint slips. *Accept:* the backup
       decrypts on another machine; values never printed in a log or transcript.
 
 ## Sprint 3.2: export and restore (FEAT-12, OPS-18)
 
-- [ ] **T-03.2-01** FEAT-12 + OPS-18: `ankerctl config export --output <file>`: config plus `history.db` and
+- [x] **T-03.2-01** FEAT-12 + OPS-18: `ankerctl config export --output <file>`: config plus `history.db` and
       `filament.db` taken with the SQLite online backup API (not a file copy of a live WAL
       database), as one archive; optional passphrase encryption. *Accept:* export while
       printing produces a consistent restore (test with a writer thread).
-- [ ] **T-03.2-02** `ankerctl config import --input <file>` and a matching restore in the web
+- [x] **T-03.2-02** `ankerctl config import --input <file>` and a matching restore in the web
       UI's Setup tab, with no cloud call. Refuses to overwrite without confirmation; keeps the old
       config as a backup.
-- [ ] **T-03.2-03** Authenticated API endpoints for export and import (`POST`, CSRF-protected,
+- [x] **T-03.2-03** Authenticated API endpoints for export and import (`POST`, CSRF-protected,
       following phase 2's rules); never echo secret values back.
 
 ## Sprint 3.3: manual configuration (no cloud)
 
-- [ ] **T-03.3-01** `ankerctl config manual`: enter printer SN, MQTT key, PPPP DUID and key,
+- [x] **T-03.3-01** `ankerctl config manual`: enter printer SN, MQTT key, PPPP DUID and key,
       and LAN IP directly. Review bigminer's implementation, adopt or reimplement with
       attribution. Input validation for each field's format.
-- [ ] **T-03.3-02** The same in the Setup tab, as an "Offline / manual" option next to "Log in"
+- [x] **T-03.3-02** The same in the Setup tab, as an "Offline / manual" option next to "Log in"
       and "Import".
-- [ ] **T-03.3-03** Behavior without a cloud account: every feature that does not need the cloud
+- [x] **T-03.3-03** Behavior without a cloud account: every feature that does not need the cloud
       works, and the ones that do (firmware updates, cloud login, remote access) show a clear
       "requires the AnkerMake cloud" state instead of an error.
 
 ## Sprint 3.4: verify offline operation
 
-- [ ] **T-03.4-01** Test on the Pi with outbound access to the AnkerMake cloud blocked (temporary
+- [x] **T-03.4-01** Test on the Pi with outbound access to the AnkerMake cloud blocked (temporary
       `nftables` rule): restore from the export, then check printing from OrcaSlicer, camera,
       status and controls. Record what works and what does not in
       `docs/operations/cloud-independence.md`. The printer itself still talks to Anker's MQTT
       broker until phase 8; this test covers ankerctl's side.
-- [ ] **T-03.4-02** Runbook: "AnkerMake cloud is gone: what to do" in `docs/operations/`.
+- [x] **T-03.4-02** *(Published: [The AnkerMake cloud is gone](../../docs/operations/cloud-gone.md).)* Runbook: "AnkerMake cloud is gone: what to do" in `docs/operations/`.
 
 ## Sprint 3.5: release v1.13.0
 
-- [ ] Release ceremony from [`../README.md`](../README.md#release-ceremony-every-release-sprint).
+- [x] Release ceremony from [`../README.md`](../README.md#release-ceremony-every-release-sprint).

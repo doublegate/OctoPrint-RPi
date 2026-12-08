@@ -8,6 +8,24 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-08
+
+Paired with ankerctl 1.13.0, the cloud safety net: back up and restore the configuration with
+the cloud-issued printer keys, and set ankerctl up with no cloud account. No change to the
+provisioning script or templates.
+
+### Added
+
+- **Runbook: [The AnkerMake cloud is gone](docs/operations/cloud-gone.md)** (T-03.4-02): what
+  to back up while the cloud works, what keeps working without it (measured on the reference
+  Pi with the cloud blocked), and how to set up a new host from a backup or by hand.
+
+### Changed
+
+- **Backup and restore** now leads with `ankerctl config export` / `config import` and the
+  Setup tab's Backup and Restore; the manual `tar | age` copy remains for older ankerctl.
+- Phase 3 (v1.13.0) ticked; README status.
+
 ## [1.12.0] - 2026-12-08
 
 The first public release, paired with ankerctl 1.12.0 (the fork's security release). Everything
