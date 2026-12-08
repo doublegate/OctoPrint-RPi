@@ -1,6 +1,6 @@
 # ADR 0004: Let two OctoPrint-API paths skip Caddy's password prompt
 
-**Status:** accepted · **Date:** 2026-11-28
+**Status:** accepted, amended by [ADR 0008](0008-header-gated-slicer-exemption.md) · **Date:** 2026-11-28
 
 ## Context
 

@@ -49,11 +49,24 @@ rejected every slicer request before it reached ankerctl.
 
 ## Caddyfile change (live 2026-11-28)
 
-In `/etc/caddy/Caddyfile`, `basic_auth` now applies to everything except the two
-OctoPrint-API paths a slicer uses:
+In `/etc/caddy/Caddyfile`, `basic_auth` applies to everything except `/api/version` and the
+WebSockets under `/ws/*` (ankerctl authenticates those before the upgrade), and to
+uploads that carry no `X-Api-Key` header (so anonymous requests never reach ankerctl; see
+[ADR 0008](../design/adr/0008-header-gated-slicer-exemption.md)). Upload bodies are capped at
+105 MB:
 
 ```caddyfile
-@protected not path /api/version /api/files/local
+@protected {
+	not path /api/version
+	not path /ws/*
+	not {
+		path /api/files/local
+		header X-Api-Key *
+	}
+}
+request_body /api/files/local {
+	max_size 105MB
+}
 
 basic_auth @protected {
 	printer <bcrypt hash>
