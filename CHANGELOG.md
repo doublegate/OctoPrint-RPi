@@ -8,6 +8,18 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ## [Unreleased]
 
+## [1.13.2] - 2026-12-08
+
+Paired with ankerctl 1.13.2 (service restarts that wait disconnected and keep the page's live
+socket open). No change to the provisioning script or templates.
+
+### Changed
+
+- Troubleshooting: with ankerctl 1.13.1, once the MQTT back-off began, the console showed a
+  `GET /ws/mqtt` and `Service started while waiting for it to stop` about once a second; that
+  is fixed in 1.13.2, and the page now says so.
+- The README quick start installs ankerctl `v1.13.2` (it still named `v1.12.0`).
+
 ## [1.13.1] - 2026-12-08
 
 Paired with ankerctl 1.13.1 (quiet handling of a switched-off printer). No change to the
