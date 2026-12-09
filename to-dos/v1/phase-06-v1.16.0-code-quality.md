@@ -77,8 +77,10 @@ own pull request. A behavior bug found along the way gets its own ticket.
       `type ==`.
 - [ ] **T-06.5-06** QUAL-16: exclude generated `libflagship/` modules from lint, or fix the
       templates that produce `import *`.
-- [ ] **T-06.5-07** QUAL-10 follow-up: once v1.12.0 and v1.13.0 are merged into the fork's `main`
-      (so no private branch conflicts), run `ruff format` and the safe `ruff --fix` across the
+- [ ] **T-06.5-07** QUAL-10 follow-up *(the v1.12.0/v1.13.0 condition is met since 2026-12-08;
+      it stays in phase 6 because reformatting the whole tree would conflict with every open
+      branch, `dev/v1.15` and the upstream PRs, and phase 6 rewrites `web/__init__.py` anyway.
+      Baseline 2026-12-09: 600 findings, 86 unformatted files, down from 624 and 90)*: run `ruff format` and the safe `ruff --fix` across the
       fork, fix the remaining findings, and shrink `ruff-baseline.json` to empty. Regenerate
       upstream PR #132 from the result.
 

@@ -55,6 +55,14 @@ in phase 4 (ADR 0007).
       watchdog on the configured port, no startup `chown -R`.
 - [ ] **T-07.3-04** OPS-23: PyInstaller packaging gaps; keep the Windows binary out of the
       source archives.
+- [ ] **T-07.3-05** SEC-15 residual: hash-verified installs. `requirements.lock` with hashes and
+      `pip install --require-hashes` in CI, the Docker build and the Pi's install task (hashes
+      for the piwheels wheels included), and the add-on Dockerfile's default `BUILD_FROM`
+      pinned to a release instead of `:latest`.
+      ([write-up](../../docs/reviews/agy-audit/sec-15-resolution.md))
+- [ ] **T-07.3-06** SEC-15 residual: the container starts as the `ankerctl` user where the
+      config volume's ownership allows; the root `chown` and `gosu` path stays only as a
+      fallback for existing volumes, with the migration documented.
 
 ## Sprint 7.4: fold operations into the provisioning script (OctoPrint-RPi)
 

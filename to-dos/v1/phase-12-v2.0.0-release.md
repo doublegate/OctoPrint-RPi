@@ -27,6 +27,10 @@ and ship v2.0.0 to GitHub and to the Pi.
 - [ ] **T-12.1-05** Configuration schema version bump, with an automatic, backed-up migration
       on first start and a `ankerctl config migrate --dry-run`.
 - [ ] **T-12.1-06** Remove options deprecated during 1.x (each listed with its replacement).
+- [ ] **T-12.1-07** SEC-15 residual: an API key is required by default; without one, ankerctl
+      generates and prints a key on first start instead of running unauthenticated. The
+      migration guide covers setups that relied on no key.
+      ([write-up](../../docs/reviews/agy-audit/sec-15-resolution.md))
 
 ## Sprint 12.2: migration guide and documentation
 

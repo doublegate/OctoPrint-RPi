@@ -71,6 +71,11 @@ fixes it and the target release, is in
 titles, before any were neutralised for the disclosure period, are in
 [`findings/findings-original.tsv`](https://github.com/doublegate/OctoPrint-RPi/blob/main/docs/reviews/agy-audit/findings/findings-original.tsv).
 
+## Resolutions
+
+- [SEC-15: resolution](sec-15-resolution.md): dependencies, front-end libraries and container
+  hardening in ankerctl 1.14.0, and the residual risk with its tickets.
+
 ## Publication
 
 The security findings were reported privately to the upstream maintainer on 2026-11-29

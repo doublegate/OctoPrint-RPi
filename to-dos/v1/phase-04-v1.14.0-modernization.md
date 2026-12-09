@@ -115,4 +115,5 @@ Moved forward from phase 7 (ADR 0007): v1.14.0 needs Python 3.13, which bookworm
 
 - [ ] Release ceremony from [`../README.md`](../README.md#release-ceremony-every-release-sprint),
       with the staging run on the rebuilt trixie Pi; upgrade notes state the Python 3.13 floor.
-- [ ] Publish the SEC-15 write-up.
+- [x] Publish the SEC-15 write-up: [SEC-15 resolution](../../docs/reviews/agy-audit/sec-15-resolution.md)
+      (2026-12-09); residuals tracked as T-07.3-05, T-07.3-06 and T-12.1-07.

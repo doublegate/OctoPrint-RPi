@@ -15,11 +15,11 @@ Updated 2026-12-08.
 | Phase | Release | Theme | Status |
 |---|---|---|---|
 | 1 | v1.11.2 | Critical fixes (data loss, OOM, packet stealing) | Released 2026-11-28 (promoted 2026-12-06). Open: T-01.1-04, upload timings on the Pi with the printer on |
-| 2 | v1.12.0 | Security and correctness, cheap fork adoptions | Released 2026-12-08. BUG-19 and BUG-21 fixed for v1.14.0. Open: T-02.9-03, the DNS-rebinding host list for upstream |
+| 2 | v1.12.0 | Security and correctness, cheap fork adoptions | Released 2026-12-08. BUG-19 and BUG-21 fixed for v1.14.0. T-02.9-03 proposed upstream (Django1982#142) |
 | 3 | v1.13.0 | Cloud-independence safety net | Released 2026-12-08; patch releases 1.13.1 to 1.13.3 from the Pi console (sprint 3.6) |
 | 4 | v1.14.0 | Modernization, Python 3.13+, Pi rebuild on trixie | [v1.14.0-rc.1](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.14.0-rc.1) released 2026-12-08 and staged on the Pi (trixie); the week's soak with real prints (T-04.4-05) is running |
 | 5 | v1.15.0 | Performance | Code complete on the fork's `dev/v1.15` (sprints 5.1 to 5.4); releases after v1.14.0 |
-| 6 | v1.16.0 | Code quality and structure | Planned |
+| 6 | v1.16.0 | Code quality and structure | Planned; includes the fork-wide ruff cleanup (T-06.5-07, 600 findings left) |
 | 7 | v1.17.0 | Operations and deployment | Planned |
 | 8 | v1.18.0 | Local MQTT broker (full cloud independence) | Planned |
 | 9 | v1.19.0 | OctoPrint integration: OctoPrint API, OctoPrint 2.0 connector plugin | Planned |
