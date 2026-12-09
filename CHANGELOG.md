@@ -20,6 +20,8 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ### Changed
 
+- ankerctl v1.15.0-rc.1 (performance) is released as a pre-release; ROADMAP, README and phase 5
+  record it.
 - T-02.9-03 done: the DNS-rebinding host list is proposed upstream
   ([Django1982#142](https://github.com/Django1982/ankermake-m5-protocol/issues/142)).
 - T-06.5-07 (fork-wide ruff cleanup) states why it stays in phase 6 now that its blocking
