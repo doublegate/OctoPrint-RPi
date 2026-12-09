@@ -106,7 +106,7 @@ Moved forward from phase 7 (ADR 0007): v1.14.0 needs Python 3.13, which bookworm
       pre-release goes on this card once `dev/v1.14` merges; the printer checks (upload,
       camera, MQTT) run with the first print of the soak. Runbook fixes from the run are in
       the doc.
-- [ ] **T-04.4-05** One-week soak on trixie before the release sprint; record CPU, memory,
+- [ ] **T-04.4-05** *(Started 2026-12-08 23:10 with v1.14.0-rc.1: staged checks passed, see the CHANGELOG; printer checks with the first print.)* One-week soak on trixie before the release sprint; record CPU, memory,
       temperature and disk use. The soak covers the OS move and v1.14.0's Python and dependency
       changes together; a regression is narrowed down by comparing with the bookworm card
       (v1.13.x) and with earlier `main` builds on the trixie card. (Was T-07.4-03.)

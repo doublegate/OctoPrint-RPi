@@ -81,7 +81,7 @@ flowchart LR
 |---|---|
 | Deployment on the Pi | running: provisioned, hardened, memory limits enforced, watchdog on, UFW active |
 | Rebuild on trixie | done 2026-12-06 on a new SD card ([runbook](https://doublegate.github.io/OctoPrint-RPi/operations/rebuild-on-trixie.html), [state transplant](https://doublegate.github.io/OctoPrint-RPi/operations/state-transplant.html)); one-week soak under way, the bookworm card kept as rollback |
-| Fork modernization (v1.14.0) | code complete on the fork's `dev/v1.14`: Python 3.13+, `requirements.lock`, armv7 CI, ruff ratchet, current front-end libraries, hardened container, BUG-19/BUG-21 fixes; release candidate next |
+| Fork modernization (v1.14.0) | [v1.14.0-rc.1](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.14.0-rc.1) on the Pi since 2026-12-08 (soak running): Python 3.13+, `requirements.lock`, armv7 CI, ruff ratchet, current front-end libraries, hardened container, BUG-19/BUG-21 fixes |
 | Performance (v1.15.0) | done on the fork's `dev/v1.15`: PPPP packets 2x cheaper, web requests read no config file, history pages flat at ~0.3 ms, one camera transcode for any number of viewers ([numbers](https://doublegate.github.io/OctoPrint-RPi/reference/performance.html)); Pi figures with the staging run |
 | Slicer uploads | working; 1.11.2 streams uploads (peak ~1.5x the file on the Pi), cap 100 MB |
 | Authentication fix | shipped in the fork (`a8910f2`, `2d176d6`) |

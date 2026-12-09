@@ -8,6 +8,13 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ## [Unreleased]
 
+### Changed
+
+- ankerctl v1.14.0-rc.1 is staged on the reference Pi (trixie, Python 3.13.5) and its soak
+  (T-04.4-05) has started. Staged checks: 401 without a key, strict CSP, a `Secure; HttpOnly;
+  SameSite=Strict` cookie, cookie-only POSTs from a foreign or sibling origin refused (403),
+  the new front-end assets served, no journal errors. ROADMAP and README status updated.
+
 ## [1.13.3] - 2026-12-08
 
 Paired with ankerctl 1.13.3 (no socket leak on MQTT reconnects, immediate 503s during the
