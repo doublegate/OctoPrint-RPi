@@ -84,5 +84,9 @@ measured before and after, against the audit's baselines.
 ## Sprint 5.5: release v1.15.0
 
 - [ ] Release ceremony from [`../README.md`](../README.md#release-ceremony-every-release-sprint).
+      *(Release candidate [v1.15.0-rc.1](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.15.0-rc.1)
+      published 2026-12-09; the final release follows v1.14.0.)*
 - [ ] Publish the before and after numbers in the release notes and in
-      `docs/reference/performance.md`.
+      `docs/reference/performance.md`. *(Workstation and Pi benchmark numbers published, in the
+      rc.1 notes and [on the Pi](../../docs/reference/performance.md#on-the-pi); the printer-on
+      measurements follow at the staging run.)*
