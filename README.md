@@ -13,7 +13,7 @@
 ![OctoPrint 2.0](https://img.shields.io/badge/OctoPrint-2.0%20connector%20(planned)-5B6B7C)
 
 **[Documentation](https://doublegate.github.io/OctoPrint-RPi/)** ·
-**[Roadmap](to-dos/README.md)** ·
+**[Roadmap](ROADMAP.md)** ·
 **[Security](SECURITY.md)** ·
 **[ankerctl fork](https://github.com/doublegate/ankermake-m5-protocol)**
 
@@ -81,14 +81,14 @@ flowchart LR
 |---|---|
 | Deployment on the Pi | running: provisioned, hardened, memory limits enforced, watchdog on, UFW active |
 | Rebuild on trixie | done 2026-12-06 on a new SD card ([runbook](https://doublegate.github.io/OctoPrint-RPi/operations/rebuild-on-trixie.html), [state transplant](https://doublegate.github.io/OctoPrint-RPi/operations/state-transplant.html)); one-week soak under way, the bookworm card kept as rollback |
-| Fork modernization (v1.14.0) | in progress on the fork's `dev/v1.14`: Python 3.13+, `requirements.lock`, armv7 CI, ruff ratchet, current front-end libraries, hardened container |
+| Fork modernization (v1.14.0) | code complete on the fork's `dev/v1.14`: Python 3.13+, `requirements.lock`, armv7 CI, ruff ratchet, current front-end libraries, hardened container, BUG-19/BUG-21 fixes; release candidate next |
 | Performance (v1.15.0) | done on the fork's `dev/v1.15`: PPPP packets 2x cheaper, web requests read no config file, history pages flat at ~0.3 ms, one camera transcode for any number of viewers ([numbers](https://doublegate.github.io/OctoPrint-RPi/reference/performance.html)); Pi figures with the staging run |
 | Slicer uploads | working; 1.11.2 streams uploads (peak ~1.5x the file on the Pi), cap 100 MB |
 | Authentication fix | shipped in the fork (`a8910f2`, `2d176d6`) |
 | Audit of the fork | done and published with v1.12.0: [summary](docs/reviews/agy-audit/index.md), [full report](docs/reviews/agy-audit/report.md), [traceability](to-dos/traceability.md) |
 | Security fixes | released in ankerctl 1.12.0 (2026-12-08), coordinated with upstream, which shipped them on 2026-12-07 ([policy](SECURITY.md)) |
 | OctoPrint | 2.0.2 installed on the Pi, disabled until the connector plugin (v1.19.0) |
-| Cloud safety net (v1.13.0) | released 2026-12-08: backup, restore and setup without a cloud account ([runbook](https://doublegate.github.io/OctoPrint-RPi/operations/cloud-gone.html)) |
+| Cloud safety net (v1.13.0) | released 2026-12-08: backup, restore and setup without a cloud account ([runbook](https://doublegate.github.io/OctoPrint-RPi/operations/cloud-gone.html)); patch releases 1.13.1 to 1.13.3 from the Pi's console with the printer off |
 | Local MQTT broker, OctoPrint API, desktop apps, UI overhaul | planned (v1.18.0 → v3.0.0) |
 
 ## Quick start
@@ -143,7 +143,7 @@ Two release trains, each release a matched pair with the ankerctl fork:
 
 ![Findings closed per release](docs/assets/charts/findings-by-release.svg)
 
-Plan of record: [`to-dos/`](to-dos/README.md).
+Plan of record: [`to-dos/`](to-dos/README.md); release status: [`ROADMAP.md`](ROADMAP.md).
 
 ## Repository layout
 

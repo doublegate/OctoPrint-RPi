@@ -128,7 +128,7 @@ broader work stays in its phase.
 - [x] **T-02.4-04** OPS-11: guarded integer and float environment parsing (no HTTP 500 on an
       empty value).
 - [x] **T-02.4-05** BUG-18: server reload re-registers services correctly.
-- [ ] **T-02.4-06** BUG-21 *(open: not confirmed fixed at the v1.12.0 release; re-check for v1.13.x)*: second database error path, missing `mqtt` guards, dead camera URLs.
+- [x] **T-02.4-06** BUG-21 *(fixed in fork PR #30 for v1.14.0: in-memory fallback when a database cannot open, 503 for a missing MQTT service, `/ws/ctrl` object check, camera source URLs)*: second database error path, missing `mqtt` guards, dead camera URLs.
 
 ## Sprint 2.5: printer safety, resources and correctness
 
@@ -139,7 +139,7 @@ broader work stays in its phase.
 - [x] **T-02.5-03** OPS-07: `GET /api/snapshot` must not modify disk or evict timelapse
       collections.
 - [x] **T-02.5-04** BUG-17: PPPP, bed-leveling MQTT and `PacketWriter` resource leaks.
-- [ ] **T-02.5-05** BUG-19 *(open: not confirmed fixed at the v1.12.0 release; re-check for v1.13.x)*: filename and path handling (`..`, long UTF-8 names, backslashes).
+- [x] **T-02.5-05** BUG-19 *(fixed in fork PR #30 for v1.14.0: one filename sanitizer, 120-byte UTF-8 cap, videos newest first by mtime)*: filename and path handling (`..`, long UTF-8 names, backslashes).
 - [x] **T-02.5-06** BUG-20: time zone, DST and wall-clock handling (monotonic clocks for
       intervals).
 - [x] **T-02.5-07** BUG-16 + FORK-07: protocol parsing edge cases; connect timeouts in
@@ -213,15 +213,15 @@ vulnerability reporting is enabled** on the repository (checked 2026-11-28).
 Raised by the release reviews (fork PR #24's bots and the automated security review of the
 release push). None is remotely exploitable without the API key; each gets a test first.
 
-- [ ] **T-02.9-01** Masked secrets and changed destinations: when a settings save changes a
+- [x] **T-02.9-01** *(Fork PR #30: a masked or omitted secret with a changed destination answers 400 in the settings saves and the notification test.)* Masked secrets and changed destinations: when a settings save changes a
       destination (Apprise `server_url`, Home Assistant base URL, MQTT host) and keeps a masked
       secret, drop the stored secret or require it again, so a key holder cannot send it to a
       new host.
-- [ ] **T-02.9-02** The internal video token reaches ffmpeg on its command line, readable by
+- [x] **T-02.9-02** *(Fork PRs #30 and #32: one single-use token per ffmpeg reader, 60 s expiry, a fresh one per snapshot attempt, redacted from logs.)* The internal video token reaches ffmpeg on its command line, readable by
       other local users through `/proc`: pass it another way (pipe, header file, or a
       single-use token), and register it with the log redactor.
 - [ ] **T-02.9-03** DNS-rebinding host list (from upstream 1.13.0): `.fritz.box`, `.lan` and
       `.home` are not reserved names; propose to upstream that only `.local`, `.localhost`,
       `.home.arpa` and `.internal` pass by default, the rest through `ANKERCTL_ALLOWED_HOSTS`.
-- [ ] **T-02.9-04** Ask upstream to publish GHSA-x4qf-467w-vfcp with patched version 1.12.0
+- [x] **T-02.9-04** *(Asked on upstream PR #141, 2026-12-08, alongside the reporter's own request on the advisory; publication is the maintainer's.)* Ask upstream to publish GHSA-x4qf-467w-vfcp with patched version 1.12.0
       (closed by mistake on 2026-12-08 before publication; a reporter cannot reopen it).

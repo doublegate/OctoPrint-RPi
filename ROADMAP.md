@@ -1,0 +1,36 @@
+# Roadmap
+
+The plan of record is in [`to-dos/`](to-dos/README.md): one file per phase, each split into
+sprints with ticket IDs (`T-<phase>.<sprint>-<n>`), plus
+[finding traceability](to-dos/traceability.md) for every audit finding. This page is the entry
+point: where each release stands. Each release is a matched pair of an
+[ankerctl fork](https://github.com/doublegate/ankermake-m5-protocol) release and an
+OctoPrint-RPi release with the same number ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md),
+[ADR 0009](docs/design/adr/0009-fork-versions-contain-upstream.md)).
+
+Updated 2026-12-08.
+
+## Train 1: v1.11.1 to v2.0.0
+
+| Phase | Release | Theme | Status |
+|---|---|---|---|
+| 1 | v1.11.2 | Critical fixes (data loss, OOM, packet stealing) | Released 2026-11-28 (promoted 2026-12-06). Open: T-01.1-04, upload timings on the Pi with the printer on |
+| 2 | v1.12.0 | Security and correctness, cheap fork adoptions | Released 2026-12-08. BUG-19 and BUG-21 fixed for v1.14.0. Open: T-02.9-03, the DNS-rebinding host list for upstream |
+| 3 | v1.13.0 | Cloud-independence safety net | Released 2026-12-08; patch releases 1.13.1 to 1.13.3 from the Pi console (sprint 3.6) |
+| 4 | v1.14.0 | Modernization, Python 3.13+, Pi rebuild on trixie | Code complete on the fork's `dev/v1.14`; Pi rebuilt on trixie; first release candidate next, then the soak (T-04.4-05) |
+| 5 | v1.15.0 | Performance | Code complete on the fork's `dev/v1.15` (sprints 5.1 to 5.4); releases after v1.14.0 |
+| 6 | v1.16.0 | Code quality and structure | Planned |
+| 7 | v1.17.0 | Operations and deployment | Planned |
+| 8 | v1.18.0 | Local MQTT broker (full cloud independence) | Planned |
+| 9 | v1.19.0 | OctoPrint integration: OctoPrint API, OctoPrint 2.0 connector plugin | Planned |
+| 10 | v1.20.0 | Desktop apps (macOS menu bar, Linux tray) | Planned |
+| 11 | v1.21.0 | PPPP Wi-Fi signal and ranked features | Planned |
+| 12 | v2.0.0 | Breaking changes, migration, release and deployment | Planned |
+
+## Train 2: v2.0.0 to v3.0.0
+
+Provisional; each phase confirms its scope when it starts. Themes: API-first backend (v2.1.0),
+UX research and design system (v2.2.0), camera wall (v2.3.0), browser-native cameras (v2.4.0),
+native desktop apps (v2.5.0), Home Assistant integration (v2.6.0), protocol tooling (v2.7.0),
+new web portal beta (v2.8.0), refinements (v2.9.0), and v3.0.0 with the new UI by default and a
+Moonraker/Mainsail layer. Details: [`to-dos/README.md`](to-dos/README.md#train-2-v200--v300).
