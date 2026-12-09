@@ -32,7 +32,7 @@ Normal with the printer off; nothing to fix:
 
 | Message | Meaning |
 |---|---|
-| `MQTT: No messages for 90 s (... silent_count=N) — reconnecting in S s` | The printer has not spoken through the broker. After three silent periods ankerctl backs off (60 s, doubling to 5 min) and logs at INFO from then on. With ankerctl before 1.13.1, an open browser tab kept cancelling the back-off, so this repeated every 90 s |
+| `MQTT: No messages for 90 s (... silent_count=N) — reconnecting in S s` | The printer has not spoken through the broker. After three silent periods ankerctl backs off (60 s, doubling to 5 min) and logs at INFO from then on. With ankerctl before 1.13.1, an open browser tab kept cancelling the back-off, so this repeated every 90 s. With 1.13.1, once the back-off began, the page reconnected about once a second (each a `GET /ws/mqtt` and `Service started while waiting for it to stop`); fixed in 1.13.2 |
 | `POST /api/printer/z-offset/refresh` 503 | Answered at once while the printer is silent (1.13.1; before, a 504 after the timeout) |
 | `GET /api/history/<n>/thumbnail` 404 | The print's preview image was a link to the AnkerMake cloud, and those links expire. Prints sent through ankerctl since 1.12 keep a local copy; older ones show no preview. Before 1.13.1 this was a 502 on every page load |
 | `WARNING: This is a development server` | ankerctl runs on Werkzeug's server behind Caddy; a production WSGI server is planned for v1.17.0 |
