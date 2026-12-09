@@ -14,7 +14,9 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
   the dependency, front-end and container findings, and the residual risk. New tickets for the
   residuals: T-07.3-05 (hash-verified installs, pinned add-on base), T-07.3-06 (non-root start)
   and T-12.1-07 (API key required by default).
-
+- [Performance](docs/reference/performance.md#on-the-pi): phase 5's benchmarks on the Pi 3B,
+  v1.14.0-rc.1 against `dev/v1.15` (720p packet CPU 2.0x, 50 MiB backlog drain 4.4x, history
+  pages 8 to 10x at 5,000 rows, no config reads per settings request).
 ### Changed
 
 - T-02.9-03 done: the DNS-rebinding host list is proposed upstream

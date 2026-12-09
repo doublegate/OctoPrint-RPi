@@ -79,7 +79,36 @@ services sleep until started; timelapse assembly settings suited to a Pi 3B and 
 
 ## On the Pi
 
-To be measured on the Raspberry Pi 3B in the v1.15.0 staging run: CPU during 720p video, `GET /`
-and `/api/history` latency, timelapse assembly time for a long print, and the SD card's write rate
-over a day (`/proc/diskstats`, sectors written to `mmcblk0`), against the same measurements on
-v1.14.0.
+Measured on the reference Raspberry Pi 3B (Raspberry Pi OS trixie, Python 3.13.5) on 2026-12-09,
+with the same benchmark scripts at `nice 10`, while the ankerctl service ran idle beside them.
+"Before" is ankerctl v1.14.0-rc.1 and "after" is the fork's `dev/v1.15` at `fc78394`, so the
+comparison isolates phase 5. A Pi 3B core is 3 to 13 times slower than the workstation above,
+depending on the operation.
+
+| Measure | v1.14.0-rc.1 | v1.15 | Factor |
+|---|---|---|---|
+| 720p stream: CPU per received packet | 510 µs | 250 µs | 2.0× |
+| `send` of a 1 KB DRW packet | 173 µs | 54 µs | 3.2× |
+| `send` of an ACK | 133 µs | 57 µs | 2.3× |
+| `recv` of a 1 KB DRW packet | 155 µs | 93 µs | 1.7× |
+| idle `poll` (8 channels) | 153 µs | 54 µs | 2.8× |
+| draining a 10 MiB channel backlog | 1.37 s | 0.74 s | 1.8× |
+| draining a 50 MiB channel backlog | 16.3 s | 3.7 s | 4.4× |
+| history page 1, 500 rows | 22.9 ms | 6.1 ms | 3.7× |
+| history page 1, 5,000 rows | 48.9 ms | 6.2 ms | 7.9× |
+| history page 3, 5,000 rows | 64.1 ms | 6.3 ms | 10× |
+| no-op prune, 5,000 rows | 149 ms | 116 ms | 1.3× |
+| `GET /api/printers` | 5.5 ms | 3.9 ms | 1.4× |
+| `GET /api/settings/camera` | 8.3 ms | 5.4 ms | 1.5× |
+| `GET /api/settings/filament-service` | 9.0 ms | 6.3 ms | 1.4× |
+| `GET /` | 23.7 ms | 20.9 ms | 1.1× |
+| config-file reads per settings request | 2 | 0 | |
+
+The backlog drain also shows the retransmission-burst fix: before it, the 50 MiB backlog put
+793,984 packets on the wire for 51,200 packets of data; after it, 51,200. History pages no longer
+grow with the history (one index-ordered search instead of a sort of every matching row), and a
+history write costs slightly more WAL (1.7 to 1.9 MiB per 50 prints), as on the workstation.
+
+Still to be measured in the v1.15.0 staging run with the printer on, against v1.14.0 on the same
+card: CPU during a 720p camera stream (one viewer and three), timelapse assembly time for a long
+print, and the SD card's write rate over a day (`/proc/diskstats`, sectors written to `mmcblk0`).
