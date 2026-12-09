@@ -8,6 +8,26 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ## [Unreleased]
 
+## [1.13.3] - 2026-12-08
+
+Paired with ankerctl 1.13.3 (no socket leak on MQTT reconnects, immediate 503s during the
+reconnect back-off). No change to the provisioning script or templates.
+
+### Added
+
+- `ROADMAP.md`: the status of every release at a glance, pointing into `to-dos/`.
+- `to-dos/` sprint 3.6 records the patch releases 1.13.1 to 1.13.3 found from the Pi's console.
+
+### Changed
+
+- `to-dos/`: BUG-19 (T-02.5-05), BUG-21 (T-02.4-06) and the release-review follow-ups
+  T-02.9-01, T-02.9-02 and T-02.9-04 are done (fork PRs #30 and #32 for v1.14.0, and the
+  publication request on upstream PR #141); traceability regenerated.
+- Troubleshooting: the status-poll 503s during the reconnect back-off, and why the console goes
+  quiet during a long back-off (INFO lines hidden by `-q`).
+- README: roadmap link points to `ROADMAP.md`; status rows for v1.13.x and v1.14.0; the quick
+  start installs ankerctl `v1.13.3`.
+
 ## [1.13.2] - 2026-12-08
 
 Paired with ankerctl 1.13.2 (service restarts that wait disconnected and keep the page's live

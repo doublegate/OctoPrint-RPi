@@ -66,3 +66,21 @@ working at any time, and they are the only way ankerctl gets the printer's keys 
 ## Sprint 3.5: release v1.13.0
 
 - [x] Release ceremony from [`../README.md`](../README.md#release-ceremony-every-release-sprint).
+
+## Sprint 3.6: patch releases from the Pi console (v1.13.1 to v1.13.3)
+
+Found by watching the reference Pi's live console with the printer switched off after v1.13.0
+went live. Each fix had a test that failed first.
+
+- [x] **T-03.6-01** v1.13.1 (fork PR #27): the MQTT watchdog's back-off survives an open browser
+      tab, the Z-offset refresh answers 503 at once while the printer is silent, expired cloud
+      preview links answer a remembered 404, a failed config save leaves no temporary file.
+- [x] **T-03.6-02** v1.13.2 (fork PR #29): a service restart disconnects first and waits its
+      back-off disconnected, live streams (`/ws/mqtt`) survive the restart, no false
+      "Service started while waiting for it to stop"; a cancelled restart releases the Home
+      Assistant bridge it kept.
+- [x] **T-03.6-03** v1.13.3 (fork PR #34): close the paho client's sockets on every reconnect
+      (two leaked per reconnect, about 440 a day with the printer off), answer 503 at once with
+      `Retry-After` during a reconnect back-off, close the restart/stop window (fork PR #33).
+- [x] **T-03.6-04** Troubleshooting entries for each release's console messages
+      ([troubleshooting](../../docs/operations/troubleshooting.md#console-messages-while-the-printer-is-switched-off)).
