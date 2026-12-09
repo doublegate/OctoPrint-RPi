@@ -25,7 +25,8 @@ reconnect back-off). No change to the provisioning script or templates.
   publication request on upstream PR #141); traceability regenerated.
 - Troubleshooting: the status-poll 503s during the reconnect back-off, and why the console goes
   quiet during a long back-off (INFO lines hidden by `-q`).
-- README: roadmap link points to `ROADMAP.md`; status rows for v1.13.x and v1.14.0.
+- README: roadmap link points to `ROADMAP.md`; status rows for v1.13.x and v1.14.0; the quick
+  start installs ankerctl `v1.13.3`.
 
 ## [1.13.2] - 2026-12-08
 

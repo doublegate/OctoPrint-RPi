@@ -79,7 +79,7 @@ went live. Each fix had a test that failed first.
       back-off disconnected, live streams (`/ws/mqtt`) survive the restart, no false
       "Service started while waiting for it to stop"; a cancelled restart releases the Home
       Assistant bridge it kept.
-- [ ] **T-03.6-03** v1.13.3 (fork PR #34): close the paho client's sockets on every reconnect
+- [x] **T-03.6-03** v1.13.3 (fork PR #34): close the paho client's sockets on every reconnect
       (two leaked per reconnect, about 440 a day with the printer off), answer 503 at once with
       `Retry-After` during a reconnect back-off, close the restart/stop window (fork PR #33).
 - [x] **T-03.6-04** Troubleshooting entries for each release's console messages

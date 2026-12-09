@@ -106,7 +106,7 @@ To have the script install ankerctl too, add the install flags to the run itself
 tag, branch or commit of the fork:
 
 ```sh
-sudo python3 deploy/provision_ankerctl_host.py --install-ankerctl --ankerctl-ref v1.13.2 \
+sudo python3 deploy/provision_ankerctl_host.py --install-ankerctl --ankerctl-ref v1.13.3 \
     --hostname <pi-host>.<tailnet>.ts.net
 ```
 
