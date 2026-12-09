@@ -8,8 +8,17 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ## [Unreleased]
 
+### Added
+
+- [SEC-15 resolution](docs/reviews/agy-audit/sec-15-resolution.md): how ankerctl 1.14.0 resolves
+  the dependency, front-end and container findings, and the residual risk. New tickets for the
+  residuals: T-07.3-05 (hash-verified installs, pinned add-on base), T-07.3-06 (non-root start)
+  and T-12.1-07 (API key required by default).
+
 ### Changed
 
+- T-06.5-07 (fork-wide ruff cleanup) states why it stays in phase 6 now that its blocking
+  condition is met, with the current baseline; ROADMAP notes it.
 - ankerctl v1.14.0-rc.1 is staged on the reference Pi (trixie, Python 3.13.5) and its soak
   (T-04.4-05) has started. Staged checks: 401 without a key, strict CSP, a `Secure; HttpOnly;
   SameSite=Strict` cookie, cookie-only POSTs from a foreign or sibling origin refused (403),
