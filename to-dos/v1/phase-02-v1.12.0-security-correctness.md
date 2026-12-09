@@ -220,7 +220,7 @@ release push). None is remotely exploitable without the API key; each gets a tes
 - [x] **T-02.9-02** *(Fork PRs #30 and #32: one single-use token per ffmpeg reader, 60 s expiry, a fresh one per snapshot attempt, redacted from logs.)* The internal video token reaches ffmpeg on its command line, readable by
       other local users through `/proc`: pass it another way (pipe, header file, or a
       single-use token), and register it with the log redactor.
-- [ ] **T-02.9-03** DNS-rebinding host list (from upstream 1.13.0): `.fritz.box`, `.lan` and
+- [x] **T-02.9-03** *(Proposed upstream as [Django1982#142](https://github.com/Django1982/ankermake-m5-protocol/issues/142), 2026-12-09: keep the four reserved suffixes by default, the rest through `ANKERCTL_ALLOWED_HOSTS`.)* DNS-rebinding host list (from upstream 1.13.0): `.fritz.box`, `.lan` and
       `.home` are not reserved names; propose to upstream that only `.local`, `.localhost`,
       `.home.arpa` and `.internal` pass by default, the rest through `ANKERCTL_ALLOWED_HOSTS`.
 - [x] **T-02.9-04** *(Asked on upstream PR #141, 2026-12-08, alongside the reporter's own request on the advisory; publication is the maintainer's.)* Ask upstream to publish GHSA-x4qf-467w-vfcp with patched version 1.12.0

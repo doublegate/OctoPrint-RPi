@@ -17,6 +17,8 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ### Changed
 
+- T-02.9-03 done: the DNS-rebinding host list is proposed upstream
+  ([Django1982#142](https://github.com/Django1982/ankermake-m5-protocol/issues/142)).
 - T-06.5-07 (fork-wide ruff cleanup) states why it stays in phase 6 now that its blocking
   condition is met, with the current baseline; ROADMAP notes it.
 - ankerctl v1.14.0-rc.1 is staged on the reference Pi (trixie, Python 3.13.5) and its soak
