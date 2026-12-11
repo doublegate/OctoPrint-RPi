@@ -1586,6 +1586,15 @@ def stale_pppp_rules(
     return sorted(stale, key=lambda a: a[0] != "allow")
 
 
+def ufw_active(ctx: Context) -> bool:
+    """True if ``ufw status`` reports the firewall active.
+
+    False in a dry run or when ufw cannot be queried, so callers keep warning rather than guess.
+    """
+    out = run(ctx, ["ufw", "status"], capture=True, check=False)
+    return any(line.strip().lower() == "status: active" for line in out.splitlines())
+
+
 def ephemeral_port_range() -> tuple[int, int]:
     """Return the kernel's local (ephemeral) UDP port range, the default if unreadable."""
     try:
@@ -1789,6 +1798,8 @@ def t_firewall(ctx: Context) -> None:
     if ctx.enable_firewall:
         if confirm(ctx, "Enable ufw now? (SSH on 22/tcp is already allowed)"):
             run(ctx, ["ufw", "--force", "enable"], check=False)
+    elif ufw_active(ctx):
+        ok("ufw is already active: the rules are in force")
     else:
         warn("rules staged but ufw not enabled -- pass --enable-firewall to activate")
 

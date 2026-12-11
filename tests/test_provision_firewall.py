@@ -306,3 +306,38 @@ def test_failed_stale_allow_delete_keeps_its_deny(prov, home, monkeypatch):
     assert not any(c[2] == "deny" for c in deletes), (
         "deny deleted after its allow failed"
     )
+
+
+# --- the "ufw not enabled" warning ---------------------------------------------------------
+
+
+def _warnings(prov, monkeypatch, status):
+    calls = _record(prov, monkeypatch)
+    real_run = prov.run
+
+    def fake_run(ctx, cmd, check=True, capture=False, **kw):
+        if cmd[:2] == ["ufw", "status"]:
+            calls.append(cmd)
+            return status
+        return real_run(ctx, cmd, check=check, capture=capture, **kw)
+
+    monkeypatch.setattr(prov, "run", fake_run)
+    warned = []
+    monkeypatch.setattr(prov, "warn", lambda msg: warned.append(msg))
+    prov.t_firewall(_ctx())
+    return [w for w in warned if "not enabled" in w]
+
+
+def test_no_not_enabled_warning_when_ufw_is_active(prov, home, monkeypatch):
+    # Seen on the reference Pi 2026-12-11: ufw had been on for days, yet the task said
+    # "rules staged but ufw not enabled".
+    assert _warnings(prov, monkeypatch, "Status: active\n\nTo   Action   From\n") == []
+
+
+def test_not_enabled_warning_when_ufw_is_inactive(prov, home, monkeypatch):
+    assert len(_warnings(prov, monkeypatch, "Status: inactive\n")) == 1
+
+
+def test_not_enabled_warning_when_status_is_unknown(prov, home, monkeypatch):
+    # A dry run or a failed `ufw status` returns nothing: keep warning rather than guess.
+    assert len(_warnings(prov, monkeypatch, "")) == 1
