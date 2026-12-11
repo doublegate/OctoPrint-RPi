@@ -41,6 +41,8 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
   any source port, to the ephemeral range only; re-running the task replaces the old rules.
   The task warns that the printer needs a DHCP reservation, since the rule names its address.
   Troubleshooting covers the symptoms, and laggy video on the Pi's Wi-Fi.
+- The `firewall` task no longer says "rules staged but ufw not enabled" when UFW is already
+  active; it checks `ufw status` first and warns only if UFW is off or its state is unknown.
 
 ## [1.13.3] - 2026-12-08
 
