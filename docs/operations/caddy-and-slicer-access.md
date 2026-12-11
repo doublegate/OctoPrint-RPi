@@ -41,6 +41,19 @@ After a failed transfer the buffer of that one upload stays referenced until the
 `MemoryMax=640M` beside a timelapse `ffmpeg` (but exceeds the soft `MemoryHigh=448M`, so the
 kernel throttles). A 100 MB upload and retry has not yet been measured on the Pi.
 
+**End to end with the printer on** (2026-12-11, v1.14.0-rc.1, OrcaSlicer "Send", the Pi on
+Wi-Fi). The time runs from OrcaSlicer starting the upload to ankerctl's answer, which comes after
+the printer has the file:
+
+| G-code | Slicer to Pi | Pi to printer | Total | ankerctl peak RSS |
+|---|---|---|---|---|
+| 20.3 MiB | about 25 s | about 30 s | about 57 s | 53 → 71 MB |
+| 50.7 MiB | about 35 s | about 105 s | about 140 s | 54 → 99 MB |
+
+Memory returned to the baseline within seconds; the Pi never had less than 571 MB available. The
+printer leg (about 0.5 MiB/s) shared the Pi 3B's single 2.4 GHz radio; with the Pi on Ethernet a
+4.3 MB print upload took 12 s. OrcaSlicer reports the upload finished when the Pi has the file.
+
 ## Why Caddy needs an exemption
 
 Caddy fronts ankerctl with `basic_auth` (user `printer`). OrcaSlicer's OctoPrint client sends

@@ -109,6 +109,24 @@ The backlog drain also shows the retransmission-burst fix: before it, the 50 MiB
 grow with the history (one index-ordered search instead of a sort of every matching row), and a
 history write costs slightly more WAL (1.7 to 1.9 MiB per 50 prints), as on the workstation.
 
-Still to be measured in the v1.15.0 staging run with the printer on, against v1.14.0 on the same
-card: CPU during a 720p camera stream (one viewer and three), timelapse assembly time for a long
-print, and the SD card's write rate over a day (`/proc/diskstats`, sectors written to `mmcblk0`).
+### With the printer on (v1.14.0-rc.1, 2026-12-11)
+
+The "before" numbers for the v1.15.0 staging run. The Pi on Ethernet; ankerctl's own CPU, as a
+share of one of the Pi's four cores, sampled every 15 s:
+
+| Situation | ankerctl CPU | ankerctl RSS |
+|---|---|---|
+| idle, printer on | 1–3 % | 53 MB |
+| one HD viewer, not printing | about 47 % | 44 MB |
+| printing with timelapse, no viewer | 34–41 % | 45 MB |
+| printing with timelapse and one HD viewer | 46–54 % (about 48 %) | 45 MB |
+| timelapse assembly, 64 frames (x264 `medium`, every core) | 87 s; ffmpeg about 3.5 cores, up to 275 MB | 52 MB |
+
+The live view passes the camera's H.264 through, with no ffmpeg. Each timelapse frame is one
+short ffmpeg run (about 1 s of CPU, 41 MB), every 34 s or so. The timelapse keeps the camera feed
+open for the whole print, which is most of the printing cost (T-05.4-04). SD writes during the
+print: about 8 KB/s.
+
+Still to be measured in the v1.15.0 staging run, against these: the same camera and timelapse
+figures, three viewers, and the SD card's write rate over a day (`/proc/diskstats`, sectors
+written to `mmcblk0`).
