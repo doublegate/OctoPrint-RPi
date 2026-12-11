@@ -81,6 +81,12 @@ measured before and after, against the audit's baselines.
       threads, faster preset or hardware encoder where available, no 120 s timeout failures).
       Done: [fork #23](https://github.com/doublegate/ankermake-m5-protocol/pull/23); x264 `veryfast`, 2 threads, 600 s, all configurable. The snapshot-listing `stat()` cache was left out (the Snapshots tab polls only while visible now).
 
+- [ ] **T-05.4-04** *(After v1.15.0; measure first.)* During a print the timelapse keeps the
+      printer's camera feed open the whole time: on the Pi 3B about 430 KB/s in and about 35 % of
+      a core (v1.14.0-rc.1, 2026-12-11) for one frame every ~34 s. Opening the feed per frame
+      would save most of that but waits for a keyframe (a snapshot took about 10 s); measure that
+      wait, and the frame timing it would cost, before changing anything.
+
 ## Sprint 5.5: release v1.15.0
 
 - [ ] Release ceremony from [`../README.md`](../README.md#release-ceremony-every-release-sprint).

@@ -17,6 +17,12 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 - [Performance](docs/reference/performance.md#on-the-pi): phase 5's benchmarks on the Pi 3B,
   v1.14.0-rc.1 against `dev/v1.15` (720p packet CPU 2.0x, 50 MiB backlog drain 4.4x, history
   pages 8 to 10x at 5,000 rows, no config reads per settings request).
+- Print-day results for ankerctl v1.14.0-rc.1 on the reference Pi (2026-12-11): end-to-end
+  upload times and memory for 20 and 50 MiB ([Caddy and slicer
+  access](docs/operations/caddy-and-slicer-access.md)); camera, timelapse and assembly figures
+  with the printer on ([Performance](docs/reference/performance.md#with-the-printer-on-v1140-rc1-2026-12-11));
+  notes on T-01.1-04 and T-04.4-05; new ticket T-05.4-04 (the timelapse keeps the camera feed
+  open during a print).
 
 ### Changed
 

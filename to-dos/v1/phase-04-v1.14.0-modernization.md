@@ -110,6 +110,12 @@ Moved forward from phase 7 (ADR 0007): v1.14.0 needs Python 3.13, which bookworm
       temperature and disk use. The soak covers the OS move and v1.14.0's Python and dependency
       changes together; a regression is narrowed down by comparing with the bookworm card
       (v1.13.x) and with earlier `main` builds on the trixie card. (Was T-07.4-03.)
+      *Print day 2026-12-11:* camera, snapshot, light, 20 and 50 MiB uploads, upload and print,
+      history and timelapse pass; no ankerctl errors. Up 2 days 17 hours with 0 restarts, then
+      a planned reboot to move the Pi to Ethernet (the soak clock restarted at 16:32). Found: the
+      firewall task's PPPP rule ([#23](https://github.com/doublegate/OctoPrint-RPi/pull/23)), and
+      the Pi's Wi-Fi congested by the camera stream (see
+      [troubleshooting](../../docs/operations/troubleshooting.md)).
 
 ## Sprint 4.5: release v1.14.0
 

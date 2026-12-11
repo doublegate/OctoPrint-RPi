@@ -47,8 +47,9 @@ memory (a 50 MiB upload peaked at 400 MiB RSS).
 - [ ] **T-01.1-04** Re-measure on the Pi: time and peak RSS for 20 and 50 MiB uploads. Record
       them in `docs/operations/caddy-and-slicer-access.md`. Raise `UPLOAD_MAX_MB` only as far as
       measured memory allows. *Partial:* peak memory measured for 20 and 45 MiB with the printer
-      offline (read, patch and archive path); the cap went to 100 MB. Still to do with the printer
-      on: a 50 MiB upload end to end, its time, and a 100 MB upload with a retry after a failure.
+      offline (read, patch and archive path); the cap went to 100 MB. End to end with the printer
+      on (2026-12-11, v1.14.0-rc.1, Pi on Wi-Fi): 20 MiB in 57 s (peak RSS 71 MB), 50 MiB in
+      140 s (99 MB). Still to do: a 100 MB upload with a retry after a failure.
 
 ## Sprint 1.2: database integrity (OPS-01, BUG-06)
 
