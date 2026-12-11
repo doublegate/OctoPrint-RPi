@@ -116,10 +116,16 @@ Moved forward from phase 7 (ADR 0007): v1.14.0 needs Python 3.13, which bookworm
       firewall task's PPPP rule ([#23](https://github.com/doublegate/OctoPrint-RPi/pull/23)), and
       the Pi's Wi-Fi congested by the camera stream (see
       [troubleshooting](../../docs/operations/troubleshooting.md)).
+      *2026-12-11 18:28:* continues on the v1.14.0 release; planned end about 2026-12-15.
 
 ## Sprint 4.5: release v1.14.0
 
-- [ ] Release ceremony from [`../README.md`](../README.md#release-ceremony-every-release-sprint),
+- [x] Release ceremony from [`../README.md`](../README.md#release-ceremony-every-release-sprint),
       with the staging run on the rebuilt trixie Pi; upgrade notes state the Python 3.13 floor.
+      Done 2026-12-11: [ankerctl v1.14.0](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.14.0)
+      (fork #42, #43; Latest, Docker `latest` and the add-on's stable version moved), staged as
+      rc.1 from 2026-12-08 with the print day on 2026-12-11, installed on the Pi at 18:28.
+      Upstream has no 1.14.0, so ADR 0009 has nothing to carry. Cut before the soak's full week
+      at the maintainer's call; T-04.4-05 continues on 1.14.0.
 - [x] Publish the SEC-15 write-up: [SEC-15 resolution](../../docs/reviews/agy-audit/sec-15-resolution.md)
       (2026-12-09); residuals tracked as T-07.3-05, T-07.3-06 and T-12.1-07.
