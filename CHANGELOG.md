@@ -8,6 +8,14 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-11
+
+Paired with [ankerctl 1.14.0](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.14.0),
+the modernization release (Python 3.13+, locked dependencies, armv7 CI, stable front-end
+libraries, hardened container, BUG-19 and BUG-21), installed on the reference Pi on 2026-12-11
+after a print day on v1.14.0-rc.1. The provisioning script's `firewall` task changes (below):
+re-run it with `--only firewall` on an existing host.
+
 ### Added
 
 - [SEC-15 resolution](docs/reviews/agy-audit/sec-15-resolution.md): how ankerctl 1.14.0 resolves
@@ -26,6 +34,10 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ### Changed
 
+- ankerctl v1.14.0 is released and runs on the reference Pi (2026-12-11 18:28). The soak
+  (T-04.4-05) was cut short at the maintainer's call after the print day, 2 days 17 hours in
+  with no errors or restarts; the full one-week soak moves to T-07.4-04 (phase 7). ROADMAP, README and phase 4 record it; the
+  README's install example uses `v1.14.0`.
 - ankerctl v1.15.0-rc.1 (performance) is released as a pre-release; ROADMAP, README and phase 5
   record it.
 - T-02.9-03 done: the DNS-rebinding host list is proposed upstream
