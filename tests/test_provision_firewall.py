@@ -145,9 +145,9 @@ ADDED = """Added user rules (see 'ufw status' for running firewall):
 ufw allow 22/tcp comment 'ssh'
 ufw allow 443/tcp comment 'caddy https'
 ufw deny from 192.168.1.10 to any port 41641 proto udp comment 'not tailscaled from 192.168.1.10'
-ufw allow from 192.168.1.10 port 32108 to any port 32768:60999 proto udp comment 'ankerctl pppp 192.168.1.10'
+ufw allow from 192.168.1.10 to any port 32768:60999 proto udp comment 'ankerctl pppp 192.168.1.10'
 ufw deny from 192.168.1.20 to any port 41641 proto udp comment 'not tailscaled from 192.168.1.20'
-ufw allow from 192.168.1.20 port 32108 to any port 32768:60999 proto udp comment 'ankerctl pppp 192.168.1.20'
+ufw allow from 192.168.1.20 to any port 32768:60999 proto udp comment 'ankerctl pppp 192.168.1.20'
 ufw allow from 192.168.1.30 to any port 8080 proto tcp comment 'someone else'
 """
 
@@ -159,8 +159,6 @@ def test_prunes_rules_for_printers_no_longer_configured(prov):
             "allow",
             "from",
             "192.168.1.20",
-            "port",
-            "32108",
             "to",
             "any",
             "port",
@@ -231,7 +229,63 @@ def test_deny_failure_fails_closed(prov, home, monkeypatch):
 def test_no_printer_means_no_pppp_rule(prov, home, monkeypatch):
     calls = _record(prov, monkeypatch)
     prov.t_firewall(_ctx())
-    assert not any("32108" in c and c[1] in ("allow", "insert") for c in calls)
+    assert not any(c[1] in ("allow", "insert") and "udp" in c for c in calls)
+
+
+def test_allow_rule_accepts_any_printer_source_port(prov, home, monkeypatch):
+    # On the reference Pi (2026-12-11) the printer answered PPPP sessions from source ports
+    # 10583, 11838, 13868 and 15744, never 32108, so a source-port rule dropped every reply.
+    _write(home, [{"ip_addr": "192.168.1.10"}])
+    calls = _record(prov, monkeypatch)
+    prov.t_firewall(_ctx())
+    allow = [c for c in calls if c[:2] == ["ufw", "allow"] and "192.168.1.10" in c]
+    assert allow == [
+        [
+            "ufw",
+            "allow",
+            "in",
+            "proto",
+            "udp",
+            "from",
+            "192.168.1.10",
+            "to",
+            "any",
+            "port",
+            "32768:60999",
+            "comment",
+            "ankerctl pppp 192.168.1.10",
+        ]
+    ]
+
+
+LEGACY = (
+    "ufw allow from 192.168.1.10 port 32108 to any port 32768:60999 proto udp"
+    " comment 'ankerctl pppp 192.168.1.10'\n"
+)
+
+
+def test_legacy_source_port_rule_is_replaced(prov):
+    stale = prov.stale_pppp_rules(LEGACY, ["192.168.1.10"], 32768, 60999)
+    assert stale == [
+        [
+            "allow",
+            "from",
+            "192.168.1.10",
+            "port",
+            "32108",
+            "to",
+            "any",
+            "port",
+            "32768:60999",
+            "proto",
+            "udp",
+        ]
+    ]
+
+
+def test_current_rule_is_kept(prov):
+    current = LEGACY.replace(" port 32108 to", " to")
+    assert prov.stale_pppp_rules(current, ["192.168.1.10"], 32768, 60999) == []
 
 
 def test_task_prunes_stale_rules(prov, home, monkeypatch):

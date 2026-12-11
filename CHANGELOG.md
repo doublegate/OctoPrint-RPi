@@ -31,6 +31,17 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
   SameSite=Strict` cookie, cookie-only POSTs from a foreign or sibling origin refused (403),
   the new front-end assets served, no journal errors. ROADMAP and README status updated.
 
+### Fixed
+
+- **The camera never connected with UFW on.** The `firewall` task allowed the printer's UDP only
+  from source port 32108, but the printer sends PPPP session replies from other, changing ports.
+  UFW dropped them all: status (MQTT) kept working, the camera and light (PPPP) did not, and
+  ankerctl logged `Saved printer IP … is unreachable`. Found on the reference Pi's first
+  printer-on check since UFW was enabled. The rule now allows UDP from each printer's address,
+  any source port, to the ephemeral range only; re-running the task replaces the old rules.
+  The task warns that the printer needs a DHCP reservation, since the rule names its address.
+  Troubleshooting covers the symptoms, and laggy video on the Pi's Wi-Fi.
+
 ## [1.13.3] - 2026-12-08
 
 Paired with ankerctl 1.13.3 (no socket leak on MQTT reconnects, immediate 503s during the

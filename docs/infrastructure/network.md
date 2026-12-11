@@ -70,14 +70,16 @@ verification results.
 
 ## Firewall
 
-UFW allows inbound SSH, HTTPS, and UDP from each printer's address with source port 32108 to
+UFW allows inbound SSH, HTTPS, and UDP from each printer's address, from any source port, to
 the kernel's ephemeral port range (`/proc/sys/net/ipv4/ip_local_port_range`, usually
 32768–60999).
 
 Since ankerctl 1.11.2 every PPPP session and discovery probe uses its own OS-assigned local
-port, and the printer always answers from its UDP/32108. Connection tracking passes replies to
-directed sessions, but not replies to the discovery broadcast, and dropping them makes discovery
-and reconnection fail silently.
+port. The printer does not answer only from its UDP/32108: on the reference Pi its session
+replies came from other, changing source ports (10583, 11838, 13868 and 15744 on 2026-12-11).
+Connection tracking does not match those, and an earlier rule that required source port 32108
+dropped every one of them: status kept working (it comes over MQTT), but the camera never
+connected and ankerctl logged `Saved printer IP … is unreachable` every 20 s or so.
 
 The provisioning script's `firewall` task:
 
@@ -89,13 +91,18 @@ The provisioning script's `firewall` task:
   fails closed if the deny cannot be added;
 - removes its own earlier rules for printers that moved (DHCP) or were removed, and for a
   changed port range, so a device later given an old address inherits nothing;
-- removes the pre-1.11.2 destination-port-32108 rule and any "any host, source port 32108" rule;
+- removes the pre-1.11.2 destination-port-32108 rule, any "any host, source port 32108" rule,
+  and its own earlier per-printer rules that required source port 32108;
 - adds no PPPP rule at all until a printer is configured.
 
 One limit remains: other system sockets bound to random ports inside the range are reachable by
-a host that spoofs a printer's address and port. Binding PPPP to a small dedicated range
-(T-02.5-10, v1.12.0) will let the rule name it exactly. Give printers DHCP reservations, and
-re-run the task after a printer's address changes.
+a host that spoofs a printer's address. Binding PPPP to a small dedicated range
+(T-02.5-10, v1.12.0) will let the rule name it exactly.
+
+**Give each printer a DHCP reservation.** The rule names the printer's address. If the printer
+gets a new one, its replies are dropped again, and ankerctl's LAN search cannot recover because
+the search replies are dropped too. After an address change, update the printer's address in
+ankerctl (Setup) and re-run the task.
 
 Enabling UFW is opt-in (`--enable-firewall`) because doing it remotely can lock you out.
 

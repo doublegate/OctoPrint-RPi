@@ -116,8 +116,9 @@ FLASK_BIND_HOST = "127.0.0.1"
 FLASK_BIND_PORT = 4470
 
 #: The printer's PPPP port. Since ankerctl 1.11.2 the Pi's own PPPP sockets use
-#: OS-assigned (ephemeral) ports and the printer replies from this port, so the firewall
-#: allows UDP from each printer with *source* port 32108 (see t_firewall).
+#: OS-assigned (ephemeral) ports, and the printer's session replies come from other source
+#: ports too, so the firewall allows UDP from each printer's address to the ephemeral range
+#: (see t_firewall). Rules from earlier versions that named this port are removed.
 PPPP_LAN_PORT = 32108
 
 #: UPLOAD_MAX_MB rendered into /etc/ankerctl.env; Caddy's body cap follows it.
@@ -1574,8 +1575,10 @@ def stale_pppp_rules(
             continue
         args = shlex.split(line[len("ufw ") : m.start()])
         ranges = {args[i + 1] for i, a in enumerate(args[:-1]) if a == "port"}
+        # An allow rule is current only if its sole port is the whole ephemeral range: rules
+        # from before 2026-12 also named the printer's source port 32108 and must be replaced.
         current = m.group(2) in keep and (
-            m.group(1) != "ankerctl pppp" or f"{low}:{high}" in ranges
+            m.group(1) != "ankerctl pppp" or ranges == {f"{low}:{high}"}
         )
         if not current:
             stale.append(args)
@@ -1676,9 +1679,15 @@ def t_firewall(ctx: Context) -> None:
 
     Since ankerctl 1.11.2 (upstream Django1982 PR #110) every PPPP session and discovery probe
     uses its own OS-assigned local UDP port, so a rule for destination port 32108 no longer
-    matches anything.  The printer always answers *from* its UDP/32108: replies to directed
-    sessions are passed by connection tracking, but replies to the discovery broadcast are not.
-    Allow UDP from each printer's address with source port 32108; nothing else is opened.
+    matches anything.  The printer does not answer only from its UDP/32108: on the reference
+    Pi its session replies came from other, changing source ports (10583, 11838, 13868,
+    15744), which connection tracking does not match and a source-port rule dropped, so the
+    camera never connected.  Allow UDP from each printer's address, any source port, to the
+    kernel's ephemeral range only.
+
+    The rule names the printer's address, so the printer needs a fixed address (a DHCP
+    reservation on the router): if it moves, its replies are dropped again, and ankerctl's LAN
+    search cannot find it to update the saved address.
 
     Enabling ufw is deliberately opt-in: turning it on over SSH without an
     allow rule for 22 is the classic way to lock yourself out of a headless box.
@@ -1757,8 +1766,6 @@ def t_firewall(ctx: Context) -> None:
                 "udp",
                 "from",
                 ip,
-                "port",
-                port,
                 "to",
                 "any",
                 "port",
@@ -1768,13 +1775,15 @@ def t_firewall(ctx: Context) -> None:
             ],
             check=True,
         )
+    if ips:
+        warn(
+            f"the PPPP rule names {', '.join(ips)}: reserve that address for the printer on "
+            "the router (DHCP reservation). If the printer's address changes, the camera stops "
+            "connecting until ankerctl's saved address is updated and this task is re-run"
+        )
     ctx.note(
         "ufw rules added for 22/tcp, 443/tcp"
-        + (
-            f", UDP from {', '.join(ips)} port {port} to {low}:{high}"
-            if ips
-            else "; no PPPP rule"
-        )
+        + (f", UDP from {', '.join(ips)} to {low}:{high}" if ips else "; no PPPP rule")
     )
 
     if ctx.enable_firewall:

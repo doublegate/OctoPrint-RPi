@@ -19,6 +19,29 @@ commit `a8910f2` the cookie lasts a year. Details:
 | 413 on upload | file larger than the 100 MB cap | `UPLOAD_MAX_MB` in `/etc/ankerctl.env` (see [Caddy and slicer access](caddy-and-slicer-access.md) before raising it) |
 | Upload takes a long time before failing | the printer is off or unreachable (the connection attempt times out) | power on the printer; `ankerctl pppp lan-search` |
 
+## Status works, but the camera never loads
+
+Temperatures and printer state update, but video (HD or SD) never starts, and the journal
+repeats `Saved printer IP <address> is unreachable; attempting LAN search` followed by
+`PPPP IP validation failed and LAN search found no match`.
+
+**Cause:** the firewall drops the printer's PPPP replies. Status comes over MQTT, the camera and
+light over PPPP on the LAN. Check: `sudo journalctl -k --since -10min | grep 'UFW BLOCK' | grep
+SRC=<printer-address>`.
+
+**Fix:** re-run the `firewall` task (`sudo python3 provision_ankerctl_host.py --yes --only
+firewall`). Rules from before 2026-12 required the printer's source port 32108, which the
+printer does not use for session replies. If the printer's address changed, update it in
+ankerctl's Setup page first, and give the printer a DHCP reservation.
+
+## Laggy, blocky video and a slow light toggle on Wi-Fi
+
+The Pi 3B has one 2.4 GHz radio. Watching the stream sends the video over it twice (printer to
+Pi, Pi to browser), and light commands queue behind it. On the reference Pi, pings to the router
+went from 4 ms idle to 254 ms with an HD stream, with 5 % loss to the printer; on Ethernet they
+stayed at 7 ms with no loss. **Fix:** connect the Pi by Ethernet. NetworkManager prefers it over
+Wi-Fi without extra configuration.
+
 ## The web UI shows the printer offline
 
 1. `journalctl -u ankerctl --since -10min` for MQTT or PPPP errors.
