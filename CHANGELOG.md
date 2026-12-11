@@ -34,9 +34,9 @@ re-run it with `--only firewall` on an existing host.
 
 ### Changed
 
-- ankerctl v1.14.0 is released and runs on the reference Pi (2026-12-11 18:28); the soak
-  (T-04.4-05) continues on it. The release was cut before the soak's full week at the
-  maintainer's call, after the print day passed. ROADMAP, README and phase 4 record it; the
+- ankerctl v1.14.0 is released and runs on the reference Pi (2026-12-11 18:28). The soak
+  (T-04.4-05) was cut short at the maintainer's call after the print day, 2 days 17 hours in
+  with no errors or restarts; the full one-week soak moves to T-07.4-04 (phase 7). ROADMAP, README and phase 4 record it; the
   README's install example uses `v1.14.0`.
 - ankerctl v1.15.0-rc.1 (performance) is released as a pre-release; ROADMAP, README and phase 5
   record it.

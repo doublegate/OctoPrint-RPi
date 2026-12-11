@@ -17,7 +17,7 @@ Updated 2026-12-08.
 | 1 | v1.11.2 | Critical fixes (data loss, OOM, packet stealing) | Released 2026-11-28 (promoted 2026-12-06). Open: T-01.1-04, upload timings on the Pi with the printer on |
 | 2 | v1.12.0 | Security and correctness, cheap fork adoptions | Released 2026-12-08. BUG-19 and BUG-21 fixed for v1.14.0. T-02.9-03 proposed upstream (Django1982#142) |
 | 3 | v1.13.0 | Cloud-independence safety net | Released 2026-12-08; patch releases 1.13.1 to 1.13.3 from the Pi console (sprint 3.6) |
-| 4 | v1.14.0 | Modernization, Python 3.13+, Pi rebuild on trixie | [Released 2026-12-11](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.14.0) after rc.1's staging and print day; runs on the Pi (trixie); the soak (T-04.4-05) continues on it to about 2026-12-15 |
+| 4 | v1.14.0 | Modernization, Python 3.13+, Pi rebuild on trixie | [Released 2026-12-11](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.14.0) after rc.1's staging and print day; runs on the Pi (trixie); soak cut short after the print day, the full week moved to T-07.4-04 |
 | 5 | v1.15.0 | Performance | [v1.15.0-rc.1](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.15.0-rc.1) released 2026-12-09 (Pi benchmarks published; printer-on "before" numbers from 2026-12-11); final after a staging run with the printer on |
 | 6 | v1.16.0 | Code quality and structure | Planned; includes the fork-wide ruff cleanup (T-06.5-07, 600 findings left) |
 | 7 | v1.17.0 | Operations and deployment | Planned |
