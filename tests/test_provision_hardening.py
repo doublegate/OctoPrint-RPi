@@ -401,3 +401,140 @@ def test_caddy_still_protects_everything_else(prov, monkeypatch):
     # Exactly three exemptions: the version banner, keyed uploads and the websockets.
     assert block.count("not ") == 3
     assert "basic_auth @protected" in caddyfile
+
+
+# --- optional LAN site (devices on the LAN without Tailscale) -------------------------------
+
+
+def _render_with_lan(prov, monkeypatch, addresses, cidr):
+    written = {}
+    checkout = Path(tempfile.mkdtemp())
+    (checkout / "pyproject.toml").write_text(
+        '[project]\nname = "ankerctl"\nversion = "1.14.0"\n'
+    )
+    monkeypatch.setattr(prov, "add_apt_repo", lambda *a, **k: None)
+    monkeypatch.setattr(prov, "apt_install", lambda *a, **k: None)
+    monkeypatch.setattr(
+        prov,
+        "write_file",
+        lambda ctx, path, content, **kw: written.update({str(path): content}),
+    )
+    monkeypatch.setattr(prov, "run", lambda *a, **k: "")
+    prov.t_caddy(
+        prov.Context(
+            assume_yes=True,
+            dry_run=True,
+            hostname="printer.example.ts.net",
+            ankerctl_dir=checkout,
+            lan_addresses=tuple(addresses),
+            lan_cidr=cidr,
+        )
+    )
+    return written["/etc/caddy/Caddyfile"]
+
+
+def _site_block(caddyfile, opener):
+    start = caddyfile.index(opener)
+    depth = 0
+    for i in range(start, len(caddyfile)):
+        if caddyfile[i] == "{":
+            depth += 1
+        elif caddyfile[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return caddyfile[start : i + 1]
+    raise AssertionError(f"unbalanced block {opener!r}")
+
+
+def test_no_lan_site_by_default(prov, monkeypatch):
+    caddyfile = _render_caddyfile(prov, monkeypatch)
+    assert "lan-site:" not in caddyfile and "remote_ip" not in caddyfile
+
+
+def test_lan_site_shares_the_main_sites_rules(prov, monkeypatch):
+    caddyfile = _render_with_lan(
+        prov, monkeypatch, ["192.168.1.20", "printer.lan"], "192.168.1.0/24"
+    )
+    main = _site_block(caddyfile, "printer.example.ts.net {")
+    lan = _site_block(caddyfile, "192.168.1.20, printer.lan {")
+    shared = _site_block(caddyfile, "(ankerctl_site) {")
+    for block in (main, lan):
+        assert "import ankerctl_site" in block
+    # The auth rules live once, in the snippet both sites import.
+    assert "basic_auth @protected" in shared and "@protected {" in shared
+    assert "header X-Api-Key *" in shared and "replace apikey REDACTED" in shared
+
+
+def test_lan_site_uses_the_local_ca_and_refuses_other_networks(prov, monkeypatch):
+    caddyfile = _render_with_lan(prov, monkeypatch, ["192.168.1.20"], "192.168.1.0/24")
+    lan = _site_block(caddyfile, "192.168.1.20 {")
+    assert "tls internal" in lan
+    assert "@outside_lan not remote_ip 192.168.1.0/24" in lan
+    assert lan.index("abort @outside_lan") < lan.index("import ankerctl_site")
+    main = _site_block(caddyfile, "printer.example.ts.net {")
+    assert "tls internal" not in main and "remote_ip" not in main
+
+
+def test_lan_site_is_recorded_so_a_rerun_keeps_it(prov, monkeypatch, tmp_path):
+    caddyfile = _render_with_lan(
+        prov, monkeypatch, ["192.168.1.20", "printer.lan"], "192.168.1.0/24"
+    )
+    path = tmp_path / "Caddyfile"
+    path.write_text(caddyfile)
+    assert prov.default_lan_site(path) == (
+        ("192.168.1.20", "printer.lan"),
+        "192.168.1.0/24",
+    )
+    assert prov.default_hostname(path) == "printer.example.ts.net"
+
+
+def test_no_recorded_lan_site(prov, tmp_path):
+    assert prov.default_lan_site(tmp_path / "missing") == ((), None)
+    path = tmp_path / "Caddyfile"
+    path.write_text("printer.example.ts.net {\n}\n")
+    assert prov.default_lan_site(path) == ((), None)
+
+
+@pytest.mark.parametrize(
+    ("addresses", "cidr"),
+    [
+        (["192.168.1.20"], "0.0.0.0/0"),  # the whole internet
+        (["203.0.113.5"], "203.0.113.0/24"),  # public range
+        (
+            ["192.168.1.20"],
+            "192.168.0.0/8",
+        ),  # wider than any private range: not private
+        (["10.0.0.5"], "192.168.1.0/24"),  # address outside the allowed network
+        (["https://192.168.1.20"], "192.168.1.0/24"),  # a URL, not an address
+        (["printer.lan;"], "192.168.1.0/24"),  # Caddyfile syntax smuggled in a name
+        ([], "192.168.1.0/24"),
+        (["192.168.1.20"], "not-a-network"),
+    ],
+)
+def test_lan_site_rejects_unsafe_input(prov, addresses, cidr):
+    with pytest.raises(ValueError):
+        prov.validate_lan_site(addresses, cidr)
+
+
+def test_lan_site_accepts_private_addresses_and_names(prov):
+    assert prov.validate_lan_site(
+        ["192.168.1.20", "Printer.LAN"], "192.168.1.0/24"
+    ) == (
+        ("192.168.1.20", "printer.lan"),
+        "192.168.1.0/24",
+    )
+    assert prov.validate_lan_site(["10.1.2.3"], "10.1.2.0/24") == (
+        ("10.1.2.3",),
+        "10.1.2.0/24",
+    )
+
+
+def test_lan_site_options(prov):
+    args = prov.parse_args(
+        ["--lan-site", "192.168.1.20,printer.lan", "--lan-cidr", "192.168.1.0/24"]
+    )
+    assert (
+        args.lan_site == "192.168.1.20,printer.lan"
+        and args.lan_cidr == "192.168.1.0/24"
+    )
+    assert prov.parse_args(["--no-lan-site"]).no_lan_site is True

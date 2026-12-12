@@ -13,8 +13,45 @@ the Caddy configuration that allows it.
 | API Key | `ANKERCTL_API_KEY` (see `docs/operations/authentication-and-sessions.md`) |
 | HTTPS CA file | blank; the certificate is publicly trusted |
 
-The slicer machine must be on the tailnet. `<pi-lan-ip>:4470` does not work, because
-ankerctl listens only on `127.0.0.1`, and Caddy serves only the `ts.net` name.
+The slicer machine must be on the tailnet, unless the LAN site below is enabled.
+`<pi-lan-ip>:4470` never works: ankerctl listens only on `127.0.0.1`.
+
+### From the LAN without Tailscale (optional)
+
+The provisioning script can add a second Caddy site for devices on the local network that are
+not on the tailnet. It answers at the Pi's LAN address (and any local DNS names you give it),
+uses a certificate from Caddy's own local CA, refuses every client outside the LAN network you
+name, and imports exactly the same rules as the Tailscale site: basic auth for the UI, the
+`X-Api-Key` slicer exemption, the upload cap and log redaction.
+
+1. Give the Pi a fixed LAN address (a DHCP reservation), then on the Pi:
+
+    ```sh
+    sudo python3 ~/provision_ankerctl_host.py --yes --only caddy \
+        --lan-site <pi-lan-ip>[,<local-name>] --lan-cidr <lan-network>/24
+    ```
+
+    The network must lie inside 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 or an IPv6 ULA
+    range, and an IP address given must lie inside it. Re-runs keep the LAN site (the Caddyfile
+    records it); `--no-lan-site` removes it.
+
+2. The task copies Caddy's local CA root to `/etc/caddy/local-ca-root.crt` (a public
+   certificate, mode 0644). Fetch it to the slicer machine:
+   `scp <pi>:/etc/caddy/local-ca-root.crt .`
+
+3. In OrcaSlicer:
+
+    | OrcaSlicer field | Value |
+    |---|---|
+    | Hostname, IP or URL | `https://<pi-lan-ip>` (or `https://<local-name>`) |
+    | API Key | the same `ANKERCTL_API_KEY` |
+    | HTTPS CA file | the `local-ca-root.crt` you fetched |
+
+    A browser on the LAN shows a certificate warning until the same file is imported as a
+    trusted CA.
+
+Plain HTTP on the LAN is deliberately not offered: the slicer would send the API key, which
+controls the printer, unencrypted over the network on every upload.
 
 ## Upload size cap
 
