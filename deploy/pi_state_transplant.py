@@ -26,6 +26,13 @@ Items (categories; each can be skipped with --skip):
                      HTTPS certificate) without logging in again
     wifi             /etc/NetworkManager/system-connections/*.nmconnection
     logins           password hashes from /etc/shadow (pi and root, if set) and pi's groups
+    broker           the opt-in local MQTT broker (ADR 0011), only where it was set up:
+                     /etc/ankerctl-broker/state.env (AP passphrase, printer MQTT login) and
+                     ca.key, the broker CA certificate /etc/mosquitto/ankerctl/ca.crt and
+                     ankerctl's broker password /etc/ankerctl-mqtt.password. The CA cannot be
+                     regenerated without the printer trusting a new one; everything else
+                     (server certificate, passwd, ACL, Mosquitto/dnsmasq/AP configs) is
+                     rendered again by `provision_ankerctl_host.py --local-broker`
     octoprint        ~pi/.octoprint (off unless --with-octoprint; OctoPrint is disabled)
 
 Security:
@@ -85,6 +92,7 @@ CATEGORIES: tuple[str, ...] = (
     "tailscale",
     "wifi",
     "logins",
+    "broker",
     "octoprint",
 )
 DEFAULT_OFF = {"octoprint"}
@@ -106,8 +114,19 @@ ALLOWED_PATHS = {
         r"/etc/NetworkManager/system-connections/[^/\x00]+\.nmconnection"
     ),
     "octoprint": re.compile(rf"{_HOME}/\.octoprint/[^\x00]+"),
+    "broker": re.compile(
+        r"/etc/ankerctl-broker/(state\.env|ca\.key)"
+        r"|/etc/mosquitto/ankerctl/ca\.crt"
+        r"|/etc/ankerctl-mqtt\.password"
+    ),
 }
-ROOT_OWNED = {"ankerctl-env", "caddy", "ssh-host-keys", "tailscale", "wifi"}
+ROOT_OWNED = {"ankerctl-env", "caddy", "ssh-host-keys", "tailscale", "wifi", "broker"}
+# Root-owned files other users read: (group, mode). The group SERVICE_USER means the service
+# user's primary group (ankerctl reads its broker password); everything else is root:root.
+SHARED_ROOT_FILES = {
+    "/etc/mosquitto/ankerctl/ca.crt": ("root", 0o644),
+    "/etc/ankerctl-mqtt.password": (SERVICE_USER, 0o640),
+}
 # Directories the import may have to create, and who may enter them. Everything else it
 # creates is 0755: the caddy user, for one, must reach /etc/caddy/Caddyfile.
 PRIVATE_DIRS = {
@@ -116,12 +135,14 @@ PRIVATE_DIRS = {
     f"{_HOME}/.octoprint",
     "/var/lib/tailscale",
     "/etc/NetworkManager/system-connections",
+    "/etc/ankerctl-broker",
 }
 # Services whose files a category replaces; stopped while it writes, if they were running.
 SERVICE_OF = {
     "tailscale": "tailscaled",
     "ankerctl-data": "ankerctl",
     "ankerctl-env": "ankerctl",
+    "broker": "mosquitto",
 }
 # Files this tool leaves behind (.<file>.bak-<time>, temporary files); never exported again.
 LEFTOVER_NAME = re.compile(r"\.bak-\d{14}$|\.transplant-\d+$")
@@ -280,6 +301,14 @@ def collect_paths(
         ):
             add("wifi", p)
     add_tree("octoprint", home / ".octoprint", ("logs", "generated"))
+    # Most hosts have no local broker: absent files are simply not collected.
+    for rel in (
+        "etc/ankerctl-broker/state.env",
+        "etc/ankerctl-broker/ca.key",
+        "etc/mosquitto/ankerctl/ca.crt",
+        "etc/ankerctl-mqtt.password",
+    ):
+        add("broker", root / rel)
     return found
 
 
@@ -615,13 +644,15 @@ def validate_item(raw: dict) -> Item:
     except (TypeError, ValueError):
         fail(f"refusing {path!r}: malformed mode or size")
         raise AssertionError  # unreachable: fail() exits
+    owner = group = "root" if category in ROOT_OWNED else SERVICE_USER
     if category == "caddy" or path.endswith(".pub"):
         mode = 0o644
+    elif category == "broker" and path in SHARED_ROOT_FILES:
+        group, mode = SHARED_ROOT_FILES[path]
     elif category in ROOT_OWNED:
         mode = 0o600
     else:
         mode &= 0o755  # no setuid/setgid/sticky, no group/other write
-    owner = group = "root" if category in ROOT_OWNED else SERVICE_USER
     return Item(
         category=category,
         path=path,
@@ -728,7 +759,18 @@ def _uid_gid(owner: str, group: str) -> tuple[int, int]:
     try:
         gid = grp.getgrnam(group).gr_gid
     except KeyError:
-        gid = user.pw_gid
+        # A group named after the service user means its primary group, whatever its name;
+        # never fall back to the owner's (root's) group for a file the service must read.
+        if group == SERVICE_USER and owner != SERVICE_USER:
+            try:
+                gid = pwd.getpwnam(SERVICE_USER).pw_gid
+            except KeyError:
+                fail(
+                    f"user {SERVICE_USER!r} does not exist on this host; create it first"
+                )
+                raise  # unreachable: fail() exits
+        else:
+            gid = user.pw_gid
     return user.pw_uid, gid
 
 

@@ -54,6 +54,12 @@ cloud in the path.
       `printer-dns` (dnsmasq on `wlan0`: DHCP without a router, Anker's MQTT and the printer's NTP
       names to the Pi, NXDOMAIN otherwise), `printer-time` (chrony for the AP subnet only),
       `printer-firewall` (ufw on `wlan0`, routing denied).
+- [x] **T-08.2-05** Follow-ups to #36: broker password hashes match the fork's
+      `scripts/mqtt_broker_tool.py`, and a rebuilt card keeps the broker's CA.
+      Done: [#37](https://github.com/doublegate/OctoPrint-RPi/pull/37); `$7$` PBKDF2-SHA512 at 1000
+      iterations (101-iteration entries still verify and are rewritten once); the state
+      transplant's `broker` category carries `state.env`, the CA key and certificate and
+      ankerctl's broker password, and `--local-broker` renders the rest again.
 
 ## Sprint 8.3: switch-over and fallback
 
