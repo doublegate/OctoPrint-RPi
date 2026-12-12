@@ -8,7 +8,42 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ## [Unreleased]
 
+### Added
+
+- **Provisioning for ankerctl 1.17** (sprint 7.4, T-07.4-01): the operations work of fork phase 7
+  folded into `deploy/provision_ankerctl_host.py`.
+  - `ankerctl-service` renders the unit from the checkout's version. From 1.17: gunicorn
+    (`webserver run --server gunicorn`), `KillSignal=SIGTERM`, `KillMode=mixed`,
+    `TimeoutStopSec=30`. Earlier releases keep the development server, `SIGINT` and 20 s, since
+    they have neither the option nor a SIGTERM handler. Every release gets `CPUQuota=300%`,
+    `TasksMax=256`, `UMask=0077`, `ProtectKernelModules=true`, `LockPersonality=true` beside the
+    existing memory limits and sandboxing, and `Documentation=` points at the fork. The task now
+    restarts ankerctl after a unit change, so the new unit is in force at once. Verified with
+    `systemd-analyze verify` on the reference Pi (systemd 257), both variants.
+  - `ankerctl-install` installs a lock with hashes (1.17 on) in pip's hash-checking mode from
+    wheels only, piwheels first: `pip install --only-binary=:all: --require-hashes --index-url
+    https://www.piwheels.org/simple --extra-index-url https://pypi.org/simple -r requirements.lock`.
+    A lock without hashes (1.14 to 1.16) installs as before.
+  - Opt-in disk limits: `--history-archive-max-mb`, `--timelapse-max-storage-mb`, `--min-free-mb`
+    and `--timelapse-keep-raw-frames` write `PRINT_HISTORY_MAX_ARCHIVE_MB`,
+    `TIMELAPSE_MAX_STORAGE_MB`, `ANKERCTL_MIN_FREE_MB` and `TIMELAPSE_KEEP_RAW_FRAMES` to
+    `/etc/ankerctl.env` only when given; later runs keep them, `--no-disk-quotas` drops them, and a
+    bad value stops the run before any task. No value is printed.
+  - Logging is unchanged on purpose: `ANKERCTL_LOG_DIR` stays unset (the journal in RAM is the
+    sink) and no logrotate file is installed.
+- Operations pages: [Web server and stopping](docs/operations/web-server.md),
+  [Monitoring](docs/operations/monitoring.md) (`/api/health`, and `/api/health/details` and
+  `/metrics` with `X-Api-Key` on `127.0.0.1:4470`, no Caddy exemption) and
+  [Disk space](docs/operations/disk-space.md).
+
 ### Changed
+
+- The [SEC-15 resolution](docs/reviews/agy-audit/sec-15-resolution.md) marks its three residuals
+  resolved in 1.17.0: hash-verified installs (fork #93), a non-root container (fork #91) and the
+  add-on's pinned `BUILD_FROM` (fork #91). The `0.0.0.0` default and authentication without an API
+  key stay for v2.0.0 (T-12.1-04, T-12.1-07).
+- Phase 7 tickets the fork finished are ticked with their PRs; the one-week soak (T-07.4-04) stays
+  open for the maintainer to schedule.
 
 - **Home Assistant plans follow its 2026 changes** ([ADR 0010](docs/design/adr/0010-home-assistant-marketplace-and-apps.md)):
   HACS is retired and built in as the Marketplace (2026.11), Core takes new integrations only by

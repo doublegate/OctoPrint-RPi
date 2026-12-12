@@ -36,13 +36,19 @@ fresh SD card with the provisioning script and keeping the bookworm card as roll
 
 | Setting | Value | Why |
 |---|---|---|
-| `KillSignal` | `SIGINT` | ankerctl has no `SIGTERM` handler yet; `SIGINT` runs its normal teardown, so stops are clean |
+| `KillSignal` | `SIGTERM` (ankerctl 1.17+), `SIGINT` (earlier) | gunicorn stops its worker gracefully on `SIGTERM`; releases before 1.17 have no `SIGTERM` handler, and `SIGINT` runs their normal teardown ([Web server and stopping](../operations/web-server.md)) |
+| `KillMode` | `mixed` (1.17+) | the signal goes to gunicorn only; anything left in the cgroup is killed at the end |
+| `TimeoutStopSec` | 30 s (1.17+), 20 s (earlier) | then systemd escalates |
 | `MemoryHigh` | 448 MiB | soft limit: the kernel throttles and reclaims above it instead of killing |
 | `MemoryMax` | 640 MiB | hard stop for a runaway; leaves about 230 MB for the OS, Caddy and Tailscale |
-| `TimeoutStopSec` | 20 s | then systemd escalates |
+| `CPUQuota` | 300 % | three of the four cores at most, so SSH and Caddy stay responsive during a timelapse assembly |
+| `TasksMax` | 256 | far above the threads ankerctl uses; bounds a thread leak |
+| `UMask` | `0077` | files ankerctl creates are readable by its user only |
 
 The limits cover ankerctl's child processes too, including `ffmpeg` for timelapse assembly
-(150–300 MB measured) and the camera.
+(up to 275 MB measured) and the camera. The unit also sets `ProtectKernelModules=true` and
+`LockPersonality=true` beside the earlier sandboxing; the [provisioning script](provisioning.md#the-unit-by-ankerctl-version)
+renders the version-dependent lines from the checkout's version.
 
 !!! warning "Enable the memory controller"
     Raspberry Pi firmware boots the kernel with `cgroup_disable=memory`, which silently turns
@@ -56,7 +62,8 @@ The limits cover ankerctl's child processes too, including `ffmpeg` for timelaps
   gone after a reboot.
 - log2ram buffers `/var/log` in RAM and writes it back daily.
 - Timelapse captures can be relocated off the card (`--captures-dir`).
-- The G-code archive and timelapses are not yet size-limited; quotas arrive in v1.17.0.
+- The G-code archive and timelapses can be size-limited from ankerctl 1.17 (opt-in, see
+  [Disk space](../operations/disk-space.md)); ankerctl keeps 64 MB free by default.
 
 ## Watchdog
 

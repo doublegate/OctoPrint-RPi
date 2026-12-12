@@ -59,7 +59,7 @@ Normal with the printer off; nothing to fix:
 | `GET /api/printer/runtime-state` 503 every 10 s with `Request needed a service that is not ready` | The page polls status while the watchdog waits to reconnect (up to 5 min). From 1.13.3 the 503 is immediate with a `Retry-After` header and no warning; before, each poll waited 5 s and logged one |
 | `POST /api/printer/z-offset/refresh` 503 | Answered at once while the printer is silent (1.13.1; before, a 504 after the timeout) |
 | `GET /api/history/<n>/thumbnail` 404 | The print's preview image was a link to the AnkerMake cloud, and those links expire. Prints sent through ankerctl since 1.12 keep a local copy; older ones show no preview. Before 1.13.1 this was a 502 on every page load |
-| `WARNING: This is a development server` | ankerctl runs on Werkzeug's server behind Caddy; a production WSGI server is planned for v1.17.0 |
+| `WARNING: This is a development server` | ankerctl before 1.17 runs on Werkzeug's server behind Caddy. From 1.17 the unit runs gunicorn ([Web server and stopping](web-server.md)); if the warning remains after an upgrade, re-run the `ankerctl-service` task |
 
 After switching the printer on, the Reconnect button on the Home tab ends the back-off at once.
 

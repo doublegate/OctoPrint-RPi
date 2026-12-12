@@ -3,8 +3,9 @@
 [SEC-15](report.md#sec-15-dependency-cves-pre-release-bootstrap-alpha-and-container-hardening-gaps)
 (Medium) found three kinds of supply-chain and packaging weakness in ankerctl 1.11.x: dependency
 pins that allowed known-vulnerable versions, a pre-release Bootstrap with source maps, and
-container gaps. ankerctl 1.14.0 resolves what can be resolved without breaking existing setups.
-The rest is tracked for v1.17.0 and v2.0.0.
+container gaps. ankerctl 1.14.0 resolves what can be resolved without breaking existing setups,
+and 1.17.0 resolves the three residuals it left (hash-verified installs, a non-root container, a
+pinned add-on base). What remains changes defaults and waits for v2.0.0.
 
 Checked against the
 [v1.14.0-rc.1](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.14.0-rc.1)
@@ -44,14 +45,19 @@ vulnerability, including Python packages.
 A `.dockerignore` allowlist also keeps everything but the copied sources, including a local `.env`
 with secrets, out of the build context.
 
+## Residuals resolved in 1.17.0
+
+| Residual left by 1.14.0 | Resolution in 1.17.0 | Ticket |
+|---|---|---|
+| The lock has no hashes, so installs are not hash-verified | `requirements.lock` carries the sha256 of every PyPI file and of the piwheels wheels an armv7 CPython 3.13 installs (piwheels builds its own, so their hashes differ from PyPI's); CI, the release workflow, the armv7 job and the Docker build install with `--require-hashes`, and `make lock-check` fails CI on a stale lock. The Pi's install task does the same, wheels only, piwheels first ([provisioning script](../../infrastructure/provisioning.md)) ([fork #93](https://github.com/doublegate/ankermake-m5-protocol/pull/93)) | T-07.3-05 |
+| The container starts as root before dropping privileges | The image starts as `ankerctl` (`USER ankerctl`), and the compose files drop every capability. Root is a fallback for a volume owned by another UID: the entrypoint changes ownership only of entries ankerctl does not own, then drops privileges; started non-root on such a volume it stops with the two ways out. Migration in the fork's `documentation/install-from-docker.md` ([fork #91](https://github.com/doublegate/ankermake-m5-protocol/pull/91)) | T-07.3-06 |
+| The add-on Dockerfile's default `BUILD_FROM` is `:latest` (releases pass a versioned one) | `BUILD_FROM` defaults to the versioned image (`ghcr.io/doublegate/ankermake-m5-protocol:<version>`), bumped with the project version and enforced by a test; the app also lost `full_access` and runs without privileged capabilities ([fork #91](https://github.com/doublegate/ankermake-m5-protocol/pull/91)) | T-07.3-05, T-07.3-03 |
+
 ## Residual risk, tracked
 
-| Residual | Why not in 1.14.0 | Ticket |
+| Residual | Why not yet | Ticket |
 |---|---|---|
-| The lock has no hashes, so installs are not hash-verified | A `--require-hashes` install also needs hashes for the build tools and the piwheels wheels the Pi uses; it belongs with the packaging work | [T-07.3-05](https://github.com/doublegate/OctoPrint-RPi/blob/main/to-dos/v1/phase-07-v1.17.0-operations.md) |
-| The add-on Dockerfile's default `BUILD_FROM` is `:latest` (releases pass a versioned one) | Affects local builds only | [T-07.3-05](https://github.com/doublegate/OctoPrint-RPi/blob/main/to-dos/v1/phase-07-v1.17.0-operations.md) |
-| The container starts as root before dropping privileges | Existing volumes owned by other UIDs need the `chown`; starting non-root needs a migration path | [T-07.3-06](https://github.com/doublegate/OctoPrint-RPi/blob/main/to-dos/v1/phase-07-v1.17.0-operations.md) |
-| The image binds `0.0.0.0` by default | A behaviour change for existing users | [T-07.3-02](https://github.com/doublegate/OctoPrint-RPi/blob/main/to-dos/v1/phase-07-v1.17.0-operations.md), [T-12.1-04](https://github.com/doublegate/OctoPrint-RPi/blob/main/to-dos/v1/phase-12-v2.0.0-release.md) |
+| The image binds `0.0.0.0` by default | A behaviour change for existing users. Since 1.17.0 ankerctl logs a warning at startup when it listens beyond loopback without an API key ([fork #91](https://github.com/doublegate/ankermake-m5-protocol/pull/91)) | [T-12.1-04](https://github.com/doublegate/OctoPrint-RPi/blob/main/to-dos/v1/phase-12-v2.0.0-release.md) |
 | Without an API key, authentication is off | Breaking for setups without a key | [T-12.1-07](https://github.com/doublegate/OctoPrint-RPi/blob/main/to-dos/v1/phase-12-v2.0.0-release.md) |
 
 The reference deployment is not exposed to these defaults: it runs ankerctl on loopback behind
@@ -67,5 +73,9 @@ Caddy with an API key, from a checkout, not the container ([infrastructure](../.
   [#17](https://github.com/doublegate/ankermake-m5-protocol/pull/17) (phase 4, sprints 4.1 to 4.3),
   and [#37](https://github.com/doublegate/ankermake-m5-protocol/pull/37) (pre-release handling of
   the add-on manifest).
+- Fork PRs [#91](https://github.com/doublegate/ankermake-m5-protocol/pull/91) and [#93](https://github.com/doublegate/ankermake-m5-protocol/pull/93) (phase 7, sprint 7.3), and the Pi's
+  install task in this repository (sprint 7.4).
 - Plan: [phase 4](https://github.com/doublegate/OctoPrint-RPi/blob/main/to-dos/v1/phase-04-v1.14.0-modernization.md),
-  tickets T-04.1-01, T-04.3-01 and T-04.3-03.
+  tickets T-04.1-01, T-04.3-01 and T-04.3-03;
+  [phase 7](https://github.com/doublegate/OctoPrint-RPi/blob/main/to-dos/v1/phase-07-v1.17.0-operations.md),
+  tickets T-07.3-03, T-07.3-05, T-07.3-06 and T-07.4-01.
