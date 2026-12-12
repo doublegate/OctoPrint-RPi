@@ -55,6 +55,36 @@ name, and imports exactly the same rules as the Tailscale site: basic auth for t
     `openssl x509 -in /etc/caddy/local-ca-root.crt -noout -fingerprint -sha256` on the Pi and
     accept it for this site, or use the Tailscale address where Tailscale is available.
 
+#### Options for the slicer's device view and browsers
+
+OrcaSlicer's device tab is an embedded browser (WebView2 on Windows): it ignores the HTTPS CA
+file, which covers only uploads and the connection test, and has nowhere to keep Caddy's
+password. Two options for the LAN site fix both prompts:
+
+| Option | Default | Effect |
+|---|---|---|
+| `--lan-auth ankerctl` | `basic` | No Caddy password on the LAN site: ankerctl's own sign-in page (API key, a one-year session, a lockout after 10 failures) is the gate, and every API, camera and WebSocket request without a session or key gets 401 from ankerctl. Sign in once in the device tab. Needs ankerctl 1.12 or later. The Tailscale site keeps both layers. |
+| `--lan-ca pi` | `caddy` | The LAN certificate comes from this Pi's own CA (`/etc/caddy/lan-tls/`), which is **name-constrained** (critical `nameConstraints`) to the `--lan-site` addresses, with every name type the site does not use closed: it cannot vouch for any other name or address, so it is safe to add to an operating system's trust store. Its public certificate is `/etc/caddy/lan-ca.crt`. |
+
+```sh
+sudo python3 ~/provision_ankerctl_host.py --yes --only caddy --lan-auth ankerctl --lan-ca pi
+```
+
+The LAN addresses and network are kept from the earlier run. Then, on Windows, import
+`lan-ca.crt` into **Trusted Root Certification Authorities** (double-click the file, Install
+Certificate, Current User, Place all certificates in the following store), and point
+OrcaSlicer's HTTPS CA file at the same file. Name constraints are enforced by Windows'
+certificate validation (and so by WebView2, Edge and Chrome), as well as by OpenSSL; Firefox
+uses its own store.
+
+**Renewal is automatic.** The server certificate is valid for 397 days. With `--lan-ca pi` the
+task installs a weekly timer (`ankerctl-lan-cert.timer`) that reissues it from the same CA within
+30 days of expiry and reloads Caddy, so clients need nothing. The timer runs a root-owned copy of
+the script in `/usr/local/lib/ankerctl-provision/`, never the copy in a home directory. Check it
+with `systemctl list-timers ankerctl-lan-cert.timer` and `journalctl -u ankerctl-lan-cert`.
+Changing the LAN addresses creates a new LAN CA, which clients must import again.
+With `--lan-ca caddy`, keep Caddy's root out of OS trust stores, as above.
+
 Plain HTTP on the LAN is deliberately not offered: the slicer would send the API key, which
 controls the printer, unencrypted over the network on every upload.
 

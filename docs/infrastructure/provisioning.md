@@ -52,6 +52,7 @@ manual steps.
 | `--service-user` | `pi` | the account ankerctl runs as |
 | `--hostname` | the site already in `/etc/caddy/Caddyfile`, else `printer.lan` | Caddy's site name: use `<pi-host>.<tailnet>.ts.net`. A re-run without it keeps the existing name |
 | `--lan-site ADDR[,ADDR]`, `--lan-cidr CIDR` | the LAN site already in the Caddyfile, else none | an optional second Caddy site for LAN devices without Tailscale: local CA certificate, only the given private network, the same auth rules ([details](../operations/caddy-and-slicer-access.md#from-the-lan-without-tailscale-optional)). `--no-lan-site` removes it |
+| `--lan-auth basic\|ankerctl`, `--lan-ca caddy\|pi` | the recorded choice, else `basic` and `caddy` | the LAN site's sign-in (Caddy's password, or ankerctl's own sign-in only) and certificate (Caddy's internal CA, or this Pi's own CA name-constrained to the LAN addresses, renewed by a weekly timer) ([details](../operations/caddy-and-slicer-access.md#options-for-the-slicers-device-view-and-browsers)) |
 | `--captures-dir`, `--backup-dir` | none | relocate timelapse captures; enable nightly backups |
 | `--log2ram-size` | `40M` | size of the `/var/log` tmpfs |
 | `--enable-firewall`, `--install-tailscale`, `--install-ankerctl` | off | opt-in tasks |
