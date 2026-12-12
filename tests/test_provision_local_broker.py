@@ -28,10 +28,10 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "deploy" / "provision_ankerctl_host.py"
 GOLDEN = Path(__file__).resolve().parent / "golden"
 BROKER_TASK_NAMES = [
+    "printer-firewall",
     "printer-ap",
     "printer-dns",
     "printer-time",
-    "printer-firewall",
     "mosquitto",
 ]
 
@@ -156,8 +156,26 @@ def test_local_and_cloud_broker_are_exclusive(prov):
 def test_local_broker_inserts_its_tasks_before_ankerctl_env(prov):
     names = [t.name for t in prov.select_tasks(_args(prov, ["--local-broker"]))]
     at = names.index("ankerctl-env")
-    assert names[at - len(BROKER_TASK_NAMES) : at] == BROKER_TASK_NAMES
-    assert [n for n in names if n not in BROKER_TASK_NAMES] == list(prov.TASKS)
+    # the firewall task moves ahead of them: SSH allowed and ufw enabled (with
+    # --enable-firewall) before the AP exists and before the anonymous-listener check (Codex)
+    group = ["firewall"] + BROKER_TASK_NAMES
+    assert names[at - len(group) : at] == group
+    rest = [n for n in prov.TASKS if n != "firewall"]
+    assert [n for n in names if n not in group] == rest
+
+
+def test_a_fresh_anonymous_run_reaches_the_broker(prov, monkeypatch):
+    """Fresh host, ufw inactive and without rules, --broker-printer-auth anonymous
+    --enable-firewall: the firewall task enables ufw before mosquitto checks it (Codex, #36)."""
+    names = [
+        t.name
+        for t in prov.select_tasks(
+            _args(prov, ["--local-broker", "--broker-printer-auth", "anonymous"])
+        )
+    ]
+    assert names.index("firewall") < names.index("printer-firewall")
+    assert names.index("printer-firewall") < names.index("printer-ap")
+    assert names.index("printer-firewall") < names.index("mosquitto")
 
 
 def test_only_selects_broker_tasks_with_local_broker(prov):

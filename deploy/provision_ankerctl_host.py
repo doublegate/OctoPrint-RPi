@@ -4166,14 +4166,14 @@ def t_cloud_broker(ctx: Context) -> None:
     ctx.note("local broker stopped and disabled; ankerctl uses Anker's cloud broker")
 
 
-#: Execution order: the AP firewall is in force before the broker opens its AP listener.
+#: Execution order: the AP rules are in place before the AP and the broker's AP listener exist.
 BROKER_TASKS = {
     name: BROKER_TASKS[name]
     for name in (
+        "printer-firewall",
         "printer-ap",
         "printer-dns",
         "printer-time",
-        "printer-firewall",
         "mosquitto",
     )
 }
@@ -4450,8 +4450,11 @@ def select_tasks(args: argparse.Namespace) -> list[Task]:
     names = list(TASKS)
     if local:
         registry.update(BROKER_TASKS)
+        # The firewall task moves ahead of the group: it allows SSH (and enables ufw with
+        # --enable-firewall) before the AP exists and before mosquitto checks the firewall.
+        names.remove("firewall")
         at = names.index("ankerctl-env")
-        names[at:at] = list(BROKER_TASKS)
+        names[at:at] = ["firewall", *BROKER_TASKS]
 
     def check(requested) -> None:
         unknown = [n for n in requested if n not in registry]
@@ -4483,7 +4486,10 @@ def main(argv: list[str] | None = None) -> int:
         for name, t in TASKS.items():
             print(f"  {name:<18} {t.summary}")
         if args.local_broker:
-            print(f"{C.BOLD}With --local-broker (inserted before ankerctl-env):{C.OFF}")
+            print(
+                f"{C.BOLD}With --local-broker (before ankerctl-env, after the firewall task, "
+                f"which moves ahead of them):{C.OFF}"
+            )
             for name, t in BROKER_TASKS.items():
                 print(f"  {name:<18} {t.summary}")
         return 0

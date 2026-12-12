@@ -33,8 +33,9 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
     bound to its interface (`bind_interface lo` / the AP interface); the password file is
     rewritten whenever a password changes, not only when the set of users does (each stored
     hash is verified against the current password), so rotation works; the anonymous printer
-    fallback is refused unless ufw is active with the AP rules, `printer-firewall` runs before
-    `mosquitto` and fails without ufw in that mode; on the AP interface SSH and everything
+    fallback is refused unless ufw is active with the AP rules; with `--local-broker` the
+    `firewall` task and `printer-firewall` run first (before the AP exists), and `printer-firewall`
+    fails without ufw in that mode; on the AP interface SSH and everything
     but the printer's services are denied ahead of the global SSH/HTTPS allows, and the task
     adds no SSH rule of its own (with `--enable-firewall` it turns ufw on only once the `firewall`
     task's SSH rule exists, else it leaves that to the `firewall` task); the certificate timer is re-enabled when switching back to the local broker; `printer-firewall`
