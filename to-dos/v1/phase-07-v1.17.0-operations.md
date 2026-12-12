@@ -53,6 +53,13 @@ in phase 4 (ADR 0007).
       (phase 12). Fix `docker-import.sh`.
 - [ ] **T-07.3-03** OPS-14: Home Assistant add-on with least privilege, masked secrets, the
       watchdog on the configured port, no startup `chown -R`.
+- [ ] **T-07.3-07** Home Assistant's 2026 apps platform (add-ons are now "apps",
+      [ADR 0010](../../docs/design/adr/0010-home-assistant-marketplace-and-apps.md)): the app works
+      with the reduced default capability set of Supervisor 2026.12 (`NET_RAW`, `MKNOD`,
+      `AUDIT_WRITE`, `SETFCAP` dropped; request one under `privileged:` only if a test fails),
+      without the deprecated multicast plugin (`host_network: true` for PPPP's UDP broadcast LAN
+      search), and builds without the retired `home-assistant/builder` (`build.yaml` folded into
+      the Dockerfile, explicit `io.hass.*` labels, the generic multi-arch `image:` name).
 - [ ] **T-07.3-04** OPS-23: PyInstaller packaging gaps; keep the Windows binary out of the
       source archives.
 - [ ] **T-07.3-05** SEC-15 residual: hash-verified installs. `requirements.lock` with hashes and

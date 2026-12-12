@@ -15,3 +15,4 @@ it and links back.
 | [0007](0007-python-313-and-trixie-in-v1.14.md) | Require Python 3.13 in v1.14.0 and rebuild the Pi on trixie then | accepted |
 | [0008](0008-header-gated-slicer-exemption.md) | Exempt uploads from Caddy's password only with an API-key header | accepted |
 | [0009](0009-fork-versions-contain-upstream.md) | Each fork release contains upstream's release of the same number | accepted |
+| [0010](0010-home-assistant-marketplace-and-apps.md) | Home Assistant after HACS: publish through the Marketplace; bring the app (formerly add-on) in line with the 2026 apps platform | accepted |

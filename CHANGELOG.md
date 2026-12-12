@@ -10,6 +10,12 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ### Changed
 
+- **Home Assistant plans follow its 2026 changes** ([ADR 0010](docs/design/adr/0010-home-assistant-marketplace-and-apps.md)):
+  HACS is retired and built in as the Marketplace (2026.11), Core takes new integrations only by
+  invitation, and add-ons are now "apps" with a reduced default capability set, no multicast
+  plugin and a Dockerfile-based build. Phase 18 (v2.6.0) now publishes the native integration
+  through the Marketplace (`phase-18-v2.6.0-home-assistant-integration.md`, renamed from
+  `...-hacs.md`); new ticket T-07.3-07 brings the app in line in v1.17.0.
 - ankerctl v1.16.0 runs on the reference Pi since 2026-12-12 08:39 (no errors; the footer shows
   the version; Tailscale and LAN sites, including the LAN sign-in page, verified). ROADMAP and
   README say so.

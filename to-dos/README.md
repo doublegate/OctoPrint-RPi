@@ -54,7 +54,7 @@ the review findings and what Train 1 taught.
 | 15 | v2.3.0 | Multi-printer camera wall | [phase-15](v2/phase-15-v2.3.0-camera-wall.md) |
 | 16 | v2.4.0 | Browser-native external cameras (HLS/WebRTC) | [phase-16](v2/phase-16-v2.4.0-browser-cameras.md) |
 | 17 | v2.5.0 | Full native desktop apps, plus Windows tray | [phase-17](v2/phase-17-v2.5.0-native-desktop-apps.md) |
-| 18 | v2.6.0 | Native Home Assistant (HACS) integration | [phase-18](v2/phase-18-v2.6.0-home-assistant-hacs.md) |
+| 18 | v2.6.0 | Native Home Assistant integration (Marketplace) | [phase-18](v2/phase-18-v2.6.0-home-assistant-integration.md) |
 | 19 | v2.7.0 | Protocol tooling and printer-model support | [phase-19](v2/phase-19-v2.7.0-protocol-tooling.md) |
 | 20 | v2.8.0 | New web portal, beta | [phase-20](v2/phase-20-v2.8.0-web-portal-beta.md) |
 | 21 | v2.9.0 | Remaining features and beta refinements | [phase-21](v2/phase-21-v2.9.0-refinements.md) |
