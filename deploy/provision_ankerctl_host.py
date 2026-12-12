@@ -1217,6 +1217,7 @@ def t_caddy(ctx: Context) -> None:
     tls internal"""
 
     lan_auth = ctx.lan_auth
+    lan_tls_changed = False
     if ctx.lan_addresses and lan_auth == "ankerctl" and not ws_self_auth:
         warn(
             "--lan-auth ankerctl needs ankerctl 1.12 or later (its own sign-in page and API "
@@ -1229,7 +1230,7 @@ def t_caddy(ctx: Context) -> None:
             f" auth={lan_auth} ca={ctx.lan_ca}"
         )
         if ctx.lan_ca == "pi":
-            ensure_lan_tls(ctx, ctx.lan_addresses)
+            lan_tls_changed = ensure_lan_tls(ctx, ctx.lan_addresses)
             lan_tls = f"""\
     # A certificate from this Pi's own CA, which is name-constrained to the addresses below,
     # so clients can trust it (/etc/caddy/lan-ca.crt) without trusting it for anything else.
@@ -1347,9 +1348,14 @@ def t_caddy(ctx: Context) -> None:
         caddyfile,
         flags=re.MULTILINE,
     )
-    if write_file(ctx, caddyfile_path, caddyfile):
-        systemd_enable(ctx, "caddy.service")
+    caddyfile_changed = write_file(ctx, caddyfile_path, caddyfile)
+    if caddyfile_changed or lan_tls_changed:
+        # A renewed LAN certificate needs a reload even when the Caddyfile is unchanged, or
+        # Caddy keeps serving the certificate it loaded before.
+        if caddyfile_changed:
+            systemd_enable(ctx, "caddy.service")
         run(ctx, ["systemctl", "reload", "caddy"], check=False)
+    if caddyfile_changed:
         if ctx.dry_run and password is not None:
             info(
                 f"would store a new basic-auth password in {CADDY_PASSWORD_FILE} (root, 0600)"
@@ -2208,14 +2214,25 @@ def lan_ca_config(addresses) -> str:
     pathlen 0 forbids intermediates.
     """
     permitted = []
+    has_ip = has_dns = False
     for value in addresses:
         try:
             ip = ipaddress.ip_address(value)
         except ValueError:
             permitted.append(f"permitted;DNS:{value}")
+            has_dns = True
         else:
             mask = "255.255.255.255" if ip.version == 4 else "ffff:" * 7 + "ffff"
             permitted.append(f"permitted;IP:{ip}/{mask}")
+            has_ip = True
+    # A name type with no permitted subtree is unconstrained, so every type the LAN site does
+    # not use is closed explicitly: an IP-only CA must not sign bank.example, and a name-only
+    # CA must not sign 8.8.8.8. ".invalid" is reserved and never resolves (RFC 6761).
+    if not has_ip:
+        permitted += ["excluded;IP:0.0.0.0/0.0.0.0", "excluded;IP:::/::"]
+    if not has_dns:
+        permitted.append("permitted;DNS:invalid")
+    permitted += ["permitted;email:invalid", "permitted;URI:invalid"]
     return f"""\
 [req]
 distinguished_name = dn
@@ -2353,7 +2370,7 @@ def ensure_lan_tls(ctx: Context, addresses, tls_dir: Path = LAN_TLS_DIR) -> bool
                     "-key",
                     str(leaf_key),
                     "-subj",
-                    f"/CN={addresses[0]}",
+                    "/O=ankerctl LAN site",
                     "-out",
                     str(csr),
                 ],

@@ -16,8 +16,9 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
     gate (every API, camera and WebSocket request without a session or key gets 401). The
     Tailscale site keeps both layers. Needs ankerctl 1.12+, else basic auth stays.
   - `--lan-ca pi`: the LAN certificate comes from this Pi's own CA, created with a critical
-    `nameConstraints` extension that permits only the LAN site's addresses and names (and
-    `pathlen:0`), so it is safe in an OS trust store; public copy `/etc/caddy/lan-ca.crt`, keys
+    `nameConstraints` extension that permits only the LAN site's addresses and names and closes
+    every name type the site does not use (no DNS names for an IP-only site, no IPs for a
+    name-only one, no email or URI names), with `pathlen:0`, so it is safe in an OS trust store; public copy `/etc/caddy/lan-ca.crt`, keys
     in `/etc/caddy/lan-tls/` (CA key root-only, server key readable by the caddy group). A test
     signs certificates for other names with the CA key and checks OpenSSL rejects them. The
     server certificate (397 days) renews automatically: a weekly `ankerctl-lan-cert.timer`

@@ -857,3 +857,111 @@ def test_renewal_does_nothing_without_the_pis_own_ca(prov, monkeypatch, tmp_path
         prov, "ensure_lan_tls", lambda *a: pytest.fail("must not issue")
     )
     assert prov.renew_lan_cert(prov.Context(assume_yes=True)) == 0
+
+
+@pytest.mark.skipif(
+    __import__("shutil").which("openssl") is None, reason="needs openssl"
+)
+@pytest.mark.parametrize(
+    ("lan", "rogue"),
+    [
+        (("192.168.1.20",), "DNS:bank.example"),  # IP-only CA: no DNS name at all
+        (("192.168.1.20",), "IP:fd00::1"),  # IPv4-only CA: no IPv6 address
+        (("printer.lan",), "IP:192.168.1.20"),  # name-only CA: no IP address
+        (("printer.lan",), "DNS:bank.example"),
+        (("192.168.1.20",), "email:a@bank.example"),
+        (("192.168.1.20",), "URI:https://bank.example/"),
+    ],
+)
+def test_lan_ca_constrains_every_name_type(prov, monkeypatch, tmp_path, lan, rogue):
+    monkeypatch.setattr(prov, "write_file", lambda *a, **k: False)
+    tls = tmp_path / "lan-tls"
+    prov.ensure_lan_tls(prov.Context(assume_yes=True), lan, tls_dir=tls)
+    ca = tls / "ca.crt"
+    (tmp_path / "x.cnf").write_text(f"[x]\nsubjectAltName = {rogue}\n")
+    for args in (
+        (
+            "genpkey",
+            "-algorithm",
+            "EC",
+            "-pkeyopt",
+            "ec_paramgen_curve:P-256",
+            "-out",
+            "x.key",
+        ),
+        ("req", "-new", "-key", "x.key", "-subj", "/CN=x", "-out", "x.csr"),
+        (
+            "x509",
+            "-req",
+            "-in",
+            "x.csr",
+            "-CA",
+            str(ca),
+            "-CAkey",
+            str(tls / "ca.key"),
+            "-set_serial",
+            "9",
+            "-days",
+            "30",
+            "-extfile",
+            "x.cnf",
+            "-extensions",
+            "x",
+            "-out",
+            "x.crt",
+        ),
+    ):
+        assert _openssl(*args, cwd=tmp_path).returncode == 0, args
+    result = _openssl("verify", "-CAfile", str(ca), "x.crt", cwd=tmp_path)
+    assert result.returncode != 0, f"{rogue} verified under a CA for {lan}"
+
+
+@pytest.mark.skipif(
+    __import__("shutil").which("openssl") is None, reason="needs openssl"
+)
+@pytest.mark.parametrize(
+    "lan",
+    [
+        ("192.168.1.20",),
+        ("printer.lan",),
+        ("fd00::20",),
+        ("192.168.1.20", "printer.lan"),
+    ],
+)
+def test_lan_leaf_verifies_under_its_constrained_ca(prov, monkeypatch, tmp_path, lan):
+    monkeypatch.setattr(prov, "write_file", lambda *a, **k: False)
+    tls = tmp_path / "lan-tls"
+    prov.ensure_lan_tls(prov.Context(assume_yes=True), lan, tls_dir=tls)
+    result = _openssl(
+        "verify", "-CAfile", str(tls / "ca.crt"), str(tls / "leaf.crt"), cwd=tmp_path
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("issued", [True, False])
+def test_caddy_reloads_when_only_the_lan_certificate_changed(prov, monkeypatch, issued):
+    calls = []
+    checkout = Path(tempfile.mkdtemp())
+    (checkout / "pyproject.toml").write_text(
+        '[project]\nname = "ankerctl"\nversion = "1.15.0"\n'
+    )
+    monkeypatch.setattr(prov, "add_apt_repo", lambda *a, **k: None)
+    monkeypatch.setattr(prov, "apt_install", lambda *a, **k: None)
+    monkeypatch.setattr(
+        prov, "write_file", lambda *a, **k: False
+    )  # Caddyfile unchanged
+    monkeypatch.setattr(prov, "ensure_lan_tls", lambda ctx, addrs: issued)
+    monkeypatch.setattr(prov, "install_lan_renewal", lambda ctx: None)
+    monkeypatch.setattr(prov, "run", lambda ctx, cmd, **k: calls.append(cmd) or "")
+    prov.t_caddy(
+        prov.Context(
+            assume_yes=True,
+            dry_run=True,
+            hostname="printer.example.ts.net",
+            ankerctl_dir=checkout,
+            lan_addresses=("192.168.1.20",),
+            lan_cidr="192.168.1.0/24",
+            lan_ca="pi",
+        )
+    )
+    assert (["systemctl", "reload", "caddy"] in calls) is issued

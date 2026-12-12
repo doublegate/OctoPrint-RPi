@@ -64,7 +64,7 @@ password. Two options for the LAN site fix both prompts:
 | Option | Default | Effect |
 |---|---|---|
 | `--lan-auth ankerctl` | `basic` | No Caddy password on the LAN site: ankerctl's own sign-in page (API key, a one-year session, a lockout after 10 failures) is the gate, and every API, camera and WebSocket request without a session or key gets 401 from ankerctl. Sign in once in the device tab. Needs ankerctl 1.12 or later. The Tailscale site keeps both layers. |
-| `--lan-ca pi` | `caddy` | The LAN certificate comes from this Pi's own CA (`/etc/caddy/lan-tls/`), which is **name-constrained** (critical `nameConstraints`) to the `--lan-site` addresses: it cannot vouch for any other name, so it is safe to add to an operating system's trust store. Its public certificate is `/etc/caddy/lan-ca.crt`. |
+| `--lan-ca pi` | `caddy` | The LAN certificate comes from this Pi's own CA (`/etc/caddy/lan-tls/`), which is **name-constrained** (critical `nameConstraints`) to the `--lan-site` addresses, with every name type the site does not use closed: it cannot vouch for any other name or address, so it is safe to add to an operating system's trust store. Its public certificate is `/etc/caddy/lan-ca.crt`. |
 
 ```sh
 sudo python3 ~/provision_ankerctl_host.py --yes --only caddy --lan-auth ankerctl --lan-ca pi
