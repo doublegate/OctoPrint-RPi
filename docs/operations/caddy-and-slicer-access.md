@@ -47,8 +47,13 @@ name, and imports exactly the same rules as the Tailscale site: basic auth for t
     | API Key | the same `ANKERCTL_API_KEY` |
     | HTTPS CA file | the `local-ca-root.crt` you fetched |
 
-    A browser on the LAN shows a certificate warning until the same file is imported as a
-    trusted CA.
+    Setting the file as OrcaSlicer's **HTTPS CA file** makes only OrcaSlicer trust it. **Do not
+    import it into the operating system's trusted root store** (on Windows, "Trusted Root
+    Certification Authorities"): it is a certificate authority with no name restrictions, so
+    the device would then accept any website certificate the Pi's Caddy signs, for any name.
+    A browser on the LAN shows a certificate warning; check the fingerprint against
+    `openssl x509 -in /etc/caddy/local-ca-root.crt -noout -fingerprint -sha256` on the Pi and
+    accept it for this site, or use the Tailscale address where Tailscale is available.
 
 Plain HTTP on the LAN is deliberately not offered: the slicer would send the API key, which
 controls the printer, unencrypted over the network on every upload.

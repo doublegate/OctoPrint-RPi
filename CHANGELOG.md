@@ -17,6 +17,9 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
   snippet. Addresses and network are validated (no public networks, no Caddyfile syntax in
   names); re-runs keep the site, `--no-lan-site` removes it. Plain HTTP is not offered, since
   the slicer would send the API key unencrypted.
+  The Tailscale site now names its certificate source (`get_certificate tailscale`), because
+  with a second site Caddy stopped adding it implicitly; and the CA root is copied only if it
+  is a regular, unlinked file holding nothing but PEM certificates.
 
 ## [1.14.0] - 2026-12-11
 

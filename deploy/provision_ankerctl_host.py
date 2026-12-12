@@ -1340,8 +1340,8 @@ def t_caddy(ctx: Context) -> None:
     if ctx.lan_addresses:
         publish_local_ca_root(ctx)
         ctx.note(
-            f"LAN site https://{ctx.lan_addresses[0]}/ for {ctx.lan_cidr}; clients trust "
-            f"{LOCAL_CA_ROOT_COPY}"
+            f"LAN site https://{ctx.lan_addresses[0]}/ for {ctx.lan_cidr}; slicers use "
+            f"{LOCAL_CA_ROOT_COPY} as their HTTPS CA file"
         )
 
 
@@ -2192,8 +2192,8 @@ def publish_local_ca_root(ctx: Context) -> None:
         return
     write_file(ctx, LOCAL_CA_ROOT_COPY, root, mode=0o644, owner="root:root")
     ok(
-        f"LAN clients: import {LOCAL_CA_ROOT_COPY} as a trusted CA (OrcaSlicer: HTTPS CA file); "
-        f"fetch it with: scp <pi>:{LOCAL_CA_ROOT_COPY} ."
+        f"LAN clients: set {LOCAL_CA_ROOT_COPY} as OrcaSlicer's HTTPS CA file (fetch it with: "
+        f"scp <pi>:{LOCAL_CA_ROOT_COPY} .); do not add it to an OS trusted root store"
     )
 
 
