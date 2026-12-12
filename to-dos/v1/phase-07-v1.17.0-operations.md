@@ -80,6 +80,19 @@ in phase 4 (ADR 0007).
       [Performance](../../docs/reference/performance.md#with-the-printer-on-v1140-rc1-2026-12-11):
       camera CPU with one and three viewers, timelapse assembly time and memory, SD writes per day.
 
+## Sprint 7.6: carried over from phase 6
+
+- [ ] **T-07.6-01** Split `PPPPService.worker_run` (cyclomatic complexity 31), the PPPP hot path
+      tuned in sprint 5.1: run `benchmarks/bench_pppp_hotpath.py` before and after.
+- [ ] **T-07.6-02** The remaining grade-D functions (complexity 21 to 29), then a ruff `C901`
+      ceiling once no per-function exemptions are needed.
+- [ ] **T-07.6-03** `wait_for_z_offset_target()` sends its first status query only after its first
+      0.5 s wait slice: query first, so a confirmation is not delayed (a behaviour change).
+- [ ] **T-07.6-04** Annotate the Flask views in `web/routes/` and the CLI commands in `ankerctl.py`
+      (the public interfaces are done); type `Config.account` as `Account | None`.
+- [ ] **T-07.6-05** Reject an upload without a filename in the route instead of failing in
+      `FileUploadInfo.from_data`.
+
 ## Sprint 7.5: release v1.17.0
 
 - [ ] Release ceremony from [`../README.md`](../README.md#release-ceremony-every-release-sprint),

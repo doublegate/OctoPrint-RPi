@@ -19,7 +19,7 @@ Updated 2026-12-08.
 | 3 | v1.13.0 | Cloud-independence safety net | Released 2026-12-08; patch releases 1.13.1 to 1.13.3 from the Pi console (sprint 3.6) |
 | 4 | v1.14.0 | Modernization, Python 3.13+, Pi rebuild on trixie | [Released 2026-12-11](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.14.0) after rc.1's staging and print day; runs on the Pi (trixie); soak cut short after the print day, the full week moved to T-07.4-04 |
 | 5 | v1.15.0 | Performance | [Released 2026-12-11](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.15.0) and running on the Pi; the printer-on staging run was waived (comparison in T-07.4-04) |
-| 6 | v1.16.0 | Code quality and structure | Planned; includes the fork-wide ruff cleanup (T-06.5-07, 600 findings left) |
+| 6 | v1.16.0 | Code quality and structure | [Released 2026-12-12](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.16.0); install on the Pi pending: 36 PRs; web split into blueprints and ES modules, lint 589 → 0, coverage 81% → 85%, mypy; follow-ups in sprint 7.6 |
 | 7 | v1.17.0 | Operations and deployment | Planned |
 | 8 | v1.18.0 | Local MQTT broker (full cloud independence) | Planned |
 | 9 | v1.19.0 | OctoPrint integration: OctoPrint API, OctoPrint 2.0 connector plugin | Planned |
