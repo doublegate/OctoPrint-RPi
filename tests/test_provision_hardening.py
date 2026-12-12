@@ -986,3 +986,46 @@ def test_lan_tls_permissions_ignore_a_strict_umask(prov, monkeypatch, tmp_path):
     assert mode["lan-tls"] == "0o750"  # Caddy (group) must traverse it
     assert mode["leaf.key"] == "0o640" and mode["ca.key"] == "0o600"
     assert mode["leaf.crt"] == "0o644"
+
+
+def test_a_failed_reload_is_retried_until_it_succeeds(prov, monkeypatch, tmp_path):
+    caddyfile = tmp_path / "Caddyfile"
+    caddyfile.write_text(
+        "# lan-site: 192.168.1.20 from 192.168.1.0/24 auth=basic ca=pi\n"
+    )
+    tls = tmp_path / "lan-tls"
+    tls.mkdir()
+    monkeypatch.setattr(prov, "CADDYFILE", caddyfile)
+    monkeypatch.setattr(prov, "LAN_TLS_DIR", tls)
+    issued = [True, False, False]
+
+    def fake_issue(ctx, addrs):
+        if issued.pop(0):
+            (tls / "reload-pending").touch()
+            return True
+        return False
+
+    monkeypatch.setattr(prov, "ensure_lan_tls", fake_issue)
+    outcomes = [prov.TaskError("caddy rejected the config"), None]
+    reloads = []
+
+    def fake_run(ctx, cmd, check=True, **k):
+        reloads.append((cmd, check))
+        outcome = outcomes.pop(0)
+        if outcome is not None and check:
+            raise outcome
+        return ""
+
+    monkeypatch.setattr(prov, "run", fake_run)
+    ctx = prov.Context(assume_yes=True)
+    assert (
+        prov.renew_lan_cert(ctx) == 1
+    )  # issued, reload failed: the unit fails visibly
+    assert (tls / "reload-pending").exists()
+    assert (
+        prov.renew_lan_cert(ctx) == 0
+    )  # nothing new issued, but the reload is retried
+    assert not (tls / "reload-pending").exists()
+    assert reloads == [(["systemctl", "reload", "caddy"], True)] * 2
+    assert prov.renew_lan_cert(ctx) == 0  # nothing pending: no reload
+    assert len(reloads) == 2

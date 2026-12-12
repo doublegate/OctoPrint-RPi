@@ -1349,12 +1349,19 @@ def t_caddy(ctx: Context) -> None:
         flags=re.MULTILINE,
     )
     caddyfile_changed = write_file(ctx, caddyfile_path, caddyfile)
-    if caddyfile_changed or lan_tls_changed:
-        # A renewed LAN certificate needs a reload even when the Caddyfile is unchanged, or
-        # Caddy keeps serving the certificate it loaded before.
-        if caddyfile_changed:
-            systemd_enable(ctx, "caddy.service")
+    if caddyfile_changed:
+        systemd_enable(ctx, "caddy.service")
         run(ctx, ["systemctl", "reload", "caddy"], check=False)
+    # A renewed LAN certificate needs a reload even when the Caddyfile is unchanged, or Caddy
+    # keeps serving the certificate it loaded before; a failure is left pending for the renewal
+    # timer to retry.
+    lan_reload_due = (
+        ctx.lan_addresses
+        and ctx.lan_ca == "pi"
+        and (lan_tls_changed or (LAN_TLS_DIR / "reload-pending").exists())
+    )
+    if lan_reload_due and reload_caddy_for_lan_cert(ctx, renewed=True):
+        warn("the LAN certificate reload is pending; the weekly timer retries it")
     if caddyfile_changed:
         if ctx.dry_run and password is not None:
             info(
@@ -2404,6 +2411,8 @@ def ensure_lan_tls(ctx: Context, addresses, tls_dir: Path = LAN_TLS_DIR) -> bool
                 capture=True,
             )
             changed = True
+            # Cleared only after Caddy reloads successfully, so a failed reload is retried.
+            (tls_dir / "reload-pending").touch()
     names_file.write_text(names + "\n")
     os.chmod(leaf_key, 0o640)
     if os.geteuid() == 0:
@@ -2491,11 +2500,27 @@ def renew_lan_cert(ctx: Context) -> int:
     except TaskError as exc:
         err(str(exc))
         return 1
-    if changed:
-        run(ctx, ["systemctl", "reload", "caddy"], check=False)
-        ok("LAN certificate renewed; Caddy reloaded")
-    else:
+    return reload_caddy_for_lan_cert(ctx, renewed=changed)
+
+
+def reload_caddy_for_lan_cert(ctx: Context, *, renewed: bool) -> int:
+    """Reload Caddy while a newly issued LAN certificate is pending; 1 if the reload failed.
+
+    The pending marker survives a failed reload, so the next timer run retries even though
+    nothing new is issued then; the failure also fails the unit (visible in systemctl --failed).
+    """
+    pending = LAN_TLS_DIR / "reload-pending"
+    if not (renewed or pending.exists()):
         info("LAN certificate still valid for more than 30 days")
+        return 0
+    try:
+        run(ctx, ["systemctl", "reload", "caddy"], check=True)
+    except TaskError as exc:
+        err(f"Caddy did not reload, so it still serves the old LAN certificate: {exc}")
+        return 1
+    if not ctx.dry_run:
+        pending.unlink(missing_ok=True)
+    ok("LAN certificate in use; Caddy reloaded")
     return 0
 
 
