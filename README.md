@@ -139,7 +139,7 @@ Two release trains, each release a matched pair with the ankerctl fork:
   modernization, performance, code quality, operations and a Pi rebuild on trixie, a local MQTT
   broker, OctoPrint integration in both directions, desktop apps, then v2.0.0.
 - **v2.1.0 → v3.0.0:** an API-first backend, a design system, camera features, full desktop
-  apps, Home Assistant (HACS), protocol tooling, and a new web portal that becomes the default in
+  apps, a native Home Assistant integration (Marketplace), protocol tooling, and a new web portal that becomes the default in
   v3.0.0 alongside a Moonraker/Mainsail-compatible layer.
 
 ![Findings closed per release](docs/assets/charts/findings-by-release.svg)

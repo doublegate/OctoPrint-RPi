@@ -69,6 +69,7 @@ nav = [
       "design/adr/0007-python-313-and-trixie-in-v1.14.md",
       "design/adr/0008-header-gated-slicer-exemption.md",
       "design/adr/0009-fork-versions-contain-upstream.md",
+      "design/adr/0010-home-assistant-marketplace-and-apps.md",
     ] },
   ] },
   { "Roadmap" = "roadmap.md" },
