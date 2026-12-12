@@ -1201,3 +1201,32 @@ def test_the_firewall_task_installs_ufw_first(prov, monkeypatch, files):
     prov.t_printer_firewall(prov.Context(assume_yes=True, broker=_state(prov)))
     assert installed == ["ufw"]
     assert any(c[:1] == ["ufw"] and "ankerctl printer-ap mqtt" in c for c in calls)
+
+
+@pytest.mark.parametrize("dry_run", [False, True])
+def test_the_firewall_task_refuses_the_uplink_before_any_rule(
+    prov, monkeypatch, files, dry_run
+):
+    """Codex review of #36: the AP's SSH and catch-all denials must never land on the uplink."""
+    calls = _record(
+        prov, monkeypatch, {"ip -4 route": "default via 10.0.0.1 dev wlan0 proto dhcp"}
+    )
+    with pytest.raises(prov.TaskError, match="default route"):
+        prov.t_printer_firewall(
+            prov.Context(assume_yes=True, dry_run=dry_run, broker=_state(prov))
+        )
+    assert not [c for c in calls if c[:1] == ["ufw"]]
+
+
+def test_the_firewall_task_refuses_an_overlapping_subnet(prov, monkeypatch, files):
+    calls = _record(
+        prov,
+        monkeypatch,
+        {
+            "ip -4 route": "default via 192.0.2.1 dev eth0",
+            "ip -4 -o addr": "2: eth0    inet 10.207.0.5/16 brd 10.207.255.255 scope global",
+        },
+    )
+    with pytest.raises(prov.TaskError, match="overlaps"):
+        prov.t_printer_firewall(prov.Context(assume_yes=True, broker=_state(prov)))
+    assert not [c for c in calls if c[:1] == ["ufw"]]

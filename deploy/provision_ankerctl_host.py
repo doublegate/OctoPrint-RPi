@@ -3621,13 +3621,13 @@ def probe(cmd: list[str]) -> str:
     return proc.stdout or ""
 
 
-def default_route_interfaces(ctx: Context) -> set[str]:
+def default_route_interfaces() -> set[str]:
     """Interfaces carrying a default route (the AP must never take the Pi's uplink)."""
     out = probe(["ip", "-4", "route", "show", "default"])
     return {m.group(1) for m in re.finditer(r"\bdev (\S+)", out or "")}
 
 
-def addresses_elsewhere(ctx: Context, iface: str) -> list[ipaddress.IPv4Interface]:
+def addresses_elsewhere(iface: str) -> list[ipaddress.IPv4Interface]:
     """IPv4 addresses on every interface except `iface` (to refuse an overlapping AP subnet)."""
     out = probe(["ip", "-4", "-o", "addr", "show"])
     found = []
@@ -3653,6 +3653,23 @@ def broker_task(name: str, summary: str):
     return wrapper
 
 
+def check_ap_interface(st: BrokerState) -> None:
+    """Refuse an AP interface that carries the Pi's default route, or an AP subnet that
+    overlaps a network the Pi is on. Runs before any AP change, the firewall rules included,
+    and also in a dry run (read-only probes)."""
+    if st.interface in default_route_interfaces():
+        raise TaskError(
+            f"{st.interface} carries this Pi's default route; turning it into an access point "
+            "would cut the Pi off (put the Pi on Ethernet first)"
+        )
+    for other in addresses_elsewhere(st.interface):
+        if other.network.overlaps(st.network):
+            raise TaskError(
+                f"--printer-ap-address {st.network} overlaps a network this Pi is already on; "
+                "choose another private /24"
+            )
+
+
 @broker_task(
     "printer-ap", "Printer-only Wi-Fi access point on wlan0 (NetworkManager, WPA2)"
 )
@@ -3660,18 +3677,7 @@ def t_printer_ap(ctx: Context) -> None:
     """Create the printer-only access point. The passphrase is generated once (or read from
     --printer-ap-psk-file), stored root-only, and never printed."""
     st = _broker_state(ctx)
-    uplinks = default_route_interfaces(ctx)
-    if st.interface in uplinks:
-        raise TaskError(
-            f"{st.interface} carries this Pi's default route; turning it into an access point "
-            "would cut the Pi off (put the Pi on Ethernet first)"
-        )
-    for other in addresses_elsewhere(ctx, st.interface):
-        if other.network.overlaps(st.network):
-            raise TaskError(
-                f"--printer-ap-address {st.network} overlaps a network this Pi is already on; "
-                "choose another private /24"
-            )
+    check_ap_interface(st)
     if not have_cmd("nmcli") and not ctx.dry_run:
         raise TaskError(
             "NetworkManager (nmcli) is required for the printer access point"
@@ -3998,6 +4004,7 @@ def _read_text(path: Path) -> str | None:
 )
 def t_printer_firewall(ctx: Context) -> None:
     st = _broker_state(ctx)
+    check_ap_interface(st)  # never put the AP's denials on the uplink
     if not have_cmd("ufw") and not ctx.dry_run:
         # Stage the AP rules now, not never: the later firewall task does not add them.
         apt_install(ctx, ["ufw"], required=False)

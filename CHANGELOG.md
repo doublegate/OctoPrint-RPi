@@ -34,7 +34,8 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
     rewritten whenever a password changes, not only when the set of users does (each stored
     hash is verified against the current password), so rotation works; the anonymous printer
     fallback is refused unless ufw is active with the AP rules; with `--local-broker` the
-    `firewall` task and `printer-firewall` run first (before the AP exists), and `printer-firewall`
+    `firewall` task and `printer-firewall` run first (before the AP exists; both AP tasks
+    refuse the uplink interface or an overlapping subnet before changing anything), and `printer-firewall`
     fails without ufw in that mode; on the AP interface SSH and everything
     but the printer's services are denied ahead of the global SSH/HTTPS allows, and the task
     adds no SSH rule of its own (with `--enable-firewall` it turns ufw on only once the `firewall`
