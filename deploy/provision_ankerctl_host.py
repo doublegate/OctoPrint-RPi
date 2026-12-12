@@ -1303,11 +1303,13 @@ def t_ankerctl_service(ctx: Context) -> None:
         info(
             f"ankerctl {found}: development server, stopped with SIGINT (gunicorn from 1.17)"
         )
-    if write_file(ctx, ANKERCTL_UNIT, ankerctl_unit(ctx, version, home)):
+    changed = write_file(ctx, ANKERCTL_UNIT, ankerctl_unit(ctx, version, home))
+    if changed:
         systemd_reload(ctx)
         # enable --now would leave a running service on the old unit; restart applies it.
         systemd_enable(ctx, "ankerctl.service", now=False)
-    run(ctx, ["systemctl", "restart", "ankerctl.service"], check=False)
+    # A new unit that cannot start (no env file yet, a broken checkout) fails the task.
+    run(ctx, ["systemctl", "restart", "ankerctl.service"], check=changed)
 
 
 @task("caddy", "Reverse proxy ankerctl behind TLS and basic auth")

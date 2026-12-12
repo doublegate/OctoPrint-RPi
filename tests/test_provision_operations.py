@@ -148,6 +148,25 @@ def test_the_service_task_reads_the_checkout_version(prov, monkeypatch, tmp_path
     assert calls[-1] == ["systemctl", "restart", "ankerctl.service"]
 
 
+def test_a_new_unit_that_fails_to_start_fails_the_task(
+    prov, monkeypatch, tmp_path, user
+):
+    """Writing a unit that cannot start (say, no env file yet) must not report success."""
+    checkout = _checkout(tmp_path / "ankerctl", "1.17.0")
+    monkeypatch.setattr(prov, "ANKERCTL_UNIT", tmp_path / "ankerctl.service")
+
+    def fake_run(ctx, cmd, check=True, capture=False, **kw):
+        if cmd[:2] == ["systemctl", "restart"] and check:
+            raise prov.TaskError(
+                "command failed (1): systemctl restart ankerctl.service"
+            )
+        return ""
+
+    monkeypatch.setattr(prov, "run", fake_run)
+    with pytest.raises(prov.TaskError):
+        prov.t_ankerctl_service(_ctx(prov, ankerctl_dir=checkout))
+
+
 def test_the_service_task_keeps_sigint_for_an_older_checkout(
     prov, monkeypatch, tmp_path, user
 ):
