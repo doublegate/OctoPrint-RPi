@@ -14,7 +14,7 @@ Paired with [ankerctl 1.16.0](https://github.com/doublegate/ankermake-m5-protoco
 the code-quality release (phase 6): the web layer split into Flask blueprints and ES modules, a
 blocking lint gate with zero findings, test coverage 81% → 85% with a CI floor, mypy on the public
 interfaces and one registry for every environment variable, with no intended behaviour change.
-Installed on the reference Pi on 2026-12-12. The provisioning script gains the LAN-site options
+The provisioning script gains the LAN-site options
 below; existing hosts need nothing unless they want them.
 
 ### Added
@@ -39,7 +39,7 @@ below; existing hosts need nothing unless they want them.
 
 ### Changed
 
-- ankerctl v1.16.0 is released and runs on the reference Pi. Phase 6 is closed: all 20 tickets
+- ankerctl v1.16.0 is released; installing it on the reference Pi follows. Phase 6 is closed: all 20 tickets
   ticked with their fork PRs (#48 to #83); the deferred items are tickets T-07.6-01 to T-07.6-05
   (the PPPP hot-path split with a benchmark, the grade-D functions and a complexity ceiling, the
   Z-offset query delay, annotating Flask views and CLI commands, rejecting nameless uploads early).
