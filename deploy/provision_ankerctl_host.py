@@ -3451,6 +3451,27 @@ def printer_ap_ufw_rules(st: BrokerState, low: int, high: int) -> list[list[str]
             ]
         )
     rules.append(allow("udp", f"{low}:{high}", "pppp"))
+    # Nothing else on the AP interface: the firewall task's global SSH and HTTPS allows must not
+    # reach the printer subnet. Explicit for SSH, then a catch-all (both after the allows).
+    rules.append(
+        [
+            "deny",
+            "in",
+            "on",
+            iface,
+            "proto",
+            "tcp",
+            "to",
+            "any",
+            "port",
+            "22",
+            "comment",
+            "ankerctl printer-ap no ssh",
+        ]
+    )
+    rules.append(
+        ["deny", "in", "on", iface, "comment", "ankerctl printer-ap deny rest"]
+    )
     rules += [
         [
             "route",
@@ -3954,9 +3975,20 @@ def t_printer_firewall(ctx: Context) -> None:
         skip("ufw unavailable; skipping the printer AP rules")
         return
     low, high = ephemeral_port_range()
-    for rule in printer_ap_ufw_rules(st, low, high):
-        insert = rule[0] == "deny"  # the tailscaled deny goes ahead of the PPPP allow
-        run(ctx, ["ufw"] + (["insert", "1"] if insert else []) + rule, check=True)
+    rules = printer_ap_ufw_rules(st, low, high)
+    filtering = [r for r in rules if r[0] != "route"]
+    added = run(ctx, ["ufw", "show", "added"], capture=True, check=False) or ""
+    if any(line.startswith("ufw ") for line in added.splitlines()):
+        # Ahead of every existing rule (the firewall task's global SSH/HTTPS allows), in order:
+        # inserting at 1 in reverse leaves them in the order printer_ap_ufw_rules lists them.
+        for rule in reversed(filtering):
+            run(ctx, ["ufw", "insert", "1"] + rule, check=True)
+    else:  # ufw cannot insert into an empty rule list
+        for rule in filtering:
+            run(ctx, ["ufw"] + rule, check=True)
+    for rule in rules:
+        if rule[0] == "route":
+            run(ctx, ["ufw"] + rule, check=True)
     forward = Path("/proc/sys/net/ipv4/ip_forward")
     try:
         if forward.read_text().strip() == "1":
@@ -3970,8 +4002,14 @@ def t_printer_firewall(ctx: Context) -> None:
         f"ufw: printer AP {st.network} on {st.interface} may reach DNS, DHCP, NTP, MQTT, PPPP"
     )
     if ctx.enable_firewall:
-        if confirm(ctx, "Enable ufw now? (SSH on 22/tcp must already be allowed)"):
-            run(ctx, ["ufw", "allow", "in", "22/tcp", "comment", "ssh"], check=False)
+        # No SSH rule of its own (a global allow would open SSH on the AP too): enabling ufw
+        # relies on the SSH rule the firewall task manages, so it cannot lock you out.
+        if not re.search(r"^ufw allow .*\b22(/tcp)?\b", added, re.MULTILINE):
+            raise TaskError(
+                "--enable-firewall: no SSH allow rule yet; run the firewall task first (it "
+                "allows SSH), so enabling ufw cannot lock you out"
+            )
+        if confirm(ctx, "Enable ufw now? (SSH is allowed by the firewall task's rule)"):
             run(ctx, ["ufw", "--force", "enable"], check=False)
     elif not ufw_active(ctx):
         warn(
@@ -4014,7 +4052,9 @@ WantedBy=timers.target
     changed = write_file(ctx, BROKER_RENEW_TIMER, timer) or changed
     if changed:
         systemd_reload(ctx)
-        systemd_enable(ctx, BROKER_RENEW_TIMER.name)
+    # Always: --cloud-broker disables the timer, and a switch back must enable it again even
+    # when the unit files did not change.
+    systemd_enable(ctx, BROKER_RENEW_TIMER.name)
 
 
 def renew_broker_cert(ctx: Context) -> int:

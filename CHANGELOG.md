@@ -34,7 +34,10 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
     rewritten whenever a password changes, not only when the set of users does (each stored
     hash is verified against the current password), so rotation works; the anonymous printer
     fallback is refused unless ufw is active with the AP rules, `printer-firewall` runs before
-    `mosquitto` and fails without ufw in that mode.
+    `mosquitto` and fails without ufw in that mode; on the AP interface SSH and everything
+    but the printer's services are denied ahead of the global SSH/HTTPS allows, and the task
+    adds no SSH rule of its own (`--enable-firewall` there needs the `firewall` task's SSH
+    rule); the certificate timer is re-enabled when switching back to the local broker.
   - `--cloud-broker` switches back in one step: stops and disables the stack, takes the AP down,
     removes the AP rules and re-renders ankerctl for the cloud.
   - Options: `--printer-ap-interface`, `--printer-ap-address`, `--printer-ap-ssid`,

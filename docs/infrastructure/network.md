@@ -109,8 +109,11 @@ Enabling UFW is opt-in (`--enable-firewall`) because doing it remotely can lock 
 With the local broker (`--local-broker`), the `printer-firewall` task adds rules for the
 printer's access point on `wlan0`, all with the comment `ankerctl printer-ap`: DHCP (UDP 67),
 DNS (53), NTP (UDP 123), MQTT (TCP 8789) and PPPP (UDP to the ephemeral range, tailscaled's
-41641 denied first) from the AP subnet, and `route deny` in and out of `wlan0`, so nothing is
-routed between the AP and the LAN or the internet. `--cloud-broker` deletes them again
+41641 denied first) from the AP subnet, then `deny` for SSH and for everything else inbound on
+`wlan0`, all inserted ahead of the global SSH and HTTPS allows so those never reach the AP;
+and `route deny` in and out of `wlan0`, so nothing is routed between the AP and the LAN or the
+internet. The task adds no SSH rule of its own: `--enable-firewall` there requires the
+`firewall` task's SSH rule to exist already, so enabling ufw cannot lock you out. `--cloud-broker` deletes them again
 ([Local MQTT broker](../operations/local-mqtt-broker.md)).
 
 ## The printer on the LAN

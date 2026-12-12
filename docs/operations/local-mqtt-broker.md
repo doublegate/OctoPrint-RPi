@@ -51,7 +51,7 @@ flowchart LR
 | Time | `chrony`, `/etc/chrony/conf.d/ankerctl-printer-ap.conf` | serves the Pi's clock on `wlan0` to the AP subnet only |
 | Broker | Mosquitto, `/etc/mosquitto/conf.d/ankerctl-local-broker.conf` | TLS only on `127.0.0.1:8789` and `10.207.0.1:8789`; no anonymous clients; password logins; ACL limits clients to the printer topics (`/phone`, `/device`, `/smart` and `/server` under `maker/#`, as the fork's offline stack) |
 | Certificates | CA key `/etc/ankerctl-broker/ca.key` (root only), certs in `/etc/mosquitto/ankerctl/` | local CA (RSA, 10 years); broker certificate (397 days) for Anker's two MQTT names, `localhost`, `127.0.0.1` and the AP address; renewed weekly by `ankerctl-broker-cert.timer` within 30 days of expiry |
-| Firewall | ufw, comment `ankerctl printer-ap` | DHCP, DNS, NTP, MQTT, PPPP from the AP subnet on `wlan0`; routing in and out of `wlan0` denied |
+| Firewall | ufw, comment `ankerctl printer-ap` | DHCP, DNS, NTP, MQTT, PPPP from the AP subnet on `wlan0`; SSH and everything else on `wlan0` denied, ahead of the global SSH/HTTPS allows; routing in and out of `wlan0` denied |
 | ankerctl | `/etc/ankerctl.env` | `ANKERCTL_MQTT_BROKER=local`, `ANKERCTL_MQTT_LOCAL_HOST=127.0.0.1`, `ANKERCTL_MQTT_LOCAL_PORT=8789`, `ANKERCTL_MQTT_LOCAL_CA_CERT=/etc/mosquitto/ankerctl/ca.crt`, `ANKERCTL_MQTT_LOCAL_USERNAME=ankerctl`, `ANKERCTL_MQTT_LOCAL_PASSWORD_FILE=/etc/ankerctl-mqtt.password` |
 
 **Logins.** ankerctl logs in with its **own** broker account, `ankerctl`, never with the

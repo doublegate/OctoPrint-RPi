@@ -555,7 +555,7 @@ def test_ufw_rules_cover_the_ap_services_and_deny_routing(prov):
 
 def test_no_tailscaled_deny_when_its_port_is_outside_the_range(prov):
     rules = prov.printer_ap_ufw_rules(_state(prov), 49152, 50000)
-    assert not [r for r in rules if r[0] == "deny"]
+    assert not [r for r in rules if "41641" in r]
 
 
 # --- Tasks ------------------------------------------------------------------------------------
@@ -1023,12 +1023,99 @@ def test_the_firewall_task_runs_before_the_broker(prov):
     assert names.index("printer-firewall") < names.index("mosquitto")
 
 
+SSH_RULE = "ufw allow in 22/tcp comment 'ssh'"  # what the firewall task manages
+
+
 @pytest.mark.parametrize("enable", [False, True])
 def test_the_firewall_task_enables_ufw_only_when_asked(
     prov, monkeypatch, files, enable
 ):
-    calls = _record(prov, monkeypatch, {"ufw status": "Status: inactive"})
+    calls = _record(
+        prov,
+        monkeypatch,
+        {
+            "ufw status": "Status: inactive",
+            "ufw show added": f"Added user rules:\n{SSH_RULE}",
+        },
+    )
     prov.t_printer_firewall(
         prov.Context(assume_yes=True, enable_firewall=enable, broker=_state(prov))
     )
     assert (["ufw", "--force", "enable"] in calls) is enable
+
+
+def _final_order(calls):
+    """The ufw rule list the calls produce: `insert 1` prepends, anything else appends."""
+    rules = []
+    for cmd in calls:
+        if cmd[:1] != ["ufw"] or cmd[1:2] in (
+            ["status"],
+            ["show"],
+            ["--force"],
+            ["delete"],
+        ):
+            continue
+        if cmd[1:3] == ["insert", "1"]:
+            rules.insert(0, cmd[3:])
+        else:
+            rules.append(cmd[1:])
+    return rules
+
+
+@pytest.mark.parametrize("existing", ["", SSH_RULE])
+def test_the_ap_accepts_only_the_printer_services_ahead_of_global_rules(
+    prov, monkeypatch, files, existing
+):
+    """Security review of #36: nothing else (SSH, HTTPS, anything) is reachable on the AP
+    interface, even though the firewall task's global SSH and HTTPS allows exist."""
+    calls = _record(
+        prov, monkeypatch, {"ufw show added": f"Added user rules:\n{existing}"}
+    )
+    prov.t_printer_firewall(prov.Context(assume_yes=True, broker=_state(prov)))
+    order = [r for r in _final_order(calls) if r[0] != "route"]
+    assert order == [
+        r
+        for r in prov.printer_ap_ufw_rules(_state(prov), *prov.ephemeral_port_range())
+        if r[0] != "route"
+    ]
+    if existing:  # ahead of the global rules: every rule was inserted at the top
+        assert all(
+            c[1:3] == ["insert", "1"]
+            for c in calls
+            if c[1:2] in (["allow"], ["deny"]) or c[1:3] == ["insert", "1"]
+        )
+    last = order[-1]
+    assert last[:4] == ["deny", "in", "on", "wlan0"] and "port" not in last  # catch-all
+    ssh = [r for r in order if "22" in r]
+    assert ssh and ssh[0][0] == "deny"
+    assert not any(r[0] == "allow" and "22/tcp" in r for r in order)
+    assert not any("22/tcp" in c and "allow" in c for c in calls)  # no global SSH allow
+
+
+def test_enabling_ufw_needs_the_existing_ssh_rule(prov, monkeypatch, files):
+    calls = _record(
+        prov,
+        monkeypatch,
+        {"ufw status": "Status: inactive", "ufw show added": "Added user rules:"},
+    )
+    with pytest.raises(prov.TaskError, match="firewall"):
+        prov.t_printer_firewall(
+            prov.Context(assume_yes=True, enable_firewall=True, broker=_state(prov))
+        )
+    assert ["ufw", "--force", "enable"] not in calls
+
+
+def test_switching_back_to_local_re_enables_the_renewal_timer(
+    prov, monkeypatch, files, tmp_path
+):
+    """--cloud-broker disables the timer; --local-broker must enable it again even though the
+    unit files themselves did not change (Codex review of #36)."""
+    calls = _record(prov, monkeypatch)
+    monkeypatch.setattr(prov, "write_file", lambda *a, **kw: False)  # nothing changed
+    prov.install_broker_renewal(prov.Context(assume_yes=True))
+    assert [
+        "systemctl",
+        "enable",
+        "--now",
+        prov.BROKER_RENEW_TIMER.name,
+    ] in calls
