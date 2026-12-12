@@ -965,3 +965,24 @@ def test_caddy_reloads_when_only_the_lan_certificate_changed(prov, monkeypatch, 
         )
     )
     assert (["systemctl", "reload", "caddy"] in calls) is issued
+
+
+@pytest.mark.skipif(
+    __import__("shutil").which("openssl") is None, reason="needs openssl"
+)
+def test_lan_tls_permissions_ignore_a_strict_umask(prov, monkeypatch, tmp_path):
+    import os
+
+    monkeypatch.setattr(prov, "write_file", lambda *a, **k: False)
+    tls = tmp_path / "lan-tls"
+    old = os.umask(0o077)
+    try:
+        prov.ensure_lan_tls(
+            prov.Context(assume_yes=True), ("192.168.1.20",), tls_dir=tls
+        )
+    finally:
+        os.umask(old)
+    mode = {p.name: oct(p.stat().st_mode & 0o777) for p in (tls, *tls.iterdir())}
+    assert mode["lan-tls"] == "0o750"  # Caddy (group) must traverse it
+    assert mode["leaf.key"] == "0o640" and mode["ca.key"] == "0o600"
+    assert mode["leaf.crt"] == "0o644"

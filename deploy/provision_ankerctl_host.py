@@ -2276,6 +2276,7 @@ def ensure_lan_tls(ctx: Context, addresses, tls_dir: Path = LAN_TLS_DIR) -> bool
     if not have_cmd("openssl"):
         apt_install(ctx, ["openssl"])
     tls_dir.mkdir(mode=0o750, parents=True, exist_ok=True)
+    os.chmod(tls_dir, 0o750)  # mkdir's mode is masked by the umask (0077 left it 0700)
     ca_key, ca_crt = tls_dir / "ca.key", tls_dir / "ca.crt"
     leaf_key, leaf_crt = tls_dir / "leaf.key", tls_dir / "leaf.crt"
     names_file = tls_dir / "names"
