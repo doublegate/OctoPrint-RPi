@@ -2892,8 +2892,11 @@ DEFAULT_AP_CHANNEL = 6
 BROKER_LEAF_DAYS = 397
 BROKER_CA_DAYS = 3650
 BROKER_RENEW_SECONDS = 30 * 86400
-#: Mosquitto's PBKDF2-SHA512 password hash ($7$), the format 2.0 writes and 2.0/2.1 read.
-MOSQUITTO_PBKDF2_ITERATIONS = 101
+#: Mosquitto's PBKDF2-SHA512 password hash ($7$<iterations>$<salt>$<hash>). 1000 iterations,
+#: as the fork's scripts/mqtt_broker_tool.py writes; Mosquitto 2.0 and 2.1 read the count from
+#: each entry. An entry with another count (#36 wrote 101) still verifies and is rewritten
+#: once at this count on the next run (passwd_is_current).
+MOSQUITTO_PBKDF2_ITERATIONS = 1000
 #: Rendered into /etc/ankerctl.env with --local-broker (names to reconcile with the fork's
 #: broker setting, T-08.3-01). ankerctl connects over loopback, so the broker certificate also
 #: carries localhost/127.0.0.1.
@@ -3351,7 +3354,7 @@ pattern readwrite /server/maker/#
 
 
 def mosquitto_password_line(user: str, password: str, salt: bytes | None = None) -> str:
-    """`user:$7$101$salt$hash`, Mosquitto's PBKDF2-SHA512 format, computed here so the
+    """`user:$7$1000$salt$hash`, Mosquitto's PBKDF2-SHA512 format, computed here so the
     password never appears on a command line (mosquitto_passwd -b would put it in argv)."""
     salt = salt if salt is not None else secrets.token_bytes(12)
     digest = hashlib.pbkdf2_hmac(
@@ -3559,10 +3562,38 @@ def ankerctl_broker_account(ctx: Context) -> tuple[str, str] | None:
     return ANKERCTL_BROKER_USER, password
 
 
+def _parse_mosquitto_hash(hashed: str) -> tuple[int, bytes, bytes] | None:
+    """(iterations, salt, digest) of a `$7$` entry, or None if it is anything else."""
+    parts = hashed.split("$")
+    if len(parts) != 5 or parts[0] or parts[1] != "7" or not parts[2].isdigit():
+        return None
+    try:
+        salt = base64.b64decode(parts[3], validate=True)
+        stored = base64.b64decode(parts[4], validate=True)
+    except ValueError:
+        return None
+    rounds = int(parts[2])
+    if not 1 <= rounds <= 1_000_000:
+        return None
+    return rounds, salt, stored
+
+
+def mosquitto_hash_verifies(password: str, hashed: str) -> bool:
+    """True if the `$7$` entry `hashed` is `password`, recomputed with the entry's own salt and
+    iteration count (any count, so entries written with 101 by #36 still verify)."""
+    parsed = _parse_mosquitto_hash(hashed)
+    if parsed is None:
+        return False
+    rounds, salt, stored = parsed
+    digest = hashlib.pbkdf2_hmac("sha512", password.encode(), salt, rounds)
+    return hmac.compare_digest(digest, stored)
+
+
 def passwd_is_current(text: str | None, entries: list[tuple[str, str]]) -> bool:
     """True if `text` holds exactly these users and each stored $7$ hash verifies against the
-    current password (recomputed with its own salt and iterations). Any difference, a rotated
-    password included, means the file is rewritten."""
+    current password and uses MOSQUITTO_PBKDF2_ITERATIONS. Any difference, a rotated password
+    or an older iteration count included, means the file is rewritten; a rewritten file is
+    current on the next run, so the migration happens once."""
     if text is None:
         return False
     wanted = dict(entries)
@@ -3577,19 +3608,10 @@ def passwd_is_current(text: str | None, entries: list[tuple[str, str]]) -> bool:
     if set(seen) != set(wanted):
         return False
     for user, hashed in seen.items():
-        parts = hashed.split("$")
-        if len(parts) != 5 or parts[0] or parts[1] != "7" or not parts[2].isdigit():
+        parsed = _parse_mosquitto_hash(hashed)
+        if parsed is None or parsed[0] != MOSQUITTO_PBKDF2_ITERATIONS:
             return False
-        try:
-            salt = base64.b64decode(parts[3], validate=True)
-            stored = base64.b64decode(parts[4], validate=True)
-        except ValueError:
-            return False
-        rounds = int(parts[2])
-        if not 1 <= rounds <= 1_000_000:
-            return False
-        digest = hashlib.pbkdf2_hmac("sha512", wanted[user].encode(), salt, rounds)
-        if not hmac.compare_digest(digest, stored):
+        if not mosquitto_hash_verifies(wanted[user], hashed):
             return False
     return True
 
@@ -3867,6 +3889,15 @@ def ensure_broker_tls(
                 check=False,
             )
             renew = proc.returncode != 0
+        if not renew:
+            # A leaf the current CA did not sign (a CA restored by pi_state_transplant.py onto
+            # a card that already had a broker) is reissued: the printer trusts the CA.
+            proc = subprocess.run(
+                ["openssl", "verify", "-CAfile", str(ca_crt), str(leaf_crt)],
+                capture_output=True,
+                check=False,
+            )
+            renew = proc.returncode != 0
         if renew:
             run(
                 ctx,
@@ -3966,8 +3997,9 @@ def t_mosquitto(ctx: Context) -> None:
             "cannot log in until they are given (sprint 8.1 finds them)"
         )
     changed = False
-    # Rewritten (new salts) whenever a user or a password differs, a rotation included;
-    # each stored hash is checked against the current password, nothing is printed.
+    # Rewritten (new salts) whenever a user or a password differs, a rotation included, or
+    # an entry uses another iteration count (one-time migration to 1000; Mosquitto restarts
+    # below on every run anyway). Each stored hash is checked, nothing is printed.
     if ctx.dry_run or not passwd_is_current(_read_text(BROKER_PASSWD), entries):
         changed = (
             write_file(

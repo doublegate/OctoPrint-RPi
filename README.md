@@ -40,7 +40,7 @@ from ankerctl v1.11.1 to v3.0.0.
   OS trixie card is built to become the same host. One
   command installs ankerctl at a chosen release (as the service user) and everything around it;
   an encrypted state transplant carries the keys, tokens, Tailscale identity, logins and data
-  across. The old card stays an instant rollback.
+  across (and, where it is set up, the local MQTT broker's CA and settings). The old card stays an instant rollback.
 - **Slicer uploads that just work:** OrcaSlicer, PrusaSlicer and friends connect with a URL and an
   API key; browser logins last a year and are bound to that key.
 - **Measured, not guessed:** a seven-viewpoint audit of the fork (122 findings, adversarially

@@ -18,6 +18,7 @@ old card to the new one, encrypted, so the new card comes up as the same host.
 | `tailscale` | `/var/lib/tailscale/tailscaled.state` | The same tailnet node, name, IP and HTTPS certificate, without logging in again |
 | `wifi` | `/etc/NetworkManager/system-connections/*.nmconnection` | Wi-Fi profiles with their passwords |
 | `logins` | password hashes of `pi` and `root`, `pi`'s groups | The same passwords on the new card |
+| `broker` | `/etc/ankerctl-broker/state.env` and `ca.key` (root, `0600`), `/etc/mosquitto/ankerctl/ca.crt` (root, `0644`), `/etc/ankerctl-mqtt.password` (root, the service user's group, `0640`) | Only on hosts with the opt-in [local MQTT broker](local-mqtt-broker.md); absent files are skipped. The CA cannot be made again without the printer trusting a new one (see Notes) |
 | `octoprint` | `~pi/.octoprint` | Only with `--with-octoprint` |
 
 Every category can be left out with `--skip <category>`, or chosen with `--only <category>`.
@@ -77,13 +78,13 @@ Run the import over SSH on the LAN or at the local console, not over Tailscale S
 where Tailscale already runs, the import stops `tailscaled` while it writes the node state, which
 would cut that session.
 
-The import stops `tailscaled` and `ankerctl` while it writes their files if they are running, and
+The import stops `tailscaled`, `ankerctl` and `mosquitto` while it writes their files if they are running, and
 starts them again afterwards (also when a write fails); services that were not running stay
 stopped, and a service that will not stop aborts the import before anything is written. It
 restarts SSH (if it runs) so the host keys take effect, reloads NetworkManager, and reloads Caddy
 if it runs. Directories it has to create get the modes their readers need: `0755` (so the `caddy`
 user reaches `/etc/caddy/Caddyfile`), `0700` for `~pi/.ssh`, `~pi/.config/ankerctl`,
-`/var/lib/tailscale` and the NetworkManager connections.
+`/var/lib/tailscale`, the NetworkManager connections and `/etc/ankerctl-broker`.
 
 ## Notes
 
@@ -97,3 +98,10 @@ user reaches `/etc/caddy/Caddyfile`), `0700` for `~pi/.ssh`, `~pi/.config/ankerc
 - Backups the import leaves behind (`.<file>.bak-<time>`) are never exported again.
 - A passphrase file must hold the passphrase on one line: gpg reads only the first.
 - Groups that do not exist on the new card are left out; the rest are added to `pi`.
+- The `broker` category carries only what cannot be rebuilt: the recorded settings (AP
+  passphrase, the printer's MQTT login), the broker CA key and certificate, and ankerctl's broker
+  password. The broker certificate, Mosquitto's password file and ACL, and the AP, DNS and
+  Mosquitto configs are rendered again: after the import, run
+  `provision_ankerctl_host.py --local-broker` on the new card; a broker certificate already on
+  that card which the restored CA did not sign is reissued. If the service user has no group of
+  its own name, ankerctl's broker password gets the user's primary group, never root's.

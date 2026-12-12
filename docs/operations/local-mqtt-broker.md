@@ -57,7 +57,8 @@ flowchart LR
 **Logins.** ankerctl logs in with its **own** broker account, `ankerctl`, never with the
 Anker cloud credentials: the `mosquitto` task generates its password once into
 `/etc/ankerctl-mqtt.password` (root, the service user's group, `0640`) and stores only a hash
-in Mosquitto's password file. The printer's login is found in sprint 8.1 and given with
+in Mosquitto's password file. The hash is PBKDF2-SHA512 (`$7$`) with 1000 iterations and a
+fresh 12-byte salt, the format the fork's `scripts/mqtt_broker_tool.py passwd` writes. The printer's login is found in sprint 8.1 and given with
 `--broker-printer-credentials FILE` (one line,
 `username:password`). If it cannot be found, `--broker-printer-auth anonymous` admits clients
 without a login, or with one the broker does not know (the printer may keep sending its
@@ -70,7 +71,11 @@ interface as well (`bind_interface`), so the AP listener never answers on `eth0`
 
 **Rotating a login.** Give the new printer login with `--broker-printer-credentials` (or log
 ankerctl in again) and re-run the `mosquitto` task: the password file is rewritten whenever a
-password differs from its stored hash, and Mosquitto restarts.
+password differs from its stored hash, and Mosquitto restarts. A file written by an earlier
+version (101 iterations, as `mosquitto_passwd` 2.0 writes) still verifies; the next run of the
+`mosquitto` task rewrites it once at 1000 iterations with new salts (Mosquitto restarts on every
+run of the task anyway, and 2.0 and 2.1 both read the count from each entry), and later runs
+leave it alone.
 
 **Secrets.** The AP passphrase, the printer's login and the CA key live in
 `/etc/ankerctl-broker/` (root, `0700`; `state.env` `0600`) and are never printed. Read the
@@ -79,6 +84,12 @@ passphrase yourself when the printer needs it:
 ```sh
 sudo grep '^AP_PSK=' /etc/ankerctl-broker/state.env
 ```
+
+**Moving to a new SD card.** [`pi_state_transplant.py`](state-transplant.md) carries the
+`broker` category when the host has one: `state.env`, the CA key, the CA certificate and
+ankerctl's broker password. Then run the provisioning script with `--local-broker` on the new
+card: it keeps the CA (so the printer's trust is unchanged) and renders the broker certificate,
+the password file, the ACL and the AP, DNS and Mosquitto configs again from the recorded settings.
 
 ## Before you start
 

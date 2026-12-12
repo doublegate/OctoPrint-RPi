@@ -532,7 +532,7 @@ def test_password_lines_use_mosquittos_pbkdf2_format(prov):
     line = prov.mosquitto_password_line("u", "pw", salt=b"\x00" * 12)
     user, _, hashed = line.partition(":")
     _, kind, rounds, salt, digest = hashed.split("$")
-    assert (user, kind, rounds, salt) == ("u", "7", "101", "AAAAAAAAAAAAAAAA")
+    assert (user, kind, rounds, salt) == ("u", "7", "1000", "AAAAAAAAAAAAAAAA")
     assert "pw" not in digest
     assert prov.mosquitto_password_line("u", "pw") != prov.mosquitto_password_line(
         "u", "pw"
@@ -808,6 +808,37 @@ def test_the_broker_ca_and_certificate(prov, tls):
     assert (tls_dir / "ca.crt").read_bytes() == ca_before
 
 
+def test_a_restored_ca_reissues_a_leaf_it_did_not_sign(prov, tls, tmp_path):
+    """A transplanted CA (pi_state_transplant's broker category) replaces ca.key/ca.crt on a
+    card that already had a broker: its old server certificate must not survive."""
+    issue, tls_dir, ca_key = tls
+    st = _state(prov)
+    assert issue(st) is True
+    # a second, unrelated CA, as an import from another card would bring
+    other_dir, other_key = tmp_path / "other-tls", tmp_path / "other-state" / "ca.key"
+    with contextlib.redirect_stdout(io.StringIO()):
+        prov.ensure_broker_tls(
+            prov.Context(assume_yes=True), st, tls_dir=other_dir, ca_key=other_key
+        )
+    shutil.copyfile(other_key, ca_key)
+    shutil.copyfile(other_dir / "ca.crt", tls_dir / "ca.crt")
+    assert issue(st) is True
+    verify = subprocess.run(
+        [
+            "openssl",
+            "verify",
+            "-CAfile",
+            str(tls_dir / "ca.crt"),
+            str(tls_dir / "server.crt"),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert verify.returncode == 0, verify.stderr
+    assert issue(st) is False  # and then it is stable
+
+
 def _free_port():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -978,6 +1009,91 @@ def test_an_unchanged_passwd_file_is_left_alone(prov, monkeypatch, files, tmp_pa
     passwd.write_text(prov.broker_passwd([("printer", "same")]))
     monkeypatch.setattr(prov, "BROKER_PASSWD", passwd)
     st = _state(prov, printer_user="printer", printer_password="same")
+    prov.t_mosquitto(prov.Context(assume_yes=True, broker=st))
+    assert passwd not in files
+
+
+# --- Hash parity with the fork's scripts/mqtt_broker_tool.py ----------------------------------
+
+
+def _fork_verify_password(password, hashed):
+    """The fork's verify_password (scripts/mqtt_broker_tool.py, PR #102), copied verbatim in
+    logic: split the $7$ entry, recompute PBKDF2-SHA512 with the stored salt and count."""
+    import base64
+    import hashlib
+    import hmac
+
+    try:
+        _, kind, iterations, salt, digest = hashed.split("$")
+        if kind != "7":
+            return False
+        expected = base64.b64decode(digest)
+        actual = hashlib.pbkdf2_hmac(
+            "sha512", password.encode("utf-8"), base64.b64decode(salt), int(iterations)
+        )
+    except (ValueError, TypeError):
+        return False
+    return hmac.compare_digest(actual, expected)
+
+
+def _legacy_line(user, password, rounds=101, salt=b"\x01" * 12):
+    """A $7$ line as #36 (and mosquitto_passwd 2.0) wrote it: 101 iterations."""
+    import base64
+    import hashlib
+
+    digest = hashlib.pbkdf2_hmac("sha512", password.encode(), salt, rounds)
+    b64 = base64.b64encode
+    return f"{user}:$7${rounds}${b64(salt).decode()}${b64(digest).decode()}"
+
+
+def test_written_hashes_use_the_forks_1000_iterations(prov):
+    assert prov.MOSQUITTO_PBKDF2_ITERATIONS == 1000
+    line = prov.mosquitto_password_line("printer", "pw")
+    _, _, hashed = line.partition(":")
+    assert hashed.split("$")[2] == "1000"
+    assert _fork_verify_password("pw", hashed)
+    assert not _fork_verify_password("other", hashed)
+
+
+def test_an_old_101_iteration_hash_still_verifies(prov):
+    _, _, hashed = _legacy_line("printer", "pw").partition(":")
+    assert prov.mosquitto_hash_verifies("pw", hashed)
+    assert not prov.mosquitto_hash_verifies("other", hashed)
+    # the fork's tool accepts the same entry
+    assert _fork_verify_password("pw", hashed)
+
+
+def test_an_old_iteration_count_is_not_current(prov):
+    # verifies, but is rewritten once at the fork's count (see t_mosquitto)
+    text = _legacy_line("printer", "pw") + "\n"
+    assert not prov.passwd_is_current(text, [("printer", "pw")])
+    assert prov.passwd_is_current(
+        prov.broker_passwd([("printer", "pw")]), [("printer", "pw")]
+    )
+
+
+def test_an_old_passwd_file_is_migrated_once_then_left_alone(
+    prov, monkeypatch, files, tmp_path, capsys
+):
+    _record(prov, monkeypatch)
+    monkeypatch.setattr(prov, "ensure_broker_tls", lambda ctx, st: False)
+    monkeypatch.setattr(prov, "install_broker_renewal", lambda ctx: None)
+    monkeypatch.setattr(prov, "ankerctl_broker_account", lambda ctx: None)
+    passwd = tmp_path / "passwd"
+    passwd.write_text(_legacy_line("printer", "same") + "\n")
+    monkeypatch.setattr(prov, "BROKER_PASSWD", passwd)
+    st = _state(prov, printer_user="printer", printer_password="same")
+    prov.t_mosquitto(prov.Context(assume_yes=True, broker=st))
+    assert passwd in files
+    migrated = files[passwd][0]
+    _, _, hashed = migrated.strip().partition(":")
+    assert hashed.split("$")[2] == "1000"
+    assert _fork_verify_password("same", hashed)
+    out = capsys.readouterr().out
+    assert "$7$" not in out
+    # second run on the migrated file: nothing is rewritten
+    passwd.write_text(migrated)
+    files.clear()
     prov.t_mosquitto(prov.Context(assume_yes=True, broker=st))
     assert passwd not in files
 

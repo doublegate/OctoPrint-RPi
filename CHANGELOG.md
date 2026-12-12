@@ -57,11 +57,24 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
     switch-back runbooks, what is verified and what waits for the printer, troubleshooting.
   - CI installs dnsmasq, chrony and Mosquitto so the tests check the rendered configs with the
     real tools (`dnsmasq --test`, `chronyd -p`, a running Mosquitto with TLS logins).
+- `pi_state_transplant.py` carries the local broker's state in a new `broker` category, only
+  where it exists: `/etc/ankerctl-broker/state.env` and `ca.key` (root, `0600`; the directory is
+  created `0700`), the CA certificate `/etc/mosquitto/ankerctl/ca.crt` (`0644`) and ankerctl's
+  broker password `/etc/ankerctl-mqtt.password` (root, the service user's group, `0640`). The
+  rest (broker certificate, password file, ACL, configs) is rendered again by
+  `--local-broker`, so the printer keeps trusting the same CA. Mosquitto is stopped while the
+  import writes, if it runs. The `mosquitto` task now also reissues a broker certificate that
+  the current CA did not sign (`openssl verify`), so a CA restored onto a card that already had a
+  broker never leaves the old certificate in service.
 
 ### Changed
 
 - The LAN certificate timer's removal keeps the shared root-owned script copy while the broker
   certificate timer still uses it.
+- Broker password hashes use 1000 PBKDF2-SHA512 iterations, as the fork's
+  `scripts/mqtt_broker_tool.py` writes (was 101). Existing entries with another count still
+  verify; the next `mosquitto` run rewrites the file once at 1000 with new salts, after which it
+  is left alone.
 
 ## [1.17.0] - 2026-12-12
 

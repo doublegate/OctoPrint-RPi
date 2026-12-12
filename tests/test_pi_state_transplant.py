@@ -778,3 +778,119 @@ def test_missing_gpg_is_reported_not_a_traceback(monkeypatch):
     monkeypatch.setattr(pst.subprocess, "Popen", no_gpg)
     with pytest.raises(SystemExit):
         pst._gpg(["--decrypt"], "correct horse battery staple", b"")
+
+
+# --- Local MQTT broker state (phase 8, ADR 0011) -----------------------------------------------
+
+BROKER_FILES = {
+    "etc/ankerctl-broker/state.env": ("AP_PSK=SECRET-AP-PSK\n", 0o600),
+    "etc/ankerctl-broker/ca.key": ("SECRET-BROKER-CA-KEY", 0o600),
+    "etc/mosquitto/ankerctl/ca.crt": ("BROKER-CA-CERT", 0o644),
+    "etc/ankerctl-mqtt.password": ("SECRET-ANKERCTL-MQTT-PW\n", 0o640),
+}
+#: Rendered by provisioning from the files above: never carried.
+BROKER_RENDERED = (
+    "etc/mosquitto/ankerctl/server.key",
+    "etc/mosquitto/ankerctl/server.crt",
+    "etc/mosquitto/ankerctl/passwd",
+    "etc/mosquitto/ankerctl/acl",
+    "etc/mosquitto/ankerctl/names",
+    "etc/mosquitto/conf.d/ankerctl-local-broker.conf",
+)
+
+
+def _add_broker(root):
+    (root / "etc/ankerctl-broker").mkdir(parents=True, mode=0o700)
+    for rel, (content, mode) in BROKER_FILES.items():
+        p = root / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(content)
+        os.chmod(p, mode)
+    for rel in BROKER_RENDERED:
+        p = root / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text("SECRET-RENDERED")
+
+
+def test_hosts_without_a_broker_export_no_broker_items(old_root):
+    found = pst.collect_paths(old_root, set(pst.CATEGORIES), True)
+    assert "broker" in pst.CATEGORIES
+    assert not [p for cat, p in found if cat == "broker"]
+
+
+def test_broker_state_round_trips_with_modes_and_nothing_rendered(
+    capsys, old_root, passfile, tmp_path
+):
+    _add_broker(old_root)
+    found = {
+        p.relative_to(old_root).as_posix()
+        for cat, p in pst.collect_paths(old_root, set(pst.CATEGORIES), True)
+        if cat == "broker"
+    }
+    assert found == set(BROKER_FILES)
+    archive, out = _export(capsys, old_root, passfile, tmp_path)
+    assert "SECRET" not in out
+    new_root = tmp_path / "new"
+    new_root.mkdir()
+    code, out = _import(capsys, archive, new_root, passfile)
+    assert code == 0 and "SECRET" not in out
+    for rel, (content, mode) in BROKER_FILES.items():
+        restored = new_root / rel
+        assert restored.read_text() == content, rel
+        assert stat.S_IMODE(restored.stat().st_mode) == mode, rel
+    for rel in BROKER_RENDERED:
+        assert not (new_root / rel).exists(), rel
+    # the root-only state directory is created private; the Mosquitto one readable
+    assert stat.S_IMODE((new_root / "etc/ankerctl-broker").stat().st_mode) == 0o700
+    assert stat.S_IMODE((new_root / "etc/mosquitto/ankerctl").stat().st_mode) == 0o755
+
+
+def test_broker_items_take_owner_and_mode_from_the_category():
+    def item(path, **over):
+        return pst.validate_item(
+            _item(category="broker", path=path, owner="pi", group="pi", mode=0o4777,
+                  **over)
+        )  # fmt: skip
+
+    expected = {
+        "/etc/ankerctl-broker/state.env": ("root", "root", 0o600),
+        "/etc/ankerctl-broker/ca.key": ("root", "root", 0o600),
+        "/etc/mosquitto/ankerctl/ca.crt": ("root", "root", 0o644),
+        # ankerctl (the service user's group) reads its own broker password
+        "/etc/ankerctl-mqtt.password": ("root", pst.SERVICE_USER, 0o640),
+    }
+    for path, want in expected.items():
+        got = item(path)
+        assert (got.owner, got.group, got.mode) == want, path
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/etc/mosquitto/ankerctl/server.key",
+        "/etc/mosquitto/ankerctl/passwd",
+        "/etc/mosquitto/conf.d/evil.conf",
+        "/etc/ankerctl-broker/other",
+        "/etc/ankerctl-broker/../shadow",
+    ],
+)
+def test_broker_paths_outside_the_allowlist_are_refused(path):
+    with pytest.raises(SystemExit):
+        pst.validate_item(_item(category="broker", path=path))
+
+
+def test_broker_password_group_falls_back_to_the_service_users_group(monkeypatch):
+    import types
+
+    users = {
+        "root": types.SimpleNamespace(pw_uid=0, pw_gid=0),
+        pst.SERVICE_USER: types.SimpleNamespace(pw_uid=1000, pw_gid=1000),
+    }
+    monkeypatch.setattr(pst.pwd, "getpwnam", lambda name: users[name])
+
+    def no_group(name):
+        raise KeyError(name)
+
+    monkeypatch.setattr(pst.grp, "getgrnam", no_group)
+    # no group named after the service user: its primary group, never root's
+    assert pst._uid_gid("root", pst.SERVICE_USER) == (0, 1000)
