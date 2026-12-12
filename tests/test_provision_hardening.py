@@ -457,12 +457,17 @@ def test_lan_site_shares_the_main_sites_rules(prov, monkeypatch):
     )
     main = _site_block(caddyfile, "printer.example.ts.net {")
     lan = _site_block(caddyfile, "192.168.1.20, printer.lan {")
-    shared = _site_block(caddyfile, "(ankerctl_site) {")
     for block in (main, lan):
         assert "import ankerctl_site" in block
-    # The auth rules live once, in the snippet both sites import.
-    assert "basic_auth @protected" in shared and "@protected {" in shared
-    assert "header X-Api-Key *" in shared and "replace apikey REDACTED" in shared
+    # The rules live once: basic auth in one snippet, the proxy in another, both in ankerctl_site.
+    auth = _site_block(caddyfile, "(ankerctl_auth) {")
+    proxy = _site_block(caddyfile, "(ankerctl_proxy) {")
+    site = _site_block(caddyfile, "(ankerctl_site) {")
+    assert "basic_auth @protected" in auth and "header X-Api-Key *" in auth
+    assert (
+        "replace apikey REDACTED" in proxy and "request_body /api/files/local" in proxy
+    )
+    assert "import ankerctl_auth" in site and "import ankerctl_proxy" in site
 
 
 def test_lan_site_uses_the_local_ca_and_refuses_other_networks(prov, monkeypatch):
@@ -592,3 +597,263 @@ def test_ts_net_site_always_takes_its_certificate_from_tailscale(
         caddyfile = _render_caddyfile(prov, monkeypatch)
     main = _site_block(caddyfile, "printer.example.ts.net {")
     assert "get_certificate tailscale" in main
+
+
+# --- LAN site options: ankerctl's own sign-in, and a name-constrained LAN CA --------------------
+
+
+def _render_lan_opts(prov, monkeypatch, version="1.15.0", **kw):
+    written = {}
+    checkout = Path(tempfile.mkdtemp())
+    (checkout / "pyproject.toml").write_text(
+        f'[project]\nname = "ankerctl"\nversion = "{version}"\n'
+    )
+    monkeypatch.setattr(prov, "add_apt_repo", lambda *a, **k: None)
+    monkeypatch.setattr(prov, "apt_install", lambda *a, **k: None)
+    monkeypatch.setattr(
+        prov,
+        "write_file",
+        lambda ctx, path, content, **k: written.update({str(path): content}),
+    )
+    monkeypatch.setattr(prov, "run", lambda *a, **k: "")
+    prov.t_caddy(
+        prov.Context(
+            assume_yes=True,
+            dry_run=True,
+            hostname="printer.example.ts.net",
+            ankerctl_dir=checkout,
+            lan_addresses=("192.168.1.20",),
+            lan_cidr="192.168.1.0/24",
+            **kw,
+        )
+    )
+    return written["/etc/caddy/Caddyfile"]
+
+
+def test_lan_auth_ankerctl_drops_basic_auth_on_the_lan_site_only(prov, monkeypatch):
+    caddyfile = _render_lan_opts(prov, monkeypatch, lan_auth="ankerctl")
+    lan = _site_block(caddyfile, "192.168.1.20 {")
+    main = _site_block(caddyfile, "printer.example.ts.net {")
+    assert "import ankerctl_proxy" in lan and "import ankerctl_site" not in lan
+    assert "basic_auth" not in lan
+    assert "import ankerctl_site" in main  # the Tailscale site keeps basic auth
+    assert lan.index("abort @outside_lan") < lan.index("import ankerctl_proxy")
+    assert "auth=ankerctl" in caddyfile
+
+
+def test_lan_auth_ankerctl_needs_ankerctl_1_12(prov, monkeypatch):
+    caddyfile = _render_lan_opts(
+        prov, monkeypatch, version="1.11.2", lan_auth="ankerctl"
+    )
+    lan = _site_block(caddyfile, "192.168.1.20 {")
+    assert "import ankerctl_site" in lan and "auth=basic" in caddyfile
+
+
+def test_lan_ca_pi_serves_the_pis_own_certificate(prov, monkeypatch):
+    caddyfile = _render_lan_opts(prov, monkeypatch, lan_ca="pi")
+    lan = _site_block(caddyfile, "192.168.1.20 {")
+    assert "tls /etc/caddy/lan-tls/leaf.crt /etc/caddy/lan-tls/leaf.key" in lan
+    assert "tls internal" not in lan and "ca=pi" in caddyfile
+
+
+def test_lan_options_are_recorded(prov, monkeypatch, tmp_path):
+    path = tmp_path / "Caddyfile"
+    path.write_text(
+        _render_lan_opts(prov, monkeypatch, lan_auth="ankerctl", lan_ca="pi")
+    )
+    assert prov.default_lan_options(path) == ("ankerctl", "pi")
+    assert prov.default_lan_site(path) == (("192.168.1.20",), "192.168.1.0/24")
+    old = tmp_path / "old"
+    old.write_text(
+        "# lan-site: 192.168.1.20 from 192.168.1.0/24\nprinter.example.ts.net {\n}\n"
+    )
+    assert prov.default_lan_options(old) == (None, None)
+    assert prov.default_lan_site(old) == (("192.168.1.20",), "192.168.1.0/24")
+
+
+def test_lan_option_flags(prov):
+    args = prov.parse_args(["--lan-auth", "ankerctl", "--lan-ca", "pi"])
+    assert (args.lan_auth, args.lan_ca) == ("ankerctl", "pi")
+    with pytest.raises(SystemExit):
+        prov.parse_args(["--lan-auth", "none"])
+
+
+def test_lan_ca_config_constrains_names(prov):
+    cfg = prov.lan_ca_config(["192.168.1.20", "printer.lan"])
+    assert "basicConstraints = critical, CA:TRUE, pathlen:0" in cfg
+    assert (
+        "nameConstraints = critical, permitted;IP:192.168.1.20/255.255.255.255, "
+        "permitted;DNS:printer.lan" in cfg
+    )
+    leaf = prov.lan_leaf_config(["192.168.1.20", "printer.lan"])
+    assert "subjectAltName = IP:192.168.1.20, DNS:printer.lan" in leaf
+    assert "extendedKeyUsage = serverAuth" in leaf
+
+
+def _openssl(*args, cwd):
+    import subprocess
+
+    return subprocess.run(
+        ["openssl", *args], check=False, cwd=cwd, capture_output=True, text=True
+    )
+
+
+@pytest.mark.skipif(
+    __import__("shutil").which("openssl") is None, reason="needs openssl"
+)
+def test_lan_ca_signs_only_for_the_lan_names(prov, monkeypatch, tmp_path):
+    monkeypatch.setattr(prov, "write_file", lambda *a, **k: False)
+    tls = tmp_path / "lan-tls"
+    ctx = prov.Context(assume_yes=True)
+    assert prov.ensure_lan_tls(ctx, ("192.168.1.20", "printer.lan"), tls_dir=tls)
+    ca, leaf = tls / "ca.crt", tls / "leaf.crt"
+    assert (
+        _openssl("verify", "-CAfile", str(ca), str(leaf), cwd=tmp_path).returncode == 0
+    )
+    assert oct((tls / "ca.key").stat().st_mode & 0o777) == "0o600"
+
+    # A certificate for any other name, signed with the same CA key, must not verify.
+    for san in ("DNS:bank.example", "IP:192.168.1.21"):
+        (tmp_path / "x.cnf").write_text(f"[x]\nsubjectAltName = {san}\n")
+        _openssl(
+            "genpkey",
+            "-algorithm",
+            "EC",
+            "-pkeyopt",
+            "ec_paramgen_curve:P-256",
+            "-out",
+            "x.key",
+            cwd=tmp_path,
+        )
+        _openssl(
+            "req",
+            "-new",
+            "-key",
+            "x.key",
+            "-subj",
+            "/CN=x",
+            "-out",
+            "x.csr",
+            cwd=tmp_path,
+        )
+        _openssl(
+            "x509",
+            "-req",
+            "-in",
+            "x.csr",
+            "-CA",
+            str(ca),
+            "-CAkey",
+            str(tls / "ca.key"),
+            "-set_serial",
+            "7",
+            "-days",
+            "30",
+            "-extfile",
+            "x.cnf",
+            "-extensions",
+            "x",
+            "-out",
+            "x.crt",
+            cwd=tmp_path,
+        )
+        rogue = _openssl("verify", "-CAfile", str(ca), "x.crt", cwd=tmp_path)
+        assert rogue.returncode != 0, san
+        assert "subtree" in rogue.stdout + rogue.stderr
+
+    # A re-run with the same names changes nothing; new names make a new CA.
+    before = ca.read_bytes()
+    assert not prov.ensure_lan_tls(ctx, ("192.168.1.20", "printer.lan"), tls_dir=tls)
+    assert ca.read_bytes() == before
+    assert prov.ensure_lan_tls(ctx, ("192.168.1.30",), tls_dir=tls)
+    assert ca.read_bytes() != before
+
+
+def test_lan_ca_pi_does_not_publish_caddys_unconstrained_root(prov, monkeypatch):
+    published = []
+    monkeypatch.setattr(prov, "publish_local_ca_root", lambda ctx: published.append(1))
+    _render_lan_opts(prov, monkeypatch, lan_ca="pi")
+    assert published == []
+    _render_lan_opts(prov, monkeypatch, lan_ca="caddy")
+    assert published == [1]
+
+
+# --- automatic renewal of the LAN certificate ------------------------------------------------
+
+
+def test_lan_ca_pi_installs_a_weekly_renewal_timer(prov, monkeypatch):
+    written = {}
+    calls = []
+    checkout = Path(tempfile.mkdtemp())
+    (checkout / "pyproject.toml").write_text(
+        '[project]\nname = "ankerctl"\nversion = "1.15.0"\n'
+    )
+    monkeypatch.setattr(prov, "add_apt_repo", lambda *a, **k: None)
+    monkeypatch.setattr(prov, "apt_install", lambda *a, **k: None)
+
+    def fake_write(ctx, path, content, **kw):
+        written[str(path)] = (content, kw)
+        return True
+
+    monkeypatch.setattr(prov, "write_file", fake_write)
+    monkeypatch.setattr(prov, "run", lambda ctx, cmd, **k: calls.append(cmd) or "")
+    prov.t_caddy(
+        prov.Context(
+            assume_yes=True,
+            dry_run=True,
+            hostname="printer.example.ts.net",
+            ankerctl_dir=checkout,
+            lan_addresses=("192.168.1.20",),
+            lan_cidr="192.168.1.0/24",
+            lan_ca="pi",
+        )
+    )
+    script, script_kw = written[str(prov.LAN_RENEW_SCRIPT)]
+    assert script_kw == {
+        "mode": 0o755,
+        "owner": "root:root",
+    }  # root never runs a user's copy
+    assert "def renew_lan_cert" in script
+    service, _ = written[str(prov.LAN_RENEW_SERVICE)]
+    assert (
+        f"ExecStart=/usr/bin/python3 {prov.LAN_RENEW_SCRIPT} --yes --renew-lan-cert"
+        in service
+    )
+    assert "ProtectSystem=strict" in service and "ReadWritePaths=/etc/caddy" in service
+    timer, _ = written[str(prov.LAN_RENEW_TIMER)]
+    assert "OnCalendar=weekly" in timer and "Persistent=true" in timer
+    assert ["systemctl", "enable", "--now", "ankerctl-lan-cert.timer"] in calls
+
+
+def test_renewal_reloads_caddy_only_when_a_certificate_was_issued(
+    prov, monkeypatch, tmp_path
+):
+    caddyfile = tmp_path / "Caddyfile"
+    caddyfile.write_text(
+        "# lan-site: 192.168.1.20 from 192.168.1.0/24 auth=basic ca=pi\n"
+    )
+    monkeypatch.setattr(prov, "CADDYFILE", caddyfile)
+    calls = []
+    monkeypatch.setattr(prov, "run", lambda ctx, cmd, **k: calls.append(cmd) or "")
+    seen = []
+    for issued in (False, True):
+        monkeypatch.setattr(
+            prov,
+            "ensure_lan_tls",
+            lambda ctx, addrs, issued=issued: seen.append(addrs) or issued,
+        )
+        assert prov.renew_lan_cert(prov.Context(assume_yes=True)) == 0
+    assert seen == [("192.168.1.20",), ("192.168.1.20",)]
+    assert calls == [["systemctl", "reload", "caddy"]]
+
+
+def test_renewal_does_nothing_without_the_pis_own_ca(prov, monkeypatch, tmp_path):
+    caddyfile = tmp_path / "Caddyfile"
+    caddyfile.write_text(
+        "# lan-site: 192.168.1.20 from 192.168.1.0/24 auth=basic ca=caddy\n"
+    )
+    monkeypatch.setattr(prov, "CADDYFILE", caddyfile)
+    monkeypatch.setattr(
+        prov, "ensure_lan_tls", lambda *a: pytest.fail("must not issue")
+    )
+    assert prov.renew_lan_cert(prov.Context(assume_yes=True)) == 0

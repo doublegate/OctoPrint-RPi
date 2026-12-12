@@ -8,6 +8,25 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ## [Unreleased]
 
+### Added
+
+- **LAN site options for the slicer's device view and browsers.** OrcaSlicer's device tab is an
+  embedded browser: it ignored the HTTPS CA file and asked for Caddy's password.
+  - `--lan-auth ankerctl`: no Caddy password on the LAN site; ankerctl's own sign-in page is the
+    gate (every API, camera and WebSocket request without a session or key gets 401). The
+    Tailscale site keeps both layers. Needs ankerctl 1.12+, else basic auth stays.
+  - `--lan-ca pi`: the LAN certificate comes from this Pi's own CA, created with a critical
+    `nameConstraints` extension that permits only the LAN site's addresses and names (and
+    `pathlen:0`), so it is safe in an OS trust store; public copy `/etc/caddy/lan-ca.crt`, keys
+    in `/etc/caddy/lan-tls/` (CA key root-only, server key readable by the caddy group). A test
+    signs certificates for other names with the CA key and checks OpenSSL rejects them. The
+    server certificate (397 days) renews automatically: a weekly `ankerctl-lan-cert.timer`
+    reissues it within 30 days of expiry and reloads Caddy, running a root-owned copy of the
+    script (`--renew-lan-cert`), never the operator's copy in a home directory.
+  - The Caddyfile now splits Caddy's basic auth (`ankerctl_auth`) from the proxy rules
+    (`ankerctl_proxy`); `ankerctl_site` imports both. Both choices are recorded and kept by
+    re-runs.
+
 ## [1.15.0] - 2026-12-11
 
 Paired with [ankerctl 1.15.0](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.15.0),

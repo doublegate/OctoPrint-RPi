@@ -93,6 +93,7 @@ import ssl
 import stat
 import subprocess
 import sys
+import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -198,6 +199,10 @@ class Context:
         lan_addresses: Optional second Caddy site for LAN devices without Tailscale: the
                        Pi's LAN IP and/or local names it answers on (validated).
         lan_cidr:      The private network allowed to use the LAN site; others are refused.
+        lan_auth:      "basic" (Caddy's password, as on the Tailscale site) or "ankerctl"
+                       (ankerctl's own sign-in only) for the LAN site.
+        lan_ca:        "caddy" (Caddy's internal CA) or "pi" (this Pi's own CA, name-constrained
+                       to the LAN addresses, safe to add to an OS trust store).
         captures_dir:  Where timelapse frames/videos land.  Point this at a NAS
                        mount to keep continuous JPEG writes off the SD card.
         backup_dir:    Destination directory for the nightly config tarball.
@@ -220,6 +225,8 @@ class Context:
     hostname: str = "printer.lan"
     lan_addresses: tuple[str, ...] = ()
     lan_cidr: str | None = None
+    lan_auth: str = "basic"
+    lan_ca: str = "caddy"
     captures_dir: Path | None = None
     backup_dir: Path | None = None
     log2ram_size: str = "40M"
@@ -1209,18 +1216,46 @@ def t_caddy(ctx: Context) -> None:
     # into your browsers and phones to silence the trust warning.
     tls internal"""
 
+    lan_auth = ctx.lan_auth
+    if ctx.lan_addresses and lan_auth == "ankerctl" and not ws_self_auth:
+        warn(
+            "--lan-auth ankerctl needs ankerctl 1.12 or later (its own sign-in page and API "
+            "authentication); keeping Caddy's basic auth on the LAN site"
+        )
+        lan_auth = "basic"
     if ctx.lan_addresses:
-        lan_marker = f"\n# lan-site: {','.join(ctx.lan_addresses)} from {ctx.lan_cidr}"
+        lan_marker = (
+            f"\n# lan-site: {','.join(ctx.lan_addresses)} from {ctx.lan_cidr}"
+            f" auth={lan_auth} ca={ctx.lan_ca}"
+        )
+        if ctx.lan_ca == "pi":
+            ensure_lan_tls(ctx, ctx.lan_addresses)
+            lan_tls = f"""\
+    # A certificate from this Pi's own CA, which is name-constrained to the addresses below,
+    # so clients can trust it (/etc/caddy/lan-ca.crt) without trusting it for anything else.
+    tls {LAN_TLS_DIR}/leaf.crt {LAN_TLS_DIR}/leaf.key"""
+        else:
+            lan_tls = """\
+    # Caddy's internal CA issues this certificate; slicers use /etc/caddy/local-ca-root.crt
+    # as their HTTPS CA file (it is not name-constrained: keep it out of OS trust stores).
+    tls internal"""
+        if lan_auth == "ankerctl":
+            lan_rules = """\
+    # No basic auth here: ankerctl's own sign-in page (API key, session, lockout) is the gate,
+    # so OrcaSlicer's embedded device view and browsers sign in once. Every API, camera and
+    # WebSocket request without a session or key gets 401 from ankerctl.
+    import ankerctl_proxy"""
+        else:
+            lan_rules = "    import ankerctl_site"
         lan_site = f"""
-# LAN site: for devices on the local network without Tailscale. Caddy's internal CA issues its
-# certificate (clients import /etc/caddy/local-ca-root.crt), and only {ctx.lan_cidr} may connect.
+# LAN site: for devices on the local network without Tailscale; only {ctx.lan_cidr} may connect.
 {", ".join(ctx.lan_addresses)} {{
-    tls internal
+{lan_tls}
 
     @outside_lan not remote_ip {ctx.lan_cidr}
     abort @outside_lan
 
-    import ankerctl_site
+{lan_rules}
 }}
 """
     else:
@@ -1242,9 +1277,8 @@ def t_caddy(ctx: Context) -> None:
     }}
 }}
 
-# The rules every site shares: authentication, the slicer exemption, the upload cap, the proxy
-# to ankerctl and log redaction.
-(ankerctl_site) {{
+# Caddy's basic auth for the UI, with the slicer and WebSocket exemptions.
+(ankerctl_auth) {{
     # Slicers (OrcaSlicer, PrusaSlicer: OctoPrint host type) send only X-Api-Key and
     # cannot answer basic auth.  /api/version (a version banner) skips it; uploads to
     # /api/files/local skip it only when they carry an X-Api-Key header, which ankerctl then
@@ -1259,13 +1293,16 @@ def t_caddy(ctx: Context) -> None:
         }}
     }}
 
+    basic_auth @protected {{
+        printer {hashed}
+    }}
+}}
+
+# The proxy itself: the upload cap, ankerctl behind it, compression and log redaction.
+(ankerctl_proxy) {{
     # Cap upload bodies at the proxy, slightly above UPLOAD_MAX_MB for multipart framing.
     request_body /api/files/local {{
         max_size {UPLOAD_MAX_MB_RENDERED + 5}MB
-    }}
-
-    basic_auth @protected {{
-        printer {hashed}
     }}
 
     # Generous timeouts: gcode uploads to the printer are slow, and the camera
@@ -1288,6 +1325,12 @@ def t_caddy(ctx: Context) -> None:
             request>headers>X-Api-Key replace REDACTED
         }}
     }}
+}}
+
+# Everything a site with Caddy's basic auth in front of ankerctl needs.
+(ankerctl_site) {{
+    import ankerctl_auth
+    import ankerctl_proxy
 }}
 
 {ctx.hostname} {{
@@ -1338,11 +1381,22 @@ def t_caddy(ctx: Context) -> None:
                 ok("Caddy basic-auth password unchanged (existing hash reused)")
             ctx.note(f"Caddy serving https://{ctx.hostname}/ with basic auth")
     if ctx.lan_addresses:
-        publish_local_ca_root(ctx)
+        if ctx.lan_ca != "pi":
+            publish_local_ca_root(ctx)
+        elif not ctx.dry_run:
+            ok(
+                f"LAN clients: import {LAN_CA_PUBLIC} (name-constrained to "
+                f"{', '.join(ctx.lan_addresses)}) into the OS trust store or as the slicer's "
+                f"HTTPS CA file; fetch it with: scp <pi>:{LAN_CA_PUBLIC} ."
+            )
         ctx.note(
-            f"LAN site https://{ctx.lan_addresses[0]}/ for {ctx.lan_cidr}; slicers use "
-            f"{LOCAL_CA_ROOT_COPY} as their HTTPS CA file"
+            f"LAN site https://{ctx.lan_addresses[0]}/ for {ctx.lan_cidr} "
+            f"(auth={lan_auth}, ca={ctx.lan_ca})"
         )
+    if ctx.lan_addresses and ctx.lan_ca == "pi":
+        install_lan_renewal(ctx)
+    else:
+        remove_lan_renewal(ctx)
 
 
 @task("journald", "Cap and de-persist the systemd journal")
@@ -2120,13 +2174,329 @@ def validate_lan_site(addresses, cidr) -> tuple[tuple[str, ...], str]:
     return tuple(result), str(network)
 
 
+#: This Pi's own LAN CA and the certificate it issues for the LAN site (lan_ca == "pi").
+LAN_TLS_DIR = Path("/etc/caddy/lan-tls")
+LAN_CA_PUBLIC = Path("/etc/caddy/lan-ca.crt")
+LAN_LEAF_DAYS = 397  # within every client's limit for a server certificate
+LAN_CA_DAYS = 3650
+LAN_RENEW_SECONDS = 30 * 86400
+
+_LAN_MARKER = re.compile(
+    r"^# lan-site: (\S+) from (\S+)(?: auth=(basic|ankerctl))?(?: ca=(caddy|pi))?$",
+    re.MULTILINE,
+)
+
+
+def _lan_names(addresses) -> list[str]:
+    """subjectAltName / nameConstraints entries for the LAN addresses."""
+    names = []
+    for value in addresses:
+        try:
+            ip = ipaddress.ip_address(value)
+        except ValueError:
+            names.append(f"DNS:{value}")
+        else:
+            names.append(f"IP:{ip}")
+    return names
+
+
+def lan_ca_config(addresses) -> str:
+    """openssl config for the LAN CA: a CA that may sign only for the LAN site's own names.
+
+    nameConstraints (critical) permits exactly these IP addresses (/32 or /128) and DNS names
+    (and their subdomains), so the CA cannot vouch for any other site even if its key leaked;
+    pathlen 0 forbids intermediates.
+    """
+    permitted = []
+    for value in addresses:
+        try:
+            ip = ipaddress.ip_address(value)
+        except ValueError:
+            permitted.append(f"permitted;DNS:{value}")
+        else:
+            mask = "255.255.255.255" if ip.version == 4 else "ffff:" * 7 + "ffff"
+            permitted.append(f"permitted;IP:{ip}/{mask}")
+    return f"""\
+[req]
+distinguished_name = dn
+prompt = no
+[dn]
+CN = ankerctl LAN CA
+[v3_ca]
+basicConstraints = critical, CA:TRUE, pathlen:0
+keyUsage = critical, keyCertSign, cRLSign
+subjectKeyIdentifier = hash
+nameConstraints = critical, {", ".join(permitted)}
+"""
+
+
+def lan_leaf_config(addresses) -> str:
+    """openssl extensions for the LAN site's server certificate."""
+    return f"""\
+[v3_leaf]
+basicConstraints = critical, CA:FALSE
+keyUsage = critical, digitalSignature
+extendedKeyUsage = serverAuth
+subjectAltName = {", ".join(_lan_names(addresses))}
+authorityKeyIdentifier = keyid
+subjectKeyIdentifier = hash
+"""
+
+
+def ensure_lan_tls(ctx: Context, addresses, tls_dir: Path = LAN_TLS_DIR) -> bool:
+    """Create or renew the LAN CA and its server certificate; True if anything changed.
+
+    The CA is regenerated only when the LAN names change (clients must then import it again);
+    the server certificate is reissued when missing, within 30 days of expiry, or for new names.
+    ca.key stays root-only; leaf.key is readable by the caddy group so Caddy can serve it.
+    """
+    names = ",".join(addresses)
+    if ctx.dry_run:
+        info(
+            f"would create or renew the LAN CA and certificate in {tls_dir} for {names}"
+        )
+        return False
+    if not have_cmd("openssl"):
+        apt_install(ctx, ["openssl"])
+    tls_dir.mkdir(mode=0o750, parents=True, exist_ok=True)
+    ca_key, ca_crt = tls_dir / "ca.key", tls_dir / "ca.crt"
+    leaf_key, leaf_crt = tls_dir / "leaf.key", tls_dir / "leaf.crt"
+    names_file = tls_dir / "names"
+    old_names = names_file.read_text().strip() if names_file.is_file() else None
+    changed = False
+    with tempfile.TemporaryDirectory() as tmp:
+        cfg = Path(tmp) / "ca.cnf"
+        ext = Path(tmp) / "leaf.cnf"
+        csr = Path(tmp) / "leaf.csr"
+        cfg.write_text(lan_ca_config(addresses))
+        ext.write_text(lan_leaf_config(addresses))
+        if old_names != names or not (ca_key.is_file() and ca_crt.is_file()):
+            if old_names is not None and old_names != names:
+                warn(
+                    "the LAN names changed: a new LAN CA is created; import it again on clients"
+                )
+            run(
+                ctx,
+                [
+                    "openssl",
+                    "genpkey",
+                    "-algorithm",
+                    "EC",
+                    "-pkeyopt",
+                    "ec_paramgen_curve:P-256",
+                    "-out",
+                    str(ca_key),
+                ],
+                capture=True,
+            )
+            os.chmod(ca_key, 0o600)
+            run(
+                ctx,
+                [
+                    "openssl",
+                    "req",
+                    "-x509",
+                    "-new",
+                    "-key",
+                    str(ca_key),
+                    "-sha256",
+                    "-days",
+                    str(LAN_CA_DAYS),
+                    "-config",
+                    str(cfg),
+                    "-extensions",
+                    "v3_ca",
+                    "-out",
+                    str(ca_crt),
+                ],
+                capture=True,
+            )
+            leaf_crt.unlink(missing_ok=True)
+            changed = True
+        renew = not leaf_crt.is_file() or not leaf_key.is_file()
+        if not renew:
+            proc = subprocess.run(
+                [
+                    "openssl",
+                    "x509",
+                    "-checkend",
+                    str(LAN_RENEW_SECONDS),
+                    "-noout",
+                    "-in",
+                    str(leaf_crt),
+                ],
+                capture_output=True,
+                check=False,
+            )
+            renew = proc.returncode != 0
+        if renew:
+            run(
+                ctx,
+                [
+                    "openssl",
+                    "genpkey",
+                    "-algorithm",
+                    "EC",
+                    "-pkeyopt",
+                    "ec_paramgen_curve:P-256",
+                    "-out",
+                    str(leaf_key),
+                ],
+                capture=True,
+            )
+            run(
+                ctx,
+                [
+                    "openssl",
+                    "req",
+                    "-new",
+                    "-key",
+                    str(leaf_key),
+                    "-subj",
+                    f"/CN={addresses[0]}",
+                    "-out",
+                    str(csr),
+                ],
+                capture=True,
+            )
+            run(
+                ctx,
+                [
+                    "openssl",
+                    "x509",
+                    "-req",
+                    "-in",
+                    str(csr),
+                    "-CA",
+                    str(ca_crt),
+                    "-CAkey",
+                    str(ca_key),
+                    "-set_serial",
+                    "0x" + secrets.token_hex(16),
+                    "-sha256",
+                    "-days",
+                    str(LAN_LEAF_DAYS),
+                    "-extfile",
+                    str(ext),
+                    "-extensions",
+                    "v3_leaf",
+                    "-out",
+                    str(leaf_crt),
+                ],
+                capture=True,
+            )
+            changed = True
+    names_file.write_text(names + "\n")
+    os.chmod(leaf_key, 0o640)
+    if os.geteuid() == 0:
+        caddy_gid = grp.getgrnam("caddy").gr_gid
+        os.chown(tls_dir, 0, caddy_gid)
+        os.chown(leaf_key, 0, caddy_gid)
+        os.chown(ca_key, 0, 0)
+    for path in (leaf_crt, ca_crt, names_file):
+        os.chmod(path, 0o644)
+    if tls_dir == LAN_TLS_DIR:
+        write_file(
+            ctx, LAN_CA_PUBLIC, ca_crt.read_text(), mode=0o644, owner="root:root"
+        )
+    if changed:
+        ctx.note(f"LAN certificate issued by the name-constrained LAN CA in {tls_dir}")
+    return changed
+
+
+#: The automatic renewal of the LAN certificate: a root-owned copy of this script (never the
+#: operator's copy in a home directory, which root must not execute) and a weekly timer.
+LAN_RENEW_SCRIPT = Path("/usr/local/lib/ankerctl-provision/provision_ankerctl_host.py")
+LAN_RENEW_SERVICE = Path("/etc/systemd/system/ankerctl-lan-cert.service")
+LAN_RENEW_TIMER = Path("/etc/systemd/system/ankerctl-lan-cert.timer")
+
+
+def install_lan_renewal(ctx: Context) -> None:
+    """Install a weekly timer that renews the LAN certificate within 30 days of expiry."""
+    write_file(
+        ctx, LAN_RENEW_SCRIPT, Path(__file__).read_text(), mode=0o755, owner="root:root"
+    )
+    service = f"""\
+[Unit]
+Description=Renew the ankerctl LAN site certificate (name-constrained LAN CA)
+After=caddy.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 {LAN_RENEW_SCRIPT} --yes --renew-lan-cert
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/etc/caddy
+"""
+    timer = """\
+[Unit]
+Description=Weekly check of the ankerctl LAN site certificate
+
+[Timer]
+OnCalendar=weekly
+RandomizedDelaySec=6h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+"""
+    changed = write_file(ctx, LAN_RENEW_SERVICE, service)
+    changed = write_file(ctx, LAN_RENEW_TIMER, timer) or changed
+    if changed:
+        systemd_reload(ctx)
+        systemd_enable(ctx, LAN_RENEW_TIMER.name)
+
+
+def remove_lan_renewal(ctx: Context) -> None:
+    """Remove the renewal timer when the LAN site no longer uses the Pi's own CA."""
+    if not (LAN_RENEW_TIMER.exists() or LAN_RENEW_SERVICE.exists()):
+        return
+    run(ctx, ["systemctl", "disable", "--now", LAN_RENEW_TIMER.name], check=False)
+    if not ctx.dry_run:
+        for path in (LAN_RENEW_TIMER, LAN_RENEW_SERVICE, LAN_RENEW_SCRIPT):
+            path.unlink(missing_ok=True)
+    systemd_reload(ctx)
+    ctx.note("removed the LAN certificate renewal timer")
+
+
+def renew_lan_cert(ctx: Context) -> int:
+    """--renew-lan-cert: reissue the LAN certificate if due and reload Caddy (the timer's job)."""
+    addresses, _cidr = default_lan_site(CADDYFILE)
+    _, ca = default_lan_options(CADDYFILE)
+    if not addresses or ca != "pi":
+        info("no LAN site using the Pi's own CA: nothing to renew")
+        return 0
+    try:
+        changed = ensure_lan_tls(ctx, addresses)
+    except TaskError as exc:
+        err(str(exc))
+        return 1
+    if changed:
+        run(ctx, ["systemctl", "reload", "caddy"], check=False)
+        ok("LAN certificate renewed; Caddy reloaded")
+    else:
+        info("LAN certificate still valid for more than 30 days")
+    return 0
+
+
+def default_lan_options(caddyfile: Path) -> tuple[str | None, str | None]:
+    """The LAN site's recorded auth and CA choices (None when not recorded)."""
+    try:
+        m = _LAN_MARKER.search(caddyfile.read_text())
+    except (FileNotFoundError, PermissionError, UnicodeDecodeError):
+        return None, None
+    return (m.group(3), m.group(4)) if m else (None, None)
+
+
 def default_lan_site(caddyfile: Path) -> tuple[tuple[str, ...], str | None]:
     """The LAN site the managed Caddyfile records, so a re-run without --lan-site keeps it."""
     try:
         text = caddyfile.read_text()
     except (FileNotFoundError, PermissionError, UnicodeDecodeError):
         return (), None
-    m = re.search(r"^# lan-site: (\S+) from (\S+)$", text, re.MULTILINE)
+    m = _LAN_MARKER.search(text)
     if not m:
         return (), None
     try:
@@ -2275,6 +2645,27 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         help="the private network allowed to use the LAN site, e.g. 192.168.1.0/24",
     )
     p.add_argument(
+        "--lan-auth",
+        choices=("basic", "ankerctl"),
+        default=None,
+        help="LAN site sign-in: Caddy's basic auth as on the Tailscale site (basic), or "
+        "ankerctl's own sign-in page only (ankerctl; needs ankerctl 1.12+). Default: the "
+        "recorded choice, else basic",
+    )
+    p.add_argument(
+        "--lan-ca",
+        choices=("caddy", "pi"),
+        default=None,
+        help="LAN site certificate: Caddy's internal CA (caddy) or this Pi's own CA, "
+        "name-constrained to the LAN addresses and safe to add to an OS trust store (pi). "
+        "Default: the recorded choice, else caddy",
+    )
+    p.add_argument(
+        "--renew-lan-cert",
+        action="store_true",
+        help="only renew the LAN site's certificate if it is due (used by the weekly timer)",
+    )
+    p.add_argument(
         "--no-lan-site",
         action="store_true",
         help="remove the LAN site from the Caddyfile",
@@ -2354,6 +2745,12 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {name:<18} {t.summary}")
         return 0
 
+    if args.renew_lan_cert:
+        if not args.dry_run and os.geteuid() != 0:
+            err("--renew-lan-cert needs root")
+            return 1
+        return renew_lan_cert(Context(dry_run=args.dry_run, assume_yes=True))
+
     if args.no_lan_site:
         lan_addresses, lan_cidr = (), None
     elif args.lan_site is not None or args.lan_cidr is not None:
@@ -2369,6 +2766,9 @@ def main(argv: list[str] | None = None) -> int:
             return 2
     else:
         lan_addresses, lan_cidr = default_lan_site(CADDYFILE)
+    recorded_auth, recorded_ca = default_lan_options(CADDYFILE)
+    lan_auth = args.lan_auth or recorded_auth or "basic"
+    lan_ca = args.lan_ca or recorded_ca or "caddy"
 
     ctx = Context(
         dry_run=args.dry_run,
@@ -2378,6 +2778,8 @@ def main(argv: list[str] | None = None) -> int:
         hostname=args.hostname or default_hostname(CADDYFILE),
         lan_addresses=lan_addresses,
         lan_cidr=lan_cidr,
+        lan_auth=lan_auth,
+        lan_ca=lan_ca,
         captures_dir=args.captures_dir,
         backup_dir=args.backup_dir,
         log2ram_size=args.log2ram_size,
