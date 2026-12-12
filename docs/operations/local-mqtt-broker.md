@@ -49,18 +49,27 @@ flowchart LR
 | Access point | NetworkManager profile `ankerctl-printer-ap` on `wlan0` | WPA2-PSK (CCMP), 2.4 GHz, Pi at `10.207.0.1/24` (`--printer-ap-address`), IPv6 off, no NAT |
 | DHCP and DNS | `ankerctl-printer-dns.service` (`dnsmasq`) | leases on the AP only, **no router option**; `make-mqtt.ankermake.com`, `make-mqtt-eu.ankermake.com` and the printer's NTP names resolve to the Pi; every other name is NXDOMAIN |
 | Time | `chrony`, `/etc/chrony/conf.d/ankerctl-printer-ap.conf` | serves the Pi's clock on `wlan0` to the AP subnet only |
-| Broker | Mosquitto, `/etc/mosquitto/conf.d/ankerctl-local-broker.conf` | TLS only on `127.0.0.1:8789` and `10.207.0.1:8789`; no anonymous clients; password logins; ACL limits clients to the printer topics (`/+/maker/#`) |
+| Broker | Mosquitto, `/etc/mosquitto/conf.d/ankerctl-local-broker.conf` | TLS only on `127.0.0.1:8789` and `10.207.0.1:8789`; no anonymous clients; password logins; ACL limits clients to the printer topics (`/phone`, `/device`, `/smart` and `/server` under `maker/#`, as the fork's offline stack) |
 | Certificates | CA key `/etc/ankerctl-broker/ca.key` (root only), certs in `/etc/mosquitto/ankerctl/` | local CA (RSA, 10 years); broker certificate (397 days) for Anker's two MQTT names, `localhost`, `127.0.0.1` and the AP address; renewed weekly by `ankerctl-broker-cert.timer` within 30 days of expiry |
 | Firewall | ufw, comment `ankerctl printer-ap` | DHCP, DNS, NTP, MQTT, PPPP from the AP subnet on `wlan0`; routing in and out of `wlan0` denied |
-| ankerctl | `/etc/ankerctl.env` | `ANKERCTL_MQTT_BROKER=local`, `ANKERCTL_MQTT_HOST=127.0.0.1`, `ANKERCTL_MQTT_PORT=8789`, `ANKERCTL_MQTT_CA_CERT=/etc/mosquitto/ankerctl/ca.crt` |
+| ankerctl | `/etc/ankerctl.env` | `ANKERCTL_MQTT_BROKER=local`, `ANKERCTL_MQTT_LOCAL_HOST=127.0.0.1`, `ANKERCTL_MQTT_LOCAL_PORT=8789`, `ANKERCTL_MQTT_LOCAL_CA_CERT=/etc/mosquitto/ankerctl/ca.crt`, `ANKERCTL_MQTT_LOCAL_USERNAME=ankerctl`, `ANKERCTL_MQTT_LOCAL_PASSWORD_FILE=/etc/ankerctl-mqtt.password` |
 
-**Logins.** ankerctl logs in with the account login it already uses for Anker's broker (from
-its config; the provisioning script reads it as root and stores only a hash). The printer's
-login is found in sprint 8.1 and given with `--broker-printer-credentials FILE` (one line,
+**Logins.** ankerctl logs in with its **own** broker account, `ankerctl`, never with the
+Anker cloud credentials: the `mosquitto` task generates its password once into
+`/etc/ankerctl-mqtt.password` (root, the service user's group, `0640`) and stores only a hash
+in Mosquitto's password file. The printer's login is found in sprint 8.1 and given with
+`--broker-printer-credentials FILE` (one line,
 `username:password`). If it cannot be found, `--broker-printer-auth anonymous` admits clients
 without a login **on the AP listener only**; the loopback listener always requires one. The AP
 holds only the printer and is WPA2-protected, but that is weaker than a login, so it is the
-documented fallback, not the default.
+documented fallback, not the default. It also needs ufw **active** with the AP rules
+(`printer-firewall`, `--enable-firewall`): the `mosquitto` task refuses it otherwise, and
+`printer-firewall` fails instead of skipping when ufw is missing. Each listener is bound to its
+interface as well (`bind_interface`), so the AP listener never answers on `eth0` or the tailnet.
+
+**Rotating a login.** Give the new printer login with `--broker-printer-credentials` (or log
+ankerctl in again) and re-run the `mosquitto` task: the password file is rewritten whenever a
+password differs from its stored hash, and Mosquitto restarts.
 
 **Secrets.** The AP passphrase, the printer's login and the CA key live in
 `/etc/ankerctl-broker/` (root, `0700`; `state.env` `0600`) and are never printed. Read the
@@ -77,7 +86,7 @@ sudo grep '^AP_PSK=' /etc/ankerctl-broker/state.env
 - **Back up** while the cloud works ([The AnkerMake cloud is gone](cloud-gone.md)): the printer
   keys cannot be fetched again later.
 - ankerctl with the fork's broker setting (1.18, T-08.3-01). Older releases ignore the
-  `ANKERCTL_MQTT_*` lines and keep using the cloud.
+  `ANKERCTL_MQTT_BROKER`/`ANKERCTL_MQTT_LOCAL_*` lines and keep using the cloud.
 - The printer's MQTT login (sprint 8.1) in a root-only file, unless you use the anonymous
   fallback:
 
@@ -97,10 +106,10 @@ sudo grep '^AP_PSK=' /etc/ankerctl-broker/state.env
     ```sh
     python3 provision_ankerctl_host.py --list --local-broker
     sudo python3 provision_ankerctl_host.py --dry-run --yes --local-broker \
-        --only printer-ap,printer-dns,printer-time,mosquitto,printer-firewall,ankerctl-env,ankerctl-service \
+        --only printer-ap,printer-dns,printer-time,printer-firewall,mosquitto,ankerctl-env,ankerctl-service \
         --printer-mac <printer-mac> --broker-printer-credentials /root/printer-mqtt.txt
     sudo python3 provision_ankerctl_host.py --yes --local-broker \
-        --only printer-ap,printer-dns,printer-time,mosquitto,printer-firewall,ankerctl-env,ankerctl-service \
+        --only printer-ap,printer-dns,printer-time,printer-firewall,mosquitto,ankerctl-env,ankerctl-service \
         --printer-mac <printer-mac> --broker-printer-credentials /root/printer-mqtt.txt
     sudo shred -u /root/printer-mqtt.txt   # the login is now in the root-only state file
     ```
@@ -129,7 +138,7 @@ sudo python3 provision_ankerctl_host.py --yes --cloud-broker
 
 This stops and disables Mosquitto, the AP's DHCP/DNS and the certificate timer, takes the AP down
 (autoconnect off, so `wlan0` can rejoin its previous network), removes the chrony drop-in and the
-`ankerctl printer-ap` ufw rules, drops the `ANKERCTL_MQTT_*` lines from `/etc/ankerctl.env`, and
+`ankerctl printer-ap` ufw rules, drops the `ANKERCTL_MQTT_BROKER`/`ANKERCTL_MQTT_LOCAL_*` lines from `/etc/ankerctl.env`, and
 restarts ankerctl on Anker's cloud broker. Then **rejoin the printer to the home Wi-Fi** (printer
 screen or the Anker app) and set its LAN address in ankerctl again. Files, the CA and the
 recorded settings stay, so `--local-broker` brings the same AP and certificates back. `chrony`
@@ -142,7 +151,7 @@ stays installed as the Pi's time client.
 | Default provisioning unchanged: task list and `/etc/ankerctl.env` byte-identical to v1.17.0 | The M5 resolves the MQTT name through DHCP-provided DNS (no hard-coded resolver) |
 | `dnsmasq --test` accepts the rendered config (dnsmasq 2.91 trixie, 2.93) | The M5 accepts the local broker's certificate, or what it checks it against |
 | `chronyd -p` accepts the drop-in (chrony 4.6.1 trixie) | The M5's MQTT login (user name, password) and client id |
-| A real Mosquitto (2.0.21 trixie, 2.1.2) with the rendered config: TLS logins accepted, wrong password, anonymous and plaintext refused; the fallback admits anonymous on the AP listener only | The topics the M5 publishes and subscribes to (the ACL allows `/+/maker/#` until then) |
+| A real Mosquitto (2.0.21 trixie, 2.1.2) with the rendered config: TLS logins accepted, wrong password, anonymous and plaintext refused; the fallback admits anonymous on the AP listener only | The topics the M5 publishes and subscribes to (the ACL allows the four `maker` trees until then) |
 | The broker certificate verifies against the CA, carries the expected names, keys `0600`/`0640` | The time source the M5 uses, and whether it needs it before TLS |
 | `systemd-analyze verify` on the DNS unit; the AP profile is WPA2/CCMP, manual IPv4, no NAT | That the M5 joins a WPA2 AP from the Pi 3B (`brcmfmac`), channel and PMF settings |
 | ufw rule set, removal on switch-back, no secret printed | PPPP LAN search on the AP subnet; camera and file transfer over `wlan0` |
@@ -159,7 +168,7 @@ stays installed as the Pi's time client.
 | No DNS query for `make-mqtt...` in the log | the printer may use a cached or hard-coded resolver: sprint 8.1 capture (`tcpdump -i wlan0 port 53 or port 8789`) |
 | Mosquitto does not start | `journalctl -u mosquitto`; it binds the AP address, which exists only once the AP is up (the unit retries every 10 s) |
 | The printer connects, then "not authorised" | its login is missing or wrong: `--broker-printer-credentials`, or the anonymous fallback |
-| ankerctl: certificate verify failed | `ANKERCTL_MQTT_CA_CERT` must be `/etc/mosquitto/ankerctl/ca.crt`; `openssl s_client -connect 127.0.0.1:8789 -CAfile /etc/mosquitto/ankerctl/ca.crt -servername localhost` |
-| ankerctl: not authorised | ankerctl's account login changed (new login or import): re-run the `mosquitto` task |
+| ankerctl: certificate verify failed | `ANKERCTL_MQTT_LOCAL_CA_CERT` must be `/etc/mosquitto/ankerctl/ca.crt`; `openssl s_client -connect 127.0.0.1:8789 -CAfile /etc/mosquitto/ankerctl/ca.crt -servername localhost` |
+| ankerctl: not authorised | `/etc/ankerctl-mqtt.password` was changed or removed: re-run the `mosquitto` task (it rewrites the password file when a password differs), then restart ankerctl |
 | Camera does not connect | ankerctl's saved printer address must be the AP address; `sudo ufw status \| grep printer-ap` |
 | The certificate expired | `systemctl list-timers ankerctl-broker-cert.timer`; `sudo python3 provision_ankerctl_host.py --yes --renew-broker-cert` |

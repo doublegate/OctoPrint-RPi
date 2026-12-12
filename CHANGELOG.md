@@ -26,8 +26,15 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
     (OPS-19: TLS-only listeners on loopback and the AP address, no anonymous clients, PBKDF2
     password file, topic ACL, a local CA and a 397-day broker certificate renewed by a weekly
     timer) and `printer-firewall` (ufw rules on `wlan0`, routing denied). ankerctl gets
-    `ANKERCTL_MQTT_BROKER=local`, `ANKERCTL_MQTT_HOST`, `ANKERCTL_MQTT_PORT` and
-    `ANKERCTL_MQTT_CA_CERT`.
+    `ANKERCTL_MQTT_BROKER=local` and the fork's `ANKERCTL_MQTT_LOCAL_HOST`, `_PORT`, `_CA_CERT`,
+    `_USERNAME` and `_PASSWORD_FILE`: its own broker account `ankerctl` (password generated once
+    into `/etc/ankerctl-mqtt.password`), never the Anker cloud credentials.
+  - Hardening from the automated security review of the PR: each Mosquitto listener is also
+    bound to its interface (`bind_interface lo` / the AP interface); the password file is
+    rewritten whenever a password changes, not only when the set of users does (each stored
+    hash is verified against the current password), so rotation works; the anonymous printer
+    fallback is refused unless ufw is active with the AP rules, `printer-firewall` runs before
+    `mosquitto` and fails without ufw in that mode.
   - `--cloud-broker` switches back in one step: stops and disables the stack, takes the AP down,
     removes the AP rules and re-renders ankerctl for the cloud.
   - Options: `--printer-ap-interface`, `--printer-ap-address`, `--printer-ap-ssid`,

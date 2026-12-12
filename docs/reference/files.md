@@ -12,6 +12,7 @@
 | `/etc/caddy/Caddyfile` | `root` | site config; holds the basic-auth **hash** | no (rendered; the hash is reused) |
 | `/etc/ankerctl-broker/` | `root`, `0700` | local broker only: `state.env` (`0600`: AP passphrase, the printer's MQTT login) and the broker CA key | **yes**, if the local broker is used |
 | `/etc/mosquitto/ankerctl/` | `root`; `server.key` and `passwd` `root:mosquitto` `0640` | local broker only: broker certificate, CA certificate (public), password hashes, ACL | no (rendered from the state) |
+| `/etc/ankerctl-mqtt.password` | `root:<service group>`, `0640` | local broker only: ankerctl's own broker password | yes, if the local broker is used |
 | `/etc/NetworkManager/system-connections/ankerctl-printer-ap.nmconnection` | `root`, `0600` | local broker only: the printer access point (holds the passphrase) | no (rendered) |
 | `/boot/firmware/cmdline.txt` | `root` | kernel command line, incl. `cgroup_enable=memory` | no (documented) |
 | `/etc/systemd/journald.conf.d/`, `/etc/systemd/system.conf.d/` | `root` | volatile journal; watchdog | no (rendered) |
