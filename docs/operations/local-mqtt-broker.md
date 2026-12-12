@@ -60,7 +60,8 @@ Anker cloud credentials: the `mosquitto` task generates its password once into
 in Mosquitto's password file. The printer's login is found in sprint 8.1 and given with
 `--broker-printer-credentials FILE` (one line,
 `username:password`). If it cannot be found, `--broker-printer-auth anonymous` admits clients
-without a login **on the AP listener only**; the loopback listener always requires one. The AP
+without a login, or with one the broker does not know (the printer may keep sending its
+built-in login), **on the AP listener only**, still limited by the ACL; the loopback listener always requires one. The AP
 holds only the printer and is WPA2-protected, but that is weaker than a login, so it is the
 documented fallback, not the default. It also needs ufw **active** with the AP rules
 (`printer-firewall`, `--enable-firewall`): the `mosquitto` task refuses it otherwise, and

@@ -929,6 +929,9 @@ def test_a_real_mosquitto_with_the_fallback_admits_anonymous_on_the_ap_only(
     port = start(st)
     assert _pub(tls_dir, "127.0.0.2", port) == 0
     assert _pub(tls_dir, "localhost", port) != 0
+    # a printer that keeps sending a login nobody knows is still admitted on the AP only
+    assert _pub(tls_dir, "127.0.0.2", port, "eufy_unknown", "not-in-passwd") == 0
+    assert _pub(tls_dir, "localhost", port, "eufy_unknown", "not-in-passwd") != 0
     assert _pub(tls_dir, "localhost", port, "ankerctl", "acct-broker-password") == 0
 
 
@@ -1230,3 +1233,43 @@ def test_the_firewall_task_refuses_an_overlapping_subnet(prov, monkeypatch, file
     with pytest.raises(prov.TaskError, match="overlaps"):
         prov.t_printer_firewall(prov.Context(assume_yes=True, broker=_state(prov)))
     assert not [c for c in calls if c[:1] == ["ufw"]]
+
+
+def test_a_changed_ap_interface_removes_the_old_rules_first(
+    prov, monkeypatch, files, tmp_path
+):
+    """Codex review of #36: wlan0 -> wlan1 must not leave wlan0's SSH and catch-all denials."""
+    state = tmp_path / "state.env"
+    state.write_text(prov.render_broker_state(_state(prov, interface="wlan0")))
+    monkeypatch.setattr(prov, "BROKER_STATE_FILE", state)
+    calls = _record(prov, monkeypatch)
+    new = _state(prov, interface="wlan1")
+    prov.t_printer_firewall(prov.Context(assume_yes=True, broker=new))
+    low, high = prov.ephemeral_port_range()
+    deletes = [c[2:] for c in calls if c[:2] == ["ufw", "delete"]]
+    assert deletes == prov.printer_ap_ufw_rules(
+        _state(prov, interface="wlan0"), low, high
+    )
+    first_add = next(i for i, c in enumerate(calls) if "wlan1" in c)
+    assert all(i < first_add for i, c in enumerate(calls) if c[:2] == ["ufw", "delete"])
+    assert "AP_INTERFACE=wlan1" in files[state][0]  # recorded at once
+
+
+def test_an_unchanged_ap_interface_deletes_nothing(prov, monkeypatch, files, tmp_path):
+    state = tmp_path / "state.env"
+    state.write_text(prov.render_broker_state(_state(prov)))
+    monkeypatch.setattr(prov, "BROKER_STATE_FILE", state)
+    calls = _record(prov, monkeypatch)
+    prov.t_printer_firewall(prov.Context(assume_yes=True, broker=_state(prov)))
+    assert not [c for c in calls if c[:2] == ["ufw", "delete"]]
+
+
+def test_the_fallback_ap_listener_does_not_check_passwords(prov):
+    """Codex review of #36: allow_anonymous does not bypass a password file for a client that
+    sends credentials, so the AP listener of the fallback has none (the ACL stays)."""
+    lines = prov.mosquitto_conf(_state(prov, printer_auth="anonymous")).splitlines()
+    ap = lines.index("listener 8789 10.207.0.1")
+    assert f"password_file {prov.BROKER_PASSWD}" not in lines[ap:]
+    assert f"acl_file {prov.BROKER_ACL}" in lines[ap:]
+    loop = lines.index("listener 8789 127.0.0.1")
+    assert f"password_file {prov.BROKER_PASSWD}" in lines[loop:ap]

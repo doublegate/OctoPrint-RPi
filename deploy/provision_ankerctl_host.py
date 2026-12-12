@@ -3304,13 +3304,15 @@ def mosquitto_conf(st: BrokerState, *, port: int = BROKER_PORT) -> str:
             + tls
             + [
                 "",
-                "# T-08.1-03 fallback: the printer connects without credentials, on the AP",
-                "# listener only (the AP is WPA2 and holds just the printer).",
+                "# T-08.1-03 fallback: the printer connects without a known login, on the AP",
+                "# listener only (the AP is WPA2 and holds just the printer). No password file",
+                "# here: allow_anonymous does not admit a client that sends a login it cannot",
+                "# verify, and the printer may keep sending its built-in one. The ACL stays.",
                 f"listener {port} {st.ap_ip}",
                 f"bind_interface {st.interface}",
                 "allow_anonymous true",
+                f"acl_file {BROKER_ACL}",
             ]
-            + auth
             + tls
         )
     else:
@@ -4005,6 +4007,27 @@ def _read_text(path: Path) -> str | None:
 def t_printer_firewall(ctx: Context) -> None:
     st = _broker_state(ctx)
     check_ap_interface(st)  # never put the AP's denials on the uplink
+    low, high = ephemeral_port_range()
+    # A changed AP interface or subnet: remove the rules of the recorded one first (its SSH and
+    # catch-all denials would otherwise stay on an interface that may rejoin the home Wi-Fi),
+    # then record the new settings at once, so --cloud-broker removes the right rules.
+    try:
+        recorded = read_broker_state()
+    except PermissionError:
+        if not ctx.dry_run:
+            raise
+        recorded = {}
+    if recorded:
+        try:
+            old = resolve_broker_state(argparse.Namespace(), recorded)
+        except ValueError:
+            old = None
+        if old and (old.interface, old.network) != (st.interface, st.network):
+            info(f"removing the printer AP rules of {old.interface} ({old.network})")
+            if ctx.dry_run or have_cmd("ufw"):
+                for rule in printer_ap_ufw_rules(old, low, high):
+                    run(ctx, ["ufw", "delete"] + rule, check=False)
+            save_broker_state(ctx, st)
     if not have_cmd("ufw") and not ctx.dry_run:
         # Stage the AP rules now, not never: the later firewall task does not add them.
         apt_install(ctx, ["ufw"], required=False)
@@ -4016,7 +4039,6 @@ def t_printer_firewall(ctx: Context) -> None:
             )
         skip("ufw unavailable; skipping the printer AP rules")
         return
-    low, high = ephemeral_port_range()
     rules = printer_ap_ufw_rules(st, low, high)
     filtering = [r for r in rules if r[0] != "route"]
     added = run(ctx, ["ufw", "show", "added"], capture=True, check=False) or ""
