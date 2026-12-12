@@ -83,6 +83,7 @@ flowchart LR
 | Rebuild on trixie | done 2026-12-06 on a new SD card ([runbook](https://doublegate.github.io/OctoPrint-RPi/operations/rebuild-on-trixie.html), [state transplant](https://doublegate.github.io/OctoPrint-RPi/operations/state-transplant.html)); one-week soak under way, the bookworm card kept as rollback |
 | Fork modernization (v1.14.0) | [released 2026-12-11](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.14.0) and running on the Pi, after rc.1's staging and a print day (the full soak moved to a later release): Python 3.13+, `requirements.lock`, armv7 CI, ruff ratchet, current front-end libraries, hardened container, BUG-19/BUG-21 fixes |
 | Performance (v1.15.0) | [released 2026-12-11](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.15.0) and running on the Pi: on the Pi 3B, PPPP packets 2x cheaper, a 50 MiB backlog drains 4.4x faster, history pages 8-10x faster at 5,000 rows, no config reads per request, one camera transcode for any number of viewers ([numbers](https://doublegate.github.io/OctoPrint-RPi/reference/performance.html#on-the-pi)); version shown in the web footer |
+| Code quality (v1.16.0) | [released 2026-12-12](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.16.0) and running on the Pi: `web/__init__.py` 7,192 → 275 lines in Flask blueprints, the page script in ES modules with one request helper, ruff 589 → 0 findings as a blocking gate, test coverage 81% → 85% with a CI floor, mypy on the public interfaces, one registry for all 76 environment variables; no intended behaviour change |
 | Slicer uploads | working; 1.11.2 streams uploads (peak ~1.5x the file on the Pi), cap 100 MB |
 | Authentication fix | shipped in the fork (`a8910f2`, `2d176d6`) |
 | Audit of the fork | done and published with v1.12.0: [summary](docs/reviews/agy-audit/index.md), [full report](docs/reviews/agy-audit/report.md), [traceability](to-dos/traceability.md) |
@@ -106,7 +107,7 @@ To have the script install ankerctl too, add the install flags to the run itself
 tag, branch or commit of the fork:
 
 ```sh
-sudo python3 deploy/provision_ankerctl_host.py --install-ankerctl --ankerctl-ref v1.15.0 \
+sudo python3 deploy/provision_ankerctl_host.py --install-ankerctl --ankerctl-ref v1.16.0 \
     --hostname <pi-host>.<tailnet>.ts.net
 ```
 

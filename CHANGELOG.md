@@ -8,6 +8,15 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-12
+
+Paired with [ankerctl 1.16.0](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.16.0),
+the code-quality release (phase 6): the web layer split into Flask blueprints and ES modules, a
+blocking lint gate with zero findings, test coverage 81% → 85% with a CI floor, mypy on the public
+interfaces and one registry for every environment variable, with no intended behaviour change.
+Installed on the reference Pi on 2026-12-12. The provisioning script gains the LAN-site options
+below; existing hosts need nothing unless they want them.
+
 ### Added
 
 - **LAN site options for the slicer's device view and browsers.** OrcaSlicer's device tab is an
@@ -27,6 +36,14 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
   - The Caddyfile now splits Caddy's basic auth (`ankerctl_auth`) from the proxy rules
     (`ankerctl_proxy`); `ankerctl_site` imports both. Both choices are recorded and kept by
     re-runs.
+
+### Changed
+
+- ankerctl v1.16.0 is released and runs on the reference Pi. Phase 6 is closed: all 20 tickets
+  ticked with their fork PRs (#48 to #83); the deferred items are tickets T-07.6-01 to T-07.6-05
+  (the PPPP hot-path split with a benchmark, the grade-D functions and a complexity ceiling, the
+  Z-offset query delay, annotating Flask views and CLI commands, rejecting nameless uploads early).
+  ROADMAP and README record the release; the README's install example uses `v1.16.0`.
 
 ## [1.15.0] - 2026-12-11
 
