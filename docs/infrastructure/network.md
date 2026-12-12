@@ -106,12 +106,25 @@ ankerctl (Setup) and re-run the task.
 
 Enabling UFW is opt-in (`--enable-firewall`) because doing it remotely can lock you out.
 
+With the local broker (`--local-broker`), the `printer-firewall` task adds rules for the
+printer's access point on `wlan0`, all with the comment `ankerctl printer-ap`: DHCP (UDP 67),
+DNS (53), NTP (UDP 123), MQTT (TCP 8789) and PPPP (UDP to the ephemeral range, tailscaled's
+41641 denied first) from the AP subnet, then `deny` for SSH and for everything else inbound on
+`wlan0`, all inserted ahead of the global SSH and HTTPS allows so those never reach the AP;
+and `route deny` in and out of `wlan0`, so nothing is routed between the AP and the LAN or the
+internet. The task adds no SSH rule of its own: with `--enable-firewall` it turns ufw
+on only once the `firewall` task's SSH rule exists, and otherwise leaves that to the `firewall`
+task, so enabling ufw cannot lock you out. `--cloud-broker` deletes them again
+([Local MQTT broker](../operations/local-mqtt-broker.md)).
+
 ## The printer on the LAN
 
 ankerctl reaches the printer two ways:
 
 - **PPPP over UDP**, directly on the LAN: video, file transfer, discovery (`ankerctl pppp lan-search`).
-- **MQTT over TLS**, through the AnkerMake cloud's broker today (a local broker on the Pi after
-  phase 8): status and commands.
+- **MQTT over TLS**: status and commands, through the AnkerMake cloud's broker by default, or
+  (opt-in since v1.18.0) through Mosquitto on the Pi, with the printer on a Pi-hosted access
+  point ([ADR 0011](../design/adr/0011-printer-access-point-for-the-local-broker.md),
+  [Local MQTT broker](../operations/local-mqtt-broker.md)).
 
 Give the printer a DHCP reservation so `<printer-lan-ip>` does not change.

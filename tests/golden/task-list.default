@@ -1,0 +1,20 @@
+Available tasks (execution order):
+  preflight          Validate the host, user, and ankerctl checkout
+  prune-octoprint    Disable OctoPrint remnants that cannot drive an M5
+  packages           Install ffmpeg, ustreamer, and supporting utilities
+  ankerctl-install   Clone ankerctl at a ref and build its virtualenv (--install-ankerctl)
+  ankerctl-env       Generate /etc/ankerctl.env with persistent secrets
+  ankerctl-service   Install the hardened ankerctl systemd unit
+  caddy              Reverse proxy ankerctl behind TLS and basic auth
+  journald           Cap and de-persist the systemd journal
+  log2ram            Buffer /var/log in RAM, flushing on a schedule
+  watchdog           Enable the BCM2835 hardware watchdog via systemd
+  sysctl             Keep a memory reserve for network buffers (sysctl.d)
+  cgroup             Enable the memory cgroup controller on the kernel command line
+  ssh                SSH: no root login, no X11 (password logins only with --ssh-password-fallback)
+  wifi-powersave     Keep Wi-Fi power saving off (NetworkManager)
+  firewall           Allow SSH, HTTPS, and PPPP replies from the printers under ufw
+  tailscale          Install Tailscale for remote access without port-forwarding
+  tailscale-cert     Let Caddy fetch the *.ts.net certificate from tailscaled
+  backup             Install a nightly backup of ~/.config/ankerctl
+  verify             Re-check service health and print next steps

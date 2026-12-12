@@ -40,6 +40,29 @@ manual steps.
 | `backup` | nightly backup of `~/.config/ankerctl` (only with `--backup-dir`): archives are created `0600` but **not encrypted**, so the destination must be trusted |
 | `verify` | reports service health and the remaining manual steps |
 
+### Local MQTT broker tasks (opt-in)
+
+Not in the default list: `--local-broker` inserts them ahead of `ankerctl-env` and moves the
+`firewall` task ahead of them (SSH is allowed, and ufw enabled with `--enable-firewall`, before
+the AP exists), and `--only` can
+name them only together with `--local-broker`. A run without the flag renders exactly what
+v1.17.0 rendered (a test compares the task list and `/etc/ankerctl.env` with golden copies).
+Design: [ADR 0011](../design/adr/0011-printer-access-point-for-the-local-broker.md); runbooks:
+[Local MQTT broker](../operations/local-mqtt-broker.md).
+
+| Task | What it does |
+|---|---|
+| `printer-firewall` | ufw rules on the AP interface, comment `ankerctl printer-ap`: DHCP, DNS, NTP, MQTT (8789) and PPPP (UDP to the ephemeral range, tailscaled's port denied ahead of it) from the AP subnet, then SSH and everything else inbound on the interface denied, all inserted ahead of the global SSH/HTTPS allows; routed traffic in and out of the interface denied. Runs first in the group, before the AP exists; turns ufw on only with `--enable-firewall`, and only when the `firewall` task's SSH rule already exists; otherwise it leaves ufw to the `firewall` task, which allows SSH first (it adds no SSH rule of its own). Without ufw it is skipped, except with `--broker-printer-auth anonymous`, where it fails |
+| `printer-ap` | a NetworkManager access point for the printer on `wlan0` (`/etc/NetworkManager/system-connections/ankerctl-printer-ap.nmconnection`, `0600`): WPA2-PSK, CCMP only, band `bg`, manual IPv4 on the AP subnet (no `shared` mode, so no NAT or forwarding), IPv6 off. Refuses the interface that carries the default route and a subnet that overlaps another interface. The passphrase is generated once (or read from `--printer-ap-psk-file`), recorded in `/etc/ankerctl-broker/state.env` (`0600`) and never printed |
+| `printer-dns` | `dnsmasq` from `dnsmasq-base` under its own unit `ankerctl-printer-dns.service`, bound to the AP interface: DHCP (no router option; a reserved address with `--printer-mac`) and DNS answering Anker's MQTT names and the printer's time-server names with the Pi's AP address, NXDOMAIN for everything else, nothing forwarded. The config (`/etc/dnsmasq.d-available/ankerctl-printer-ap.conf`) is checked with `dnsmasq --test` before every start |
+| `printer-time` | installs `chrony` (it replaces `systemd-timesyncd` as the Pi's own time client) and adds `/etc/chrony/conf.d/ankerctl-printer-ap.conf`: serve time to the AP subnet only, bound to the AP interface |
+| `mosquitto` | OPS-19: installs Mosquitto and adds `/etc/mosquitto/conf.d/ankerctl-local-broker.conf`: TLS-only listeners on `127.0.0.1:8789` and the AP address, each also bound to its interface (`bind_interface lo` / `wlan0`), no anonymous clients, password file and ACL in `/etc/mosquitto/ankerctl/`. A local CA (RSA, 10 years, key in `/etc/ankerctl-broker/`, root only) issues the broker certificate (397 days; Anker's two MQTT names, `localhost`, `127.0.0.1`, the AP address); the weekly `ankerctl-broker-cert.timer` renews it within 30 days of expiry. ankerctl gets its own account `ankerctl` (password generated once into `/etc/ankerctl-mqtt.password`, `0640` root:service group, never the cloud credentials), the printer's login comes from `--broker-printer-credentials`; passwords are stored as PBKDF2-SHA512 hashes, never printed or passed on a command line. The password file is rewritten whenever a user or a password changes (each stored hash is verified against the current password), so a rotated login takes effect on the next run. With `--broker-printer-auth anonymous` the task refuses to run unless ufw is active and holds the AP's MQTT rule |
+
+`--cloud-broker` is the one-step switch back: it stops and disables Mosquitto, the AP's DNS/DHCP
+and the renewal timer, takes the AP down (autoconnect off), removes the chrony drop-in and the
+ufw rules, then runs `ankerctl-env` (without the broker lines) and `ankerctl-service`. Files and
+recorded settings stay, so `--local-broker` restores the same AP and CA.
+
 ## Options
 
 | Option | Default | Meaning |
@@ -64,6 +87,16 @@ manual steps.
 | `--min-free-mb MB` | not set | `ANKERCTL_MIN_FREE_MB`: free space ankerctl keeps (its default: 64; `0`: none) |
 | `--timelapse-keep-raw-frames true\|false` | not set | `TIMELAPSE_KEEP_RAW_FRAMES`: keep a print's frames after its video is made (its default: `true`) |
 | `--no-disk-quotas` | off | drop the disk limits recorded in `/etc/ankerctl.env` |
+| `--local-broker` | off | add the local broker tasks and render the broker settings into `/etc/ankerctl.env` (recorded: later runs keep them) |
+| `--cloud-broker` | off | switch back to Anker's cloud broker in one step (see above); not with `--only`/`--skip` |
+| `--printer-ap-interface IFACE` | recorded, else `wlan0` | the AP's Wi-Fi interface; never the uplink |
+| `--printer-ap-address ADDR/PREFIX` | recorded, else `10.207.0.1/24` | the Pi's address on the AP; a private network from /16 to /28 |
+| `--printer-ap-ssid SSID`, `--printer-ap-channel 1-11` | recorded, else `ankerctl-printer` and 6 | the AP's name (printable ASCII, no backslash or semicolon) and 2.4 GHz channel |
+| `--printer-ap-psk-file FILE` | recorded, else generated | the WPA2 passphrase (8 to 63 characters), read from a file so it never lands in `ps` or shell history |
+| `--printer-mac MAC` | recorded, else none | reserve the first DHCP address for the printer, so ankerctl's saved address stays valid |
+| `--broker-printer-credentials FILE` | recorded, else none | the printer's MQTT login, one line `username:password` (found in sprint 8.1) |
+| `--broker-printer-auth password\|anonymous` | recorded, else `password` | `anonymous` admits clients without a login on the AP listener only (the fallback if the printer's login cannot be found), and only with ufw active and the AP rules in place (`--enable-firewall`); loopback always requires a login |
+| `--renew-broker-cert` | off | only renew the broker certificate if due, then restart Mosquitto (the weekly timer's job) |
 
 The disk limits need ankerctl 1.17 (older releases ignore them). Each is written to
 `/etc/ankerctl.env` only when given, and a later run without the flag keeps the recorded value;
@@ -90,6 +123,9 @@ python3 provision_ankerctl_host.py --list
 python3 provision_ankerctl_host.py --dry-run --yes --hostname <pi-host>.<tailnet>.ts.net
 sudo python3 provision_ankerctl_host.py --yes --only ankerctl-service,caddy --hostname <pi-host>.<tailnet>.ts.net
 sudo python3 provision_ankerctl_host.py --yes --only ankerctl-env,ankerctl-service --timelapse-max-storage-mb 4096
+python3 provision_ankerctl_host.py --list --local-broker
+sudo python3 provision_ankerctl_host.py --dry-run --yes --local-broker --only printer-ap,printer-dns,printer-time,printer-firewall,mosquitto,ankerctl-env,ankerctl-service
+sudo python3 provision_ankerctl_host.py --yes --cloud-broker
 ```
 
 Without root, the dry run cannot preview `ankerctl-env`, which reads the root-only env file: it says so,

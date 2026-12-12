@@ -80,7 +80,10 @@ that is the correct posture for any script that rewrites systemd units.
 from __future__ import annotations
 
 import argparse
+import base64
 import grp
+import hashlib
+import hmac
 import ipaddress
 import json
 import os
@@ -95,6 +98,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
@@ -218,6 +222,10 @@ class Context:
         disk_quotas:   Opt-in disk limits for /etc/ankerctl.env (DISK_QUOTA_VARS), as given
                        on the command line; recorded ones are kept on later runs.
         clear_disk_quotas: Drop the disk limits recorded in /etc/ankerctl.env.
+        local_broker:  Opt-in local MQTT broker (ADR 0011): the printer AP, its DNS/DHCP and
+                       time, Mosquitto, the AP firewall rules, ankerctl pointed at the broker.
+        cloud_broker:  Switch back: stop the local broker stack, ankerctl back to the cloud.
+        broker:        The resolved printer AP / broker settings (with --local-broker).
         changed:       Human-readable log of what was modified, printed at the end.
     """
 
@@ -241,6 +249,9 @@ class Context:
     ankerctl_ref: str = "main"
     disk_quotas: dict[str, str] = field(default_factory=dict)
     clear_disk_quotas: bool = False
+    local_broker: bool = False
+    cloud_broker: bool = False
+    broker: BrokerState | None = None
     changed: list[str] = field(default_factory=list)
 
     def note(self, msg: str) -> None:
@@ -1078,6 +1089,11 @@ def t_ankerctl_env(ctx: Context) -> None:
         disk_lines = "\n".join(f"{key}={value}" for key, value in quotas.items())
     else:
         disk_lines = "# (none chosen: ankerctl's defaults apply)"
+    # The local broker (--local-broker) is recorded in the file itself and kept on later runs;
+    # --cloud-broker drops it. Without either, nothing is rendered: cloud stays the default.
+    recorded_local = existing.get("ANKERCTL_MQTT_BROKER", "").strip("\"'") == "local"
+    use_local = ctx.local_broker or (recorded_local and not ctx.cloud_broker)
+    broker_lines = broker_env_block() if use_local else ""
 
     content = f"""\
 # /etc/ankerctl.env -- environment for ankerctl.service
@@ -1143,7 +1159,7 @@ TIMELAPSE_CAPTURES_DIR={captures}
 # --min-free-mb and --timelapse-keep-raw-frames; later runs keep them, and
 # --no-disk-quotas drops them. Without them the archive and timelapse quotas are
 # off and ankerctl keeps 64 MB free.
-{disk_lines}
+{disk_lines}{broker_lines}
 
 # --- Home Assistant MQTT Discovery ------------------------------------------
 # Point these at the broker your existing Home Assistant already uses; there is
@@ -2660,8 +2676,11 @@ def remove_lan_renewal(ctx: Context) -> None:
         return
     run(ctx, ["systemctl", "disable", "--now", LAN_RENEW_TIMER.name], check=False)
     if not ctx.dry_run:
-        for path in (LAN_RENEW_TIMER, LAN_RENEW_SERVICE, LAN_RENEW_SCRIPT):
+        for path in (LAN_RENEW_TIMER, LAN_RENEW_SERVICE):
             path.unlink(missing_ok=True)
+        # The local broker's renewal timer runs the same root-owned copy.
+        if not BROKER_RENEW_TIMER.exists():
+            LAN_RENEW_SCRIPT.unlink(missing_ok=True)
     systemd_reload(ctx)
     ctx.note("removed the LAN certificate renewal timer")
 
@@ -2811,6 +2830,1389 @@ def default_hostname(caddyfile: Path) -> str:
                 return name
         depth = max(0, depth + line.count("{") - line.count("}"))
     return DEFAULT_HOSTNAME
+
+
+# ---------------------------------------------------------------------------
+# Local MQTT broker (opt-in, --local-broker; ADR 0011, phase 8)
+# ---------------------------------------------------------------------------
+#
+# The printer joins an access point on the Pi's otherwise unused wlan0. dnsmasq (bound to that
+# interface only) hands it an address and answers Anker's MQTT host names with the Pi's AP
+# address, chrony serves it time, and Mosquitto terminates its MQTT/TLS connection on 8789.
+# Nothing here runs unless --local-broker is given; --cloud-broker undoes it in one step.
+
+#: Root-only state of the broker setup: AP settings, the AP passphrase, the printer's MQTT
+#: credentials and the broker CA key. Recorded so a re-run without flags keeps them.
+BROKER_STATE_DIR = Path("/etc/ankerctl-broker")
+BROKER_STATE_FILE = BROKER_STATE_DIR / "state.env"
+BROKER_CA_KEY = BROKER_STATE_DIR / "ca.key"
+#: What Mosquitto (and ankerctl, for the CA) reads.
+BROKER_TLS_DIR = Path("/etc/mosquitto/ankerctl")
+BROKER_CA_CERT = BROKER_TLS_DIR / "ca.crt"
+BROKER_PASSWD = BROKER_TLS_DIR / "passwd"
+BROKER_ACL = BROKER_TLS_DIR / "acl"
+MOSQUITTO_CONF = Path("/etc/mosquitto/conf.d/ankerctl-local-broker.conf")
+MOSQUITTO_DROP_IN = Path("/etc/systemd/system/mosquitto.service.d/ankerctl.conf")
+#: The printer-only access point (a NetworkManager keyfile; it holds the passphrase: 0600).
+NM_AP_NAME = "ankerctl-printer-ap"
+NM_AP_KEYFILE = Path(
+    f"/etc/NetworkManager/system-connections/{NM_AP_NAME}.nmconnection"
+)
+#: dnsmasq from dnsmasq-base under its own unit, so the dnsmasq package's catch-all service
+#: (every interface, port 53) is never installed.
+#: The config sits where Debian's dnsmasq AppArmor profile allows reads but the dnsmasq
+#: package's own service (conf-dir /etc/dnsmasq.d) would never load it.
+DNSMASQ_CONF = Path("/etc/dnsmasq.d-available/ankerctl-printer-ap.conf")
+DNSMASQ_PID = Path("/run/ankerctl-printer-dnsmasq.pid")
+DNSMASQ_LEASES = Path("/var/lib/ankerctl-broker/dnsmasq.leases")
+DNSMASQ_UNIT = Path("/etc/systemd/system/ankerctl-printer-dns.service")
+CHRONY_DROP_IN = Path("/etc/chrony/conf.d/ankerctl-printer-ap.conf")
+BROKER_RENEW_SERVICE = Path("/etc/systemd/system/ankerctl-broker-cert.service")
+BROKER_RENEW_TIMER = Path("/etc/systemd/system/ankerctl-broker-cert.timer")
+
+#: Anker's MQTT/TLS port, which the printer firmware dials; the local broker listens on it too.
+BROKER_PORT = 8789
+#: The names the printer and ankerctl use for Anker's broker (the fork's cli/mqtt.py servertable
+#: and offline/setup-certs.sh). dnsmasq answers only these with the Pi's AP address.
+ANKER_MQTT_HOSTS = ("make-mqtt.ankermake.com", "make-mqtt-eu.ankermake.com")
+#: Time servers the printer was seen asking for (bigminer's capture); answered with the Pi.
+PRINTER_NTP_HOSTS = (
+    "pool.ntp.org",
+    "time.nist.gov",
+    "time.google.com",
+    "time4.google.com",
+    "time.apple.com",
+    "time.windows.com",
+)
+DEFAULT_AP_ADDRESS = (
+    "10.207.0.1/24"  # a documentation-free private /24, rarely used by routers
+)
+DEFAULT_AP_SSID = "ankerctl-printer"
+DEFAULT_AP_CHANNEL = 6
+BROKER_LEAF_DAYS = 397
+BROKER_CA_DAYS = 3650
+BROKER_RENEW_SECONDS = 30 * 86400
+#: Mosquitto's PBKDF2-SHA512 password hash ($7$), the format 2.0 writes and 2.0/2.1 read.
+MOSQUITTO_PBKDF2_ITERATIONS = 101
+#: Rendered into /etc/ankerctl.env with --local-broker (names to reconcile with the fork's
+#: broker setting, T-08.3-01). ankerctl connects over loopback, so the broker certificate also
+#: carries localhost/127.0.0.1.
+BROKER_ENV_KEYS = (
+    "ANKERCTL_MQTT_BROKER",
+    "ANKERCTL_MQTT_LOCAL_HOST",
+    "ANKERCTL_MQTT_LOCAL_PORT",
+    "ANKERCTL_MQTT_LOCAL_CA_CERT",
+    "ANKERCTL_MQTT_LOCAL_USERNAME",
+    "ANKERCTL_MQTT_LOCAL_PASSWORD_FILE",
+)
+#: ankerctl's own broker account (the fork's default user name) and its password file, which
+#: the service user must read: outside the root-only state directory.
+ANKERCTL_BROKER_USER = "ankerctl"
+ANKERCTL_BROKER_PASSWORD_FILE = Path("/etc/ankerctl-mqtt.password")
+
+_IFACE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,14}")
+_MAC_RE = re.compile(r"(?:[0-9a-f]{2}:){5}[0-9a-f]{2}")
+_PSK_ALPHABET = "abcdefghjkmnpqrstuvwxyzACDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+
+def validate_ap_address(value: str) -> ipaddress.IPv4Interface:
+    """The Pi's address on the printer AP with its prefix, e.g. 10.207.0.1/24 (ValueError)."""
+    try:
+        iface = ipaddress.IPv4Interface((value or "").strip())
+    except ValueError as exc:
+        raise ValueError(f"--printer-ap-address: {exc}") from None
+    net = iface.network
+    if not any(net.subnet_of(n) for n in _RFC1918):
+        raise ValueError("--printer-ap-address must be in a private (RFC 1918) network")
+    if not 16 <= net.prefixlen <= 28:
+        raise ValueError("--printer-ap-address needs a prefix from /16 to /28")
+    if iface.ip in (net.network_address, net.broadcast_address):
+        raise ValueError("--printer-ap-address must be a host address of its network")
+    if net.num_addresses - 2 < 12:
+        raise ValueError("--printer-ap-address leaves too few addresses for DHCP")
+    return iface
+
+
+def validate_ssid(value: str) -> str:
+    """A printable-ASCII SSID of 1 to 32 bytes (no leading/trailing space)."""
+    if not value or len(value) > 32 or value != value.strip():
+        raise ValueError("--printer-ap-ssid takes 1 to 32 characters, no outer spaces")
+    if not all(" " <= ch <= "~" for ch in value) or set(value) & set("\\;"):
+        raise ValueError(
+            "--printer-ap-ssid takes printable ASCII only, without backslash or semicolon"
+        )
+    return value
+
+
+def glib_keyfile_escape(value: str) -> str:
+    """A string value in GLib keyfile syntax (NetworkManager's keyfiles): backslash, a leading
+    space and control characters escaped, so the reader returns exactly `value`."""
+    out = (
+        value.replace("\\", "\\\\")
+        .replace("\n", "\\n")
+        .replace("\t", "\\t")
+        .replace("\r", "\\r")
+    )
+    return "\\s" + out[1:] if out.startswith(" ") else out
+
+
+def glib_keyfile_unescape(text: str) -> str:
+    """The inverse of glib_keyfile_escape (GLib's g_key_file_parse_value_as_string)."""
+    out, i = [], 0
+    while i < len(text):
+        ch = text[i]
+        if ch == "\\" and i + 1 < len(text):
+            out.append(
+                {"s": " ", "n": "\n", "t": "\t", "r": "\r", "\\": "\\"}.get(
+                    text[i + 1], ""
+                )
+            )
+            i += 2
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def validate_psk(value: str) -> str:
+    """A WPA2 passphrase: 8 to 63 printable ASCII characters. The message never echoes it."""
+    if not 8 <= len(value or "") <= 63 or not all(" " <= ch <= "~" for ch in value):
+        raise ValueError("the AP passphrase must be 8 to 63 printable ASCII characters")
+    return value
+
+
+def validate_mac(value: str) -> str:
+    mac = (value or "").strip().lower().replace("-", ":")
+    if not _MAC_RE.fullmatch(mac):
+        raise ValueError("--printer-mac takes a MAC address such as 02:00:00:00:00:01")
+    return mac
+
+
+def validate_channel(value) -> int:
+    try:
+        channel = int(value)
+    except (TypeError, ValueError):
+        raise ValueError("--printer-ap-channel takes 1 to 11") from None
+    if not 1 <= channel <= 11:
+        raise ValueError("--printer-ap-channel takes 1 to 11 (2.4 GHz, all regions)")
+    return channel
+
+
+def validate_iface(value: str) -> str:
+    if not _IFACE_RE.fullmatch(value or ""):
+        raise ValueError("--printer-ap-interface takes an interface name such as wlan0")
+    return value
+
+
+def validate_mqtt_credentials(text: str) -> tuple[str, str]:
+    """`username:password` (one line) for the printer's MQTT login; ValueError otherwise."""
+    line = (text or "").strip("\r\n")
+    user, sep, password = line.partition(":")
+    if not sep or not user or not password or "\n" in line:
+        raise ValueError(
+            "the printer credentials file takes one line: username:password"
+        )
+    if len(user) > 128 or len(password) > 256:
+        raise ValueError("the printer credentials are too long")
+    if any(ch.isspace() or ch in "#:" for ch in user) or not user.isprintable():
+        raise ValueError("the printer's MQTT user name has an unsupported character")
+    if not password.isprintable():
+        raise ValueError("the printer's MQTT password has an unprintable character")
+    return user, password
+
+
+def generate_psk(length: int = 20) -> str:
+    """A passphrase that is easy to type on the printer's screen (no 0/O, 1/l/I)."""
+    return "".join(secrets.choice(_PSK_ALPHABET) for _ in range(length))
+
+
+@dataclass
+class BrokerState:
+    """The printer AP and broker settings, recorded root-only in BROKER_STATE_FILE."""
+
+    interface: str = "wlan0"
+    address: ipaddress.IPv4Interface = field(
+        default_factory=lambda: ipaddress.IPv4Interface(DEFAULT_AP_ADDRESS)
+    )
+    ssid: str = DEFAULT_AP_SSID
+    psk: str = ""
+    channel: int = DEFAULT_AP_CHANNEL
+    printer_mac: str | None = None
+    printer_auth: str = (
+        "password"  # or "anonymous" (AP listener only; T-08.1-03 fallback)
+    )
+    printer_user: str | None = None
+    printer_password: str | None = None
+
+    @property
+    def ap_ip(self) -> str:
+        return str(self.address.ip)
+
+    @property
+    def network(self) -> ipaddress.IPv4Network:
+        return self.address.network
+
+    def dhcp_range(self) -> tuple[str, str]:
+        """Ten addresses in from the start of the subnet, at most 40 leases (one printer)."""
+        hosts = [h for h in self.network.hosts() if h != self.address.ip]
+        first = hosts[min(9, len(hosts) - 2)]
+        last = hosts[min(hosts.index(first) + 40, len(hosts) - 1)]
+        return str(first), str(last)
+
+    @property
+    def printer_ip(self) -> str:
+        """The address reserved for the printer (with --printer-mac): the start of the range."""
+        return self.dhcp_range()[0]
+
+
+def render_broker_state(st: BrokerState) -> str:
+    lines = [
+        "# Managed by provision_ankerctl_host.py (--local-broker). Root only: it holds the",
+        "# printer AP passphrase and the printer's MQTT credentials. Never paste it anywhere.",
+        f"AP_INTERFACE={st.interface}",
+        f"AP_ADDRESS={st.address.with_prefixlen}",
+        f"AP_SSID={st.ssid}",
+        f"AP_PSK={st.psk}",
+        f"AP_CHANNEL={st.channel}",
+        f"PRINTER_MAC={st.printer_mac or ''}",
+        f"PRINTER_AUTH={st.printer_auth}",
+        f"PRINTER_MQTT_USER={st.printer_user or ''}",
+        f"PRINTER_MQTT_PASSWORD={st.printer_password or ''}",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def parse_broker_state(text: str) -> dict[str, str]:
+    """KEY=value pairs of the state file. The value is everything after the first '='."""
+    out: dict[str, str] = {}
+    for line in (text or "").splitlines():
+        if line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        if re.fullmatch(r"[A-Z_]+", key):
+            out[key] = value
+    return out
+
+
+def read_broker_state(path: Path | None = None) -> dict[str, str]:
+    """The recorded state ({} when absent). Raises PermissionError for a non-root dry run."""
+    try:
+        return parse_broker_state((path or BROKER_STATE_FILE).read_text())
+    except FileNotFoundError:
+        return {}
+
+
+def resolve_broker_state(
+    args: argparse.Namespace, recorded: dict[str, str]
+) -> BrokerState:
+    """Flags first, then the recorded values, then the defaults (ValueError if invalid).
+
+    The passphrase comes from --printer-ap-psk-file, else the recorded one, else a new random
+    one; it is never taken from the command line, where ps and shell history would keep it.
+    """
+
+    def pick(flag, key, default):
+        value = getattr(args, flag, None)
+        if value is not None:
+            return value
+        return recorded.get(key) or default
+
+    st = BrokerState(
+        interface=validate_iface(pick("printer_ap_interface", "AP_INTERFACE", "wlan0")),
+        address=validate_ap_address(
+            pick("printer_ap_address", "AP_ADDRESS", DEFAULT_AP_ADDRESS)
+        ),
+        ssid=validate_ssid(pick("printer_ap_ssid", "AP_SSID", DEFAULT_AP_SSID)),
+        channel=validate_channel(
+            pick("printer_ap_channel", "AP_CHANNEL", DEFAULT_AP_CHANNEL)
+        ),
+    )
+    psk_file = getattr(args, "printer_ap_psk_file", None)
+    if psk_file is not None:
+        st.psk = validate_psk(Path(psk_file).read_text().strip("\r\n"))
+    elif recorded.get("AP_PSK"):
+        st.psk = validate_psk(recorded["AP_PSK"])
+    else:
+        st.psk = generate_psk()
+    mac = pick("printer_mac", "PRINTER_MAC", None)
+    st.printer_mac = validate_mac(mac) if mac else None
+    auth = pick("broker_printer_auth", "PRINTER_AUTH", "password")
+    if auth not in ("password", "anonymous"):
+        raise ValueError("--broker-printer-auth takes password or anonymous")
+    st.printer_auth = auth
+    creds_file = getattr(args, "broker_printer_credentials", None)
+    if creds_file is not None:
+        st.printer_user, st.printer_password = validate_mqtt_credentials(
+            Path(creds_file).read_text()
+        )
+    elif recorded.get("PRINTER_MQTT_USER") and recorded.get("PRINTER_MQTT_PASSWORD"):
+        st.printer_user, st.printer_password = validate_mqtt_credentials(
+            f"{recorded['PRINTER_MQTT_USER']}:{recorded['PRINTER_MQTT_PASSWORD']}"
+        )
+    return st
+
+
+def nm_ap_keyfile(st: BrokerState) -> str:
+    """The NetworkManager profile of the printer-only access point.
+
+    WPA2-PSK with CCMP only (no TKIP). Manual IPv4 (not 'shared'), so NetworkManager neither
+    starts its own dnsmasq nor enables forwarding and NAT: the printer gets no route off the
+    AP subnet. IPv6 off. Band bg: the Pi 3B radio and the M5 are 2.4 GHz only. PMF stays off
+    for compatibility with the printer's Wi-Fi stack (unverified, sprint 8.1).
+    """
+    profile_uuid = uuid.uuid5(uuid.NAMESPACE_URL, f"ankerctl:{NM_AP_NAME}")
+    return f"""\
+# Managed by provision_ankerctl_host.py (--local-broker): the printer-only access point.
+[connection]
+id={NM_AP_NAME}
+uuid={profile_uuid}
+type=wifi
+interface-name={st.interface}
+autoconnect=true
+autoconnect-priority=100
+
+[wifi]
+mode=ap
+ssid={st.ssid}
+band=bg
+channel={st.channel}
+
+[wifi-security]
+key-mgmt=wpa-psk
+proto=rsn
+pairwise=ccmp
+group=ccmp
+pmf=1
+psk={glib_keyfile_escape(st.psk)}
+
+[ipv4]
+method=manual
+address1={st.address.with_prefixlen}
+never-default=true
+may-fail=false
+
+[ipv6]
+method=disabled
+"""
+
+
+def dnsmasq_conf(st: BrokerState) -> str:
+    """DHCP and DNS for the AP subnet only.
+
+    No upstream servers: Anker's MQTT names and the printer's time-server names resolve to the
+    Pi's AP address, every other name gets NXDOMAIN (fast failure, nothing is forwarded), and
+    DHCP offers no router, so the printer has no way off the AP subnet.
+    """
+    first, last = st.dhcp_range()
+    lines = [
+        "# Managed by provision_ankerctl_host.py (--local-broker). The printer AP only.",
+        f"interface={st.interface}",
+        "except-interface=lo",
+        "bind-dynamic",
+        "no-resolv",
+        "no-hosts",
+        "no-poll",
+        "domain-needed",
+        "bogus-priv",
+        "dhcp-authoritative",
+        f"dhcp-range={first},{last},{st.network.netmask},12h",
+        "# No default route: the printer reaches the Pi and nothing else.",
+        "dhcp-option=option:router",
+        f"dhcp-option=option:dns-server,{st.ap_ip}",
+        f"dhcp-option=option:ntp-server,{st.ap_ip}",
+        f"dhcp-leasefile={DNSMASQ_LEASES}",
+    ]
+    if st.printer_mac:
+        lines.append(f"dhcp-host={st.printer_mac},{st.printer_ip}")
+    lines += ["# Anker's MQTT broker names: this Pi (Mosquitto on 8789)."]
+    lines += [f"address=/{host}/{st.ap_ip}" for host in ANKER_MQTT_HOSTS]
+    lines += ["# Time servers the printer asks for: this Pi (chrony)."]
+    lines += [f"address=/{host}/{st.ap_ip}" for host in PRINTER_NTP_HOSTS]
+    lines += [
+        "# Everything else: NXDOMAIN, nothing forwarded.",
+        "address=/#/",
+        "log-dhcp",
+        "log-queries",
+        "log-facility=-",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def dnsmasq_unit() -> str:
+    return f"""\
+# Managed by provision_ankerctl_host.py (--local-broker).
+[Unit]
+Description=ankerctl printer AP: DHCP and DNS (dnsmasq, AP interface only)
+After=NetworkManager.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStartPre=/usr/sbin/dnsmasq --test --conf-file={DNSMASQ_CONF}
+ExecStart=/usr/sbin/dnsmasq --keep-in-foreground --conf-file={DNSMASQ_CONF} \\
+    --pid-file={DNSMASQ_PID}
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target
+"""
+
+
+def chrony_drop_in(st: BrokerState) -> str:
+    """Serve time to the AP subnet only, from the Pi's own (eth0-synchronised) clock."""
+    return f"""\
+# Managed by provision_ankerctl_host.py (--local-broker): time for the printer AP only.
+allow {st.network}
+binddevice {st.interface}
+# Keep serving the Pi's clock to the printer while the Pi's own sources are unreachable.
+local stratum 10 orphan
+"""
+
+
+def mosquitto_conf(st: BrokerState, *, port: int = BROKER_PORT) -> str:
+    """OPS-19: TLS only, no anonymous clients (unless the AP fallback is chosen), ACLs.
+
+    Two listeners on the same port: loopback for ankerctl, the AP address for the printer,
+    each also bound to its interface (bind_interface: Mosquitto refuses to start if the address
+    is not on that interface), so nothing listens on eth0 or the tailnet even without ufw.
+    """
+    tls = [
+        f"certfile {BROKER_TLS_DIR / 'server.crt'}",
+        f"keyfile {BROKER_TLS_DIR / 'server.key'}",
+        "tls_version tlsv1.2",
+        "require_certificate false",
+    ]
+    auth = [
+        f"password_file {BROKER_PASSWD}",
+        f"acl_file {BROKER_ACL}",
+    ]
+    head = [
+        "# Managed by provision_ankerctl_host.py (--local-broker). OPS-19: TLS only,",
+        "# authenticated clients, topic ACLs. Listens on loopback and the printer AP only.",
+        "connection_messages true",
+    ]
+    if st.printer_auth == "anonymous":
+        head.insert(0, "per_listener_settings true")
+        body = (
+            [f"listener {port} 127.0.0.1", "bind_interface lo", "allow_anonymous false"]
+            + auth
+            + tls
+            + [
+                "",
+                "# T-08.1-03 fallback: the printer connects without a known login, on the AP",
+                "# listener only (the AP is WPA2 and holds just the printer). No password file",
+                "# here: allow_anonymous does not admit a client that sends a login it cannot",
+                "# verify, and the printer may keep sending its built-in one. The ACL stays.",
+                f"listener {port} {st.ap_ip}",
+                f"bind_interface {st.interface}",
+                "allow_anonymous true",
+                f"acl_file {BROKER_ACL}",
+            ]
+            + tls
+        )
+    else:
+        head += ["per_listener_settings false", "allow_anonymous false"] + auth
+        body = (
+            [f"listener {port} 127.0.0.1", "bind_interface lo"]
+            + tls
+            + ["", f"listener {port} {st.ap_ip}", f"bind_interface {st.interface}"]
+            + tls
+        )
+    return "\n".join(head + [""] + body) + "\n"
+
+
+def broker_acl() -> str:
+    """Every client (named or, with the fallback, anonymous) may use the printer topic tree only.
+
+    Topic names come from the fork's protocol code and bigminer's capture (/device, /phone,
+    /smart and /server under maker/<sn>); sprint 8.1 confirms them on the M5 before any
+    narrowing per direction.
+    """
+    return """\
+# Managed by provision_ankerctl_host.py (--local-broker).
+# Anonymous clients (only with --broker-printer-auth anonymous, AP listener only):
+topic readwrite /phone/maker/#
+topic readwrite /device/maker/#
+topic readwrite /smart/maker/#
+topic readwrite /server/maker/#
+# Every authenticated client (the trees of the fork's offline/mosquitto/config/acl):
+#   /phone/maker/<sn>/...   printer -> ankerctl;  /device/maker/<sn>/...  ankerctl -> printer
+#   /smart/maker/<sn>/...   /server/maker/<sn>/...  further command trees the printer subscribes to
+pattern readwrite /phone/maker/#
+pattern readwrite /device/maker/#
+pattern readwrite /smart/maker/#
+pattern readwrite /server/maker/#
+"""
+
+
+def mosquitto_password_line(user: str, password: str, salt: bytes | None = None) -> str:
+    """`user:$7$101$salt$hash`, Mosquitto's PBKDF2-SHA512 format, computed here so the
+    password never appears on a command line (mosquitto_passwd -b would put it in argv)."""
+    salt = salt if salt is not None else secrets.token_bytes(12)
+    digest = hashlib.pbkdf2_hmac(
+        "sha512", password.encode(), salt, MOSQUITTO_PBKDF2_ITERATIONS
+    )
+    b64 = base64.b64encode
+    return (
+        f"{user}:$7${MOSQUITTO_PBKDF2_ITERATIONS}$"
+        f"{b64(salt).decode()}${b64(digest).decode()}"
+    )
+
+
+def mosquitto_drop_in() -> str:
+    """Mosquitto binds the AP address, which exists only once the AP is up: retry until it is."""
+    return """\
+# Managed by provision_ankerctl_host.py (--local-broker).
+[Unit]
+After=NetworkManager.service network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Restart=on-failure
+RestartSec=10
+"""
+
+
+def broker_ca_config() -> str:
+    """openssl config of the broker CA (pathlen 0). No nameConstraints: the printer's TLS
+    stack may reject a critical extension it does not know (ankerctl pins this CA anyway)."""
+    return """\
+[req]
+distinguished_name = dn
+prompt = no
+[dn]
+CN = ankerctl Local Broker CA
+O = ankerctl-offline
+[v3_ca]
+basicConstraints = critical, CA:TRUE, pathlen:0
+keyUsage = critical, keyCertSign, cRLSign
+subjectKeyIdentifier = hash
+"""
+
+
+def broker_leaf_names(st: BrokerState) -> list[str]:
+    """The broker certificate's subjectAltName: Anker's names (the printer), loopback (ankerctl)
+    and the AP address."""
+    return [f"DNS:{host}" for host in ANKER_MQTT_HOSTS] + [
+        "DNS:localhost",
+        "IP:127.0.0.1",
+        "IP:::1",
+        f"IP:{st.ap_ip}",
+    ]
+
+
+def broker_leaf_config(st: BrokerState) -> str:
+    return f"""\
+[v3_leaf]
+basicConstraints = critical, CA:FALSE
+keyUsage = critical, digitalSignature, keyEncipherment
+extendedKeyUsage = serverAuth
+subjectAltName = {", ".join(broker_leaf_names(st))}
+authorityKeyIdentifier = keyid
+subjectKeyIdentifier = hash
+"""
+
+
+def broker_env_block() -> str:
+    """The /etc/ankerctl.env lines of the local broker (rendered only with --local-broker)."""
+    return f"""
+
+# --- MQTT broker (local, opt-in: --local-broker; --cloud-broker switches back) ---
+# ankerctl talks to the Mosquitto broker on this Pi over loopback and trusts only the
+# Pi's broker CA. Without these lines ankerctl uses Anker's cloud broker (the default).
+ANKERCTL_MQTT_BROKER=local
+ANKERCTL_MQTT_LOCAL_HOST=127.0.0.1
+ANKERCTL_MQTT_LOCAL_PORT={BROKER_PORT}
+ANKERCTL_MQTT_LOCAL_CA_CERT={BROKER_CA_CERT}
+ANKERCTL_MQTT_LOCAL_USERNAME={ANKERCTL_BROKER_USER}
+ANKERCTL_MQTT_LOCAL_PASSWORD_FILE={ANKERCTL_BROKER_PASSWORD_FILE}"""
+
+
+def printer_ap_ufw_rules(st: BrokerState, low: int, high: int) -> list[list[str]]:
+    """ufw rules (arguments after `ufw`) for the AP: the services the printer needs, PPPP
+    replies, and no routing through the Pi. `ufw delete <rule>` removes each again."""
+    iface, net = st.interface, str(st.network)
+
+    def allow(proto: str, port: str, comment: str, src: str = net) -> list[str]:
+        return [
+            "allow",
+            "in",
+            "on",
+            iface,
+            "proto",
+            proto,
+            "from",
+            src,
+            "to",
+            "any",
+            "port",
+            port,
+            "comment",
+            f"ankerctl printer-ap {comment}",
+        ]
+
+    rules = [
+        # DHCP requests come from 0.0.0.0 (no address yet), so not from the subnet.
+        allow("udp", "67", "dhcp", src="any"),
+        allow("udp", "53", "dns"),
+        allow("tcp", "53", "dns"),
+        allow("udp", "123", "ntp"),
+        allow("tcp", str(BROKER_PORT), "mqtt"),
+    ]
+    if low <= TAILSCALED_UDP_PORT <= high:
+        rules.append(
+            [
+                "deny",
+                "in",
+                "on",
+                iface,
+                "proto",
+                "udp",
+                "from",
+                net,
+                "to",
+                "any",
+                "port",
+                str(TAILSCALED_UDP_PORT),
+                "comment",
+                "ankerctl printer-ap not tailscaled",
+            ]
+        )
+    rules.append(allow("udp", f"{low}:{high}", "pppp"))
+    # Nothing else on the AP interface: the firewall task's global SSH and HTTPS allows must not
+    # reach the printer subnet. Explicit for SSH, then a catch-all (both after the allows).
+    rules.append(
+        [
+            "deny",
+            "in",
+            "on",
+            iface,
+            "proto",
+            "tcp",
+            "to",
+            "any",
+            "port",
+            "22",
+            "comment",
+            "ankerctl printer-ap no ssh",
+        ]
+    )
+    rules.append(
+        ["deny", "in", "on", iface, "comment", "ankerctl printer-ap deny rest"]
+    )
+    rules += [
+        [
+            "route",
+            "deny",
+            "in",
+            "on",
+            iface,
+            "comment",
+            "ankerctl printer-ap no routing",
+        ],
+        [
+            "route",
+            "deny",
+            "out",
+            "on",
+            iface,
+            "comment",
+            "ankerctl printer-ap no routing",
+        ],
+    ]
+    return rules
+
+
+def ankerctl_broker_account(ctx: Context) -> tuple[str, str] | None:
+    """ankerctl's own broker login (the fork's ANKERCTL_MQTT_LOCAL_USERNAME and
+    ANKERCTL_MQTT_LOCAL_PASSWORD_FILE), never the Anker cloud credentials.
+
+    The password is generated once into ANKERCTL_BROKER_PASSWORD_FILE (root, group of the
+    service user, 0640, so ankerctl can read it) and read back on later runs. A dry run creates
+    nothing. Never printed.
+    """
+    path = ANKERCTL_BROKER_PASSWORD_FILE
+    try:
+        existing = path.read_text().strip("\r\n")
+    except FileNotFoundError:
+        existing = ""
+    if existing:
+        return ANKERCTL_BROKER_USER, existing
+    if ctx.dry_run:
+        info(f"would generate ankerctl's broker password into {path} (0640)")
+        return None
+    password = secrets.token_urlsafe(32)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o640)
+    with os.fdopen(fd, "w") as fh:
+        fh.write(password + "\n")
+    os.chmod(path, 0o640)
+    if os.geteuid() == 0:
+        os.chown(path, 0, pwd.getpwnam(ctx.service_user).pw_gid)
+    ok(f"generated ankerctl's broker password in {path} (never printed)")
+    ctx.note(f"ankerctl's broker account '{ANKERCTL_BROKER_USER}' ({path})")
+    return ANKERCTL_BROKER_USER, password
+
+
+def passwd_is_current(text: str | None, entries: list[tuple[str, str]]) -> bool:
+    """True if `text` holds exactly these users and each stored $7$ hash verifies against the
+    current password (recomputed with its own salt and iterations). Any difference, a rotated
+    password included, means the file is rewritten."""
+    if text is None:
+        return False
+    wanted = dict(entries)
+    seen: dict[str, str] = {}
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        user, sep, hashed = line.partition(":")
+        if not sep or user in seen:
+            return False
+        seen[user] = hashed
+    if set(seen) != set(wanted):
+        return False
+    for user, hashed in seen.items():
+        parts = hashed.split("$")
+        if len(parts) != 5 or parts[0] or parts[1] != "7" or not parts[2].isdigit():
+            return False
+        try:
+            salt = base64.b64decode(parts[3], validate=True)
+            stored = base64.b64decode(parts[4], validate=True)
+        except ValueError:
+            return False
+        rounds = int(parts[2])
+        if not 1 <= rounds <= 1_000_000:
+            return False
+        digest = hashlib.pbkdf2_hmac("sha512", wanted[user].encode(), salt, rounds)
+        if not hmac.compare_digest(digest, stored):
+            return False
+    return True
+
+
+def broker_passwd(entries: list[tuple[str, str]]) -> str:
+    return "".join(mosquitto_password_line(u, p) + "\n" for u, p in entries)
+
+
+def _broker_state(ctx: Context) -> BrokerState:
+    if ctx.broker is None:
+        raise TaskError("the local broker tasks need --local-broker")
+    return ctx.broker
+
+
+def save_broker_state(ctx: Context, st: BrokerState) -> None:
+    if not ctx.dry_run:
+        BROKER_STATE_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+        os.chmod(BROKER_STATE_DIR, 0o700)
+    write_file(
+        ctx, BROKER_STATE_FILE, render_broker_state(st), mode=0o600, owner="root:root"
+    )
+
+
+def probe(cmd: list[str]) -> str:
+    """Run a read-only query, also during a dry run, so the preview applies the same checks."""
+    if not have_cmd(cmd[0]):
+        return ""
+    proc = subprocess.run(
+        cmd, check=False, text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
+    )
+    return proc.stdout or ""
+
+
+def default_route_interfaces() -> set[str]:
+    """Interfaces carrying a default route (the AP must never take the Pi's uplink)."""
+    out = probe(["ip", "-4", "route", "show", "default"])
+    return {m.group(1) for m in re.finditer(r"\bdev (\S+)", out or "")}
+
+
+def addresses_elsewhere(iface: str) -> list[ipaddress.IPv4Interface]:
+    """IPv4 addresses on every interface except `iface` (to refuse an overlapping AP subnet)."""
+    out = probe(["ip", "-4", "-o", "addr", "show"])
+    found = []
+    for m in re.finditer(r"^\d+:\s+(\S+)\s+inet\s+(\S+)", out or "", re.MULTILINE):
+        if m.group(1) != iface:
+            try:
+                found.append(ipaddress.IPv4Interface(m.group(2)))
+            except ValueError:
+                continue
+    return found
+
+
+BROKER_TASKS: dict[str, Task] = {}
+
+
+def broker_task(name: str, summary: str):
+    """Register an opt-in local-broker task: never in the default task list (TASKS)."""
+
+    def wrapper(func: Callable[[Context], None]):
+        BROKER_TASKS[name] = Task(name=name, summary=summary, func=func)
+        return func
+
+    return wrapper
+
+
+def check_ap_interface(st: BrokerState) -> None:
+    """Refuse an AP interface that carries the Pi's default route, or an AP subnet that
+    overlaps a network the Pi is on. Runs before any AP change, the firewall rules included,
+    and also in a dry run (read-only probes)."""
+    if st.interface in default_route_interfaces():
+        raise TaskError(
+            f"{st.interface} carries this Pi's default route; turning it into an access point "
+            "would cut the Pi off (put the Pi on Ethernet first)"
+        )
+    for other in addresses_elsewhere(st.interface):
+        if other.network.overlaps(st.network):
+            raise TaskError(
+                f"--printer-ap-address {st.network} overlaps a network this Pi is already on; "
+                "choose another private /24"
+            )
+
+
+@broker_task(
+    "printer-ap", "Printer-only Wi-Fi access point on wlan0 (NetworkManager, WPA2)"
+)
+def t_printer_ap(ctx: Context) -> None:
+    """Create the printer-only access point. The passphrase is generated once (or read from
+    --printer-ap-psk-file), stored root-only, and never printed."""
+    st = _broker_state(ctx)
+    check_ap_interface(st)
+    if not have_cmd("nmcli") and not ctx.dry_run:
+        raise TaskError(
+            "NetworkManager (nmcli) is required for the printer access point"
+        )
+    save_broker_state(ctx, st)
+    changed = write_file(
+        ctx, NM_AP_KEYFILE, nm_ap_keyfile(st), mode=0o600, owner="root:root"
+    )
+    if changed:
+        run(ctx, ["nmcli", "connection", "reload"])
+    if changed or not _nm_connection_active(ctx, NM_AP_NAME):
+        info(
+            f"bringing up {NM_AP_NAME} on {st.interface} (its other Wi-Fi connection drops)"
+        )
+        run(ctx, ["nmcli", "connection", "up", NM_AP_NAME])
+    ok(
+        f"printer AP '{st.ssid}' on {st.interface}, {st.address.with_prefixlen}; read its "
+        f"passphrase in your own terminal: sudo grep '^AP_PSK=' {BROKER_STATE_FILE}"
+    )
+    ctx.note(f"printer access point {NM_AP_NAME} on {st.interface} ({st.network})")
+
+
+def _nm_connection_active(ctx: Context, name: str) -> bool:
+    out = run(
+        ctx,
+        ["nmcli", "-t", "-f", "NAME", "connection", "show", "--active"],
+        capture=True,
+        check=False,
+    )
+    return name in (out or "").splitlines()
+
+
+@broker_task("printer-dns", "DHCP and DNS for the printer AP only (dnsmasq)")
+def t_printer_dns(ctx: Context) -> None:
+    st = _broker_state(ctx)
+    apt_install(ctx, ["dnsmasq-base"])
+    if not ctx.dry_run:
+        DNSMASQ_LEASES.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+    changed = write_file(
+        ctx, DNSMASQ_CONF, dnsmasq_conf(st), mode=0o644, owner="root:root"
+    )
+    changed = write_file(ctx, DNSMASQ_UNIT, dnsmasq_unit()) or changed
+    run(ctx, ["dnsmasq", "--test", f"--conf-file={DNSMASQ_CONF}"], capture=True)
+    if changed:
+        systemd_reload(ctx)
+    systemd_enable(ctx, DNSMASQ_UNIT.name, now=False)
+    run(ctx, ["systemctl", "restart", DNSMASQ_UNIT.name])
+    ctx.note(
+        f"printer DNS/DHCP on {st.interface}: {', '.join(ANKER_MQTT_HOSTS)} -> {st.ap_ip}"
+    )
+
+
+@broker_task("printer-time", "Serve time to the printer AP only (chrony)")
+def t_printer_time(ctx: Context) -> None:
+    st = _broker_state(ctx)
+    if not _dpkg_installed(ctx, "chrony"):
+        warn(
+            "installing chrony replaces systemd-timesyncd as this Pi's own time client"
+        )
+    apt_install(ctx, ["chrony"])
+    if write_file(ctx, CHRONY_DROP_IN, chrony_drop_in(st)):
+        run(ctx, ["systemctl", "restart", "chrony.service"])
+    ctx.note(f"chrony serves time on {st.interface} to {st.network}")
+
+
+def require_ap_firewall(ctx: Context, st: BrokerState) -> None:
+    """--broker-printer-auth anonymous only behind an active ufw that holds the AP's MQTT rule.
+
+    The anonymous listener is bound to the AP interface, and ufw (default deny) admits MQTT only
+    from the AP subnet; a skipped or inactive firewall must not leave it reachable more widely.
+    A dry run cannot query ufw without root, so it warns instead.
+    """
+    marker = "ankerctl printer-ap mqtt"
+    if ctx.dry_run:
+        warn(
+            "anonymous printer auth: a live run checks that ufw is active with the AP rules"
+        )
+        return
+    active = have_cmd("ufw") and ufw_active(ctx)
+    added = (
+        run(ctx, ["ufw", "show", "added"], capture=True, check=False) if active else ""
+    )
+    rule_in_place = any(
+        marker in line
+        and f"on {st.interface}" in line
+        and f"port {BROKER_PORT}" in line
+        for line in (added or "").splitlines()
+    )
+    if not (active and rule_in_place):
+        raise TaskError(
+            "--broker-printer-auth anonymous needs ufw active with the printer AP rules "
+            "(run printer-firewall and enable ufw with --enable-firewall), or a printer login "
+            "(--broker-printer-credentials)"
+        )
+
+
+def ensure_broker_tls(
+    ctx: Context,
+    st: BrokerState,
+    tls_dir: Path = BROKER_TLS_DIR,
+    ca_key: Path = BROKER_CA_KEY,
+) -> bool:
+    """Create or renew the broker CA and server certificate; True if anything changed.
+
+    RSA as the fork's offline/setup-certs.sh (the printer's TLS stack is the unknown). The CA
+    (10 years) is created once; its key stays root-only in BROKER_STATE_DIR. The server
+    certificate (397 days) is reissued when missing, within 30 days of expiry, or when its
+    names change (a new AP address).
+    """
+    names = ",".join(broker_leaf_names(st))
+    if ctx.dry_run:
+        info(
+            f"would create or renew the broker CA and certificate in {tls_dir} ({names})"
+        )
+        return False
+    if not have_cmd("openssl"):
+        apt_install(ctx, ["openssl"])
+    tls_dir.mkdir(mode=0o755, parents=True, exist_ok=True)
+    ca_key.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    ca_crt = tls_dir / "ca.crt"
+    leaf_key, leaf_crt = tls_dir / "server.key", tls_dir / "server.crt"
+    names_file = tls_dir / "names"
+    changed = False
+    with tempfile.TemporaryDirectory() as tmp:
+        cfg, ext, csr = (
+            Path(tmp) / "ca.cnf",
+            Path(tmp) / "leaf.cnf",
+            Path(tmp) / "leaf.csr",
+        )
+        cfg.write_text(broker_ca_config())
+        ext.write_text(broker_leaf_config(st))
+        if not (ca_key.is_file() and ca_crt.is_file()):
+            run(
+                ctx,
+                [
+                    "openssl",
+                    "genpkey",
+                    "-algorithm",
+                    "RSA",
+                    "-pkeyopt",
+                    "rsa_keygen_bits:3072",
+                    "-out",
+                    str(ca_key),
+                ],
+                capture=True,
+            )
+            os.chmod(ca_key, 0o600)
+            run(
+                ctx,
+                [
+                    "openssl",
+                    "req",
+                    "-x509",
+                    "-new",
+                    "-key",
+                    str(ca_key),
+                    "-sha256",
+                    "-days",
+                    str(BROKER_CA_DAYS),
+                    "-config",
+                    str(cfg),
+                    "-extensions",
+                    "v3_ca",
+                    "-out",
+                    str(ca_crt),
+                ],
+                capture=True,
+            )
+            leaf_crt.unlink(missing_ok=True)
+            changed = True
+        old_names = names_file.read_text().strip() if names_file.is_file() else None
+        renew = old_names != names or not (leaf_crt.is_file() and leaf_key.is_file())
+        if not renew:
+            proc = subprocess.run(
+                [
+                    "openssl",
+                    "x509",
+                    "-checkend",
+                    str(BROKER_RENEW_SECONDS),
+                    "-noout",
+                    "-in",
+                    str(leaf_crt),
+                ],
+                capture_output=True,
+                check=False,
+            )
+            renew = proc.returncode != 0
+        if renew:
+            run(
+                ctx,
+                [
+                    "openssl",
+                    "genpkey",
+                    "-algorithm",
+                    "RSA",
+                    "-pkeyopt",
+                    "rsa_keygen_bits:2048",
+                    "-out",
+                    str(leaf_key),
+                ],
+                capture=True,
+            )
+            run(
+                ctx,
+                [
+                    "openssl",
+                    "req",
+                    "-new",
+                    "-key",
+                    str(leaf_key),
+                    "-subj",
+                    f"/CN={ANKER_MQTT_HOSTS[0]}/O=ankerctl-offline",
+                    "-out",
+                    str(csr),
+                ],
+                capture=True,
+            )
+            run(
+                ctx,
+                [
+                    "openssl",
+                    "x509",
+                    "-req",
+                    "-in",
+                    str(csr),
+                    "-CA",
+                    str(ca_crt),
+                    "-CAkey",
+                    str(ca_key),
+                    "-set_serial",
+                    "0x" + secrets.token_hex(16),
+                    "-sha256",
+                    "-days",
+                    str(BROKER_LEAF_DAYS),
+                    "-extfile",
+                    str(ext),
+                    "-extensions",
+                    "v3_leaf",
+                    "-out",
+                    str(leaf_crt),
+                ],
+                capture=True,
+            )
+            names_file.write_text(names + "\n")
+            changed = True
+    os.chmod(leaf_key, 0o640)
+    for path in (leaf_crt, ca_crt, names_file):
+        os.chmod(path, 0o644)
+    if os.geteuid() == 0:
+        gid = grp.getgrnam("mosquitto").gr_gid
+        os.chown(leaf_key, 0, gid)
+        os.chown(ca_key, 0, 0)
+    if changed:
+        ctx.note(f"broker certificate issued by the local broker CA ({tls_dir})")
+    return changed
+
+
+@broker_task(
+    "mosquitto", "Mosquitto on loopback and the printer AP: TLS only, authenticated"
+)
+def t_mosquitto(ctx: Context) -> None:
+    """OPS-19 (T-08.2-01): the hardened local broker, its CA and certificate, and the weekly
+    renewal timer. ankerctl's login comes from its own config; the printer's from
+    --broker-printer-credentials (or the anonymous AP fallback). No secret is printed."""
+    st = _broker_state(ctx)
+    if st.printer_auth == "anonymous":
+        require_ap_firewall(ctx, st)
+    apt_install(ctx, ["mosquitto"])
+    save_broker_state(ctx, st)
+    ensure_broker_tls(ctx, st)
+    entries = []
+    creds = None if ctx.dry_run and os.geteuid() != 0 else ankerctl_broker_account(ctx)
+    if creds:
+        entries.append(creds)
+    else:
+        warn(
+            "no ankerctl account in its config yet: ankerctl cannot log in to the broker"
+        )
+    if st.printer_user and st.printer_password:
+        entries.append((st.printer_user, st.printer_password))
+    elif st.printer_auth == "password":
+        warn(
+            "no printer MQTT credentials (--broker-printer-credentials FILE): the printer "
+            "cannot log in until they are given (sprint 8.1 finds them)"
+        )
+    changed = False
+    # Rewritten (new salts) whenever a user or a password differs, a rotation included;
+    # each stored hash is checked against the current password, nothing is printed.
+    if ctx.dry_run or not passwd_is_current(_read_text(BROKER_PASSWD), entries):
+        changed = (
+            write_file(
+                ctx,
+                BROKER_PASSWD,
+                broker_passwd(entries),
+                mode=0o640,
+                owner="root:mosquitto",
+            )
+            or changed
+        )
+    changed = write_file(ctx, BROKER_ACL, broker_acl(), mode=0o644) or changed
+    changed = write_file(ctx, MOSQUITTO_CONF, mosquitto_conf(st), mode=0o644) or changed
+    drop_in_changed = write_file(ctx, MOSQUITTO_DROP_IN, mosquitto_drop_in())
+    if drop_in_changed:
+        systemd_reload(ctx)
+    systemd_enable(ctx, "mosquitto.service", now=False)
+    run(ctx, ["systemctl", "restart", "mosquitto.service"])
+    install_broker_renewal(ctx)
+    ctx.note(
+        f"Mosquitto on 127.0.0.1:{BROKER_PORT} and {st.ap_ip}:{BROKER_PORT} (TLS only)"
+    )
+    if changed:
+        info("ankerctl picks the broker up after ankerctl-env and ankerctl-service")
+
+
+def _read_text(path: Path) -> str | None:
+    try:
+        return path.read_text()
+    except FileNotFoundError:
+        return None
+
+
+@broker_task(
+    "printer-firewall", "ufw rules for the printer AP: its services only, no routing"
+)
+def t_printer_firewall(ctx: Context) -> None:
+    st = _broker_state(ctx)
+    check_ap_interface(st)  # never put the AP's denials on the uplink
+    low, high = ephemeral_port_range()
+    # A changed AP interface or subnet: remove the rules of the recorded one first (its SSH and
+    # catch-all denials would otherwise stay on an interface that may rejoin the home Wi-Fi),
+    # then record the new settings at once, so --cloud-broker removes the right rules.
+    try:
+        recorded = read_broker_state()
+    except PermissionError:
+        if not ctx.dry_run:
+            raise
+        recorded = {}
+    if recorded:
+        try:
+            old = resolve_broker_state(argparse.Namespace(), recorded)
+        except ValueError:
+            old = None
+        if old and (old.interface, old.network) != (st.interface, st.network):
+            info(f"removing the printer AP rules of {old.interface} ({old.network})")
+            if ctx.dry_run or have_cmd("ufw"):
+                for rule in printer_ap_ufw_rules(old, low, high):
+                    run(ctx, ["ufw", "delete"] + rule, check=False)
+            save_broker_state(ctx, st)
+    if not have_cmd("ufw") and not ctx.dry_run:
+        # Stage the AP rules now, not never: the later firewall task does not add them.
+        apt_install(ctx, ["ufw"], required=False)
+    if not have_cmd("ufw") and not ctx.dry_run:
+        if st.printer_auth == "anonymous":
+            raise TaskError(
+                "ufw is not installed: --broker-printer-auth anonymous needs the printer AP "
+                "firewall rules in force (install ufw, or give the printer a login)"
+            )
+        skip("ufw unavailable; skipping the printer AP rules")
+        return
+    rules = printer_ap_ufw_rules(st, low, high)
+    filtering = [r for r in rules if r[0] != "route"]
+    added = run(ctx, ["ufw", "show", "added"], capture=True, check=False) or ""
+    if any(line.startswith("ufw ") for line in added.splitlines()):
+        # Ahead of every existing rule (the firewall task's global SSH/HTTPS allows), in order:
+        # inserting at 1 in reverse leaves them in the order printer_ap_ufw_rules lists them.
+        for rule in reversed(filtering):
+            run(ctx, ["ufw", "insert", "1"] + rule, check=True)
+    else:  # ufw cannot insert into an empty rule list
+        for rule in filtering:
+            run(ctx, ["ufw"] + rule, check=True)
+    for rule in rules:
+        if rule[0] == "route":
+            run(ctx, ["ufw"] + rule, check=True)
+    forward = Path("/proc/sys/net/ipv4/ip_forward")
+    try:
+        if forward.read_text().strip() == "1":
+            warn(
+                "IPv4 forwarding is on (Tailscale subnet router or exit node?): the printer "
+                "still gets no route from DHCP, and the ufw route rules deny it"
+            )
+    except OSError:
+        pass
+    ctx.note(
+        f"ufw: printer AP {st.network} on {st.interface} may reach DNS, DHCP, NTP, MQTT, PPPP"
+    )
+    if ctx.enable_firewall:
+        # No SSH rule of its own (a global allow would open SSH on the AP too). ufw is enabled
+        # here only once the firewall task's SSH rule exists; on a fresh host that task runs
+        # later in the same run, allows SSH and enables ufw itself, so nothing locks you out.
+        if ctx.dry_run:
+            info("would enable ufw if the firewall task's SSH rule exists")
+        elif re.search(r"^ufw allow .*\b22(/tcp)?\b", added, re.MULTILINE):
+            if confirm(
+                ctx, "Enable ufw now? (SSH is allowed by the firewall task's rule)"
+            ):
+                run(ctx, ["ufw", "--force", "enable"], check=False)
+        else:
+            warn(
+                "no SSH allow rule yet: ufw is left for the firewall task to enable (it allows "
+                "SSH first); run it with --enable-firewall if it is not part of this run"
+            )
+    elif not ufw_active(ctx):
+        warn(
+            "printer AP rules staged but ufw not enabled -- pass --enable-firewall to activate"
+        )
+
+
+def install_broker_renewal(ctx: Context) -> None:
+    """Weekly timer renewing the broker certificate within 30 days of expiry."""
+    write_file(
+        ctx, LAN_RENEW_SCRIPT, Path(__file__).read_text(), mode=0o755, owner="root:root"
+    )
+    service = f"""\
+[Unit]
+Description=Renew the ankerctl local broker certificate
+After=mosquitto.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 {LAN_RENEW_SCRIPT} --yes --renew-broker-cert
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths={BROKER_TLS_DIR} {BROKER_STATE_DIR}
+"""
+    timer = """\
+[Unit]
+Description=Weekly check of the ankerctl local broker certificate
+
+[Timer]
+OnCalendar=weekly
+RandomizedDelaySec=6h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+"""
+    changed = write_file(ctx, BROKER_RENEW_SERVICE, service)
+    changed = write_file(ctx, BROKER_RENEW_TIMER, timer) or changed
+    if changed:
+        systemd_reload(ctx)
+    # Always: --cloud-broker disables the timer, and a switch back must enable it again even
+    # when the unit files did not change.
+    systemd_enable(ctx, BROKER_RENEW_TIMER.name)
+
+
+def renew_broker_cert(ctx: Context) -> int:
+    """--renew-broker-cert: reissue the broker certificate if due, then restart Mosquitto."""
+    try:
+        recorded = read_broker_state()
+    except PermissionError:
+        err("--renew-broker-cert needs root")
+        return 1
+    if not recorded:
+        info("no local broker recorded: nothing to renew")
+        return 0
+    try:
+        st = resolve_broker_state(argparse.Namespace(), recorded)
+        changed = ensure_broker_tls(ctx, st)
+    except (ValueError, TaskError) as exc:
+        err(str(exc))
+        return 1
+    if not changed:
+        info("broker certificate still valid for more than 30 days")
+        return 0
+    try:
+        run(ctx, ["systemctl", "restart", "mosquitto.service"], check=True)
+    except TaskError as exc:
+        err(f"Mosquitto did not restart with the new certificate: {exc}")
+        return 1
+    ok("broker certificate renewed; Mosquitto restarted")
+    return 0
+
+
+def t_cloud_broker(ctx: Context) -> None:
+    """--cloud-broker: stop and disable the local broker stack; keep its files and state so
+    --local-broker can bring it back. ankerctl-env and ankerctl-service then run for cloud."""
+    for unit in ("mosquitto.service", DNSMASQ_UNIT.name, BROKER_RENEW_TIMER.name):
+        run(ctx, ["systemctl", "disable", "--now", unit], check=False)
+    if ctx.dry_run or NM_AP_KEYFILE.exists():
+        run(
+            ctx,
+            [
+                "nmcli",
+                "connection",
+                "modify",
+                NM_AP_NAME,
+                "connection.autoconnect",
+                "no",
+            ],
+            check=False,
+        )
+        run(ctx, ["nmcli", "connection", "down", NM_AP_NAME], check=False)
+        info(f"{NM_AP_NAME} is down: wlan0 may rejoin its previous Wi-Fi network")
+    if ctx.dry_run or CHRONY_DROP_IN.exists():
+        if not ctx.dry_run:
+            CHRONY_DROP_IN.unlink(missing_ok=True)
+        run(ctx, ["systemctl", "restart", "chrony.service"], check=False)
+    try:
+        recorded = read_broker_state()
+    except PermissionError:
+        recorded = {}
+    if recorded and (ctx.dry_run or have_cmd("ufw")):
+        st = resolve_broker_state(argparse.Namespace(), recorded)
+        low, high = ephemeral_port_range()
+        for rule in printer_ap_ufw_rules(st, low, high):
+            run(ctx, ["ufw", "delete"] + rule, check=False)
+    warn(
+        "the printer must rejoin your home Wi-Fi now (printer screen or the Anker app); "
+        "until it does, neither the cloud nor ankerctl reaches it"
+    )
+    ctx.note("local broker stopped and disabled; ankerctl uses Anker's cloud broker")
+
+
+#: Execution order: the AP rules are in place before the AP and the broker's AP listener exist.
+BROKER_TASKS = {
+    name: BROKER_TASKS[name]
+    for name in (
+        "printer-firewall",
+        "printer-ap",
+        "printer-dns",
+        "printer-time",
+        "mosquitto",
+    )
+}
+
+
+CLOUD_BROKER_TASK = Task(
+    name="cloud-broker",
+    summary="Stop the local broker stack and the printer AP (switch back to the cloud)",
+    func=t_cloud_broker,
+)
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
@@ -2964,7 +4366,84 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         action="store_true",
         help="drop the disk limits recorded in /etc/ankerctl.env (ankerctl's defaults apply)",
     )
+    broker = p.add_argument_group(
+        "local MQTT broker (opt-in, ADR 0011; settings recorded root-only in "
+        f"{BROKER_STATE_FILE} and kept on later runs)"
+    )
+    mode = broker.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--local-broker",
+        action="store_true",
+        help="add the printer-ap, printer-dns, printer-time, mosquitto and printer-firewall "
+        "tasks (before ankerctl-env) and point ankerctl at the local broker",
+    )
+    mode.add_argument(
+        "--cloud-broker",
+        action="store_true",
+        help="switch back in one step: stop and disable the local broker stack and the "
+        "printer AP, and re-render and restart ankerctl for Anker's cloud broker",
+    )
+    broker.add_argument(
+        "--renew-broker-cert",
+        action="store_true",
+        help="only renew the local broker certificate if it is due (used by the weekly timer)",
+    )
+    broker.add_argument(
+        "--printer-ap-interface",
+        metavar="IFACE",
+        help="Wi-Fi interface for the printer AP (default: wlan0); never the uplink",
+    )
+    broker.add_argument(
+        "--printer-ap-address",
+        metavar="ADDR/PREFIX",
+        help=f"the Pi's address on the printer AP (default: {DEFAULT_AP_ADDRESS})",
+    )
+    broker.add_argument(
+        "--printer-ap-ssid", metavar="SSID", help=f"default: {DEFAULT_AP_SSID}"
+    )
+    broker.add_argument(
+        "--printer-ap-channel",
+        metavar="1-11",
+        help=f"2.4 GHz channel (default: {DEFAULT_AP_CHANNEL})",
+    )
+    broker.add_argument(
+        "--printer-ap-psk-file",
+        metavar="FILE",
+        type=Path,
+        help="read the WPA2 passphrase from FILE (default: generated once; never printed)",
+    )
+    broker.add_argument(
+        "--printer-mac",
+        metavar="MAC",
+        help="reserve the first DHCP address of the AP for the printer's MAC",
+    )
+    broker.add_argument(
+        "--broker-printer-credentials",
+        metavar="FILE",
+        type=Path,
+        help="FILE holds the printer's MQTT login as one line username:password (found in "
+        "sprint 8.1); copied into the root-only state, never printed",
+    )
+    broker.add_argument(
+        "--broker-printer-auth",
+        choices=("password", "anonymous"),
+        default=None,
+        help="how the printer logs in to the broker: password (default) or anonymous on the "
+        "AP listener only (the T-08.1-03 fallback if its credentials cannot be found)",
+    )
     return p.parse_args(argv)
+
+
+BROKER_OPTIONS = (
+    "printer_ap_interface",
+    "printer_ap_address",
+    "printer_ap_ssid",
+    "printer_ap_channel",
+    "printer_ap_psk_file",
+    "printer_mac",
+    "broker_printer_credentials",
+    "broker_printer_auth",
+)
 
 
 #: Command-line option (argparse dest) for each disk-limit variable.
@@ -2989,23 +4468,43 @@ def disk_quotas_from_args(args: argparse.Namespace) -> dict[str, str]:
 
 
 def select_tasks(args: argparse.Namespace) -> list[Task]:
-    """Resolve --only/--skip into an ordered task list, validating names."""
+    """Resolve --only/--skip into an ordered task list, validating names.
+
+    The local broker tasks are not in the default list: --local-broker inserts them ahead of
+    ankerctl-env (which then points ankerctl at the broker), and --only may name them only
+    together with --local-broker.
+    """
+    local = getattr(args, "local_broker", False)
+    registry = dict(TASKS)
     names = list(TASKS)
+    if local:
+        registry.update(BROKER_TASKS)
+        # The firewall task moves ahead of the group: it allows SSH (and enables ufw with
+        # --enable-firewall) before the AP exists and before mosquitto checks the firewall.
+        names.remove("firewall")
+        at = names.index("ankerctl-env")
+        names[at:at] = ["firewall", *BROKER_TASKS]
+
+    def check(requested) -> None:
+        unknown = [n for n in requested if n not in registry]
+        if unknown:
+            hint = (
+                " (the local broker tasks need --local-broker)"
+                if any(n in BROKER_TASKS for n in unknown)
+                else ""
+            )
+            err(f"unknown task(s): {', '.join(unknown)}{hint}")
+            sys.exit(2)
+
     if args.only:
         requested = [n.strip() for n in args.only.split(",") if n.strip()]
-        unknown = [n for n in requested if n not in TASKS]
-        if unknown:
-            err(f"unknown task(s): {', '.join(unknown)}")
-            sys.exit(2)
+        check(requested)
         names = [n for n in names if n in requested]
     if args.skip:
         excluded = {n.strip() for n in args.skip.split(",") if n.strip()}
-        unknown = [n for n in excluded if n not in TASKS]
-        if unknown:
-            err(f"unknown task(s): {', '.join(unknown)}")
-            sys.exit(2)
+        check(excluded)
         names = [n for n in names if n not in excluded]
-    return [TASKS[n] for n in names]
+    return [registry[n] for n in names]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -3015,7 +4514,45 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{C.BOLD}Available tasks (execution order):{C.OFF}")
         for name, t in TASKS.items():
             print(f"  {name:<18} {t.summary}")
+        if args.local_broker:
+            print(
+                f"{C.BOLD}With --local-broker (before ankerctl-env, after the firewall task, "
+                f"which moves ahead of them):{C.OFF}"
+            )
+            for name, t in BROKER_TASKS.items():
+                print(f"  {name:<18} {t.summary}")
         return 0
+
+    if args.renew_broker_cert:
+        if not args.dry_run and os.geteuid() != 0:
+            err("--renew-broker-cert needs root")
+            return 1
+        return renew_broker_cert(Context(dry_run=args.dry_run, assume_yes=True))
+
+    given_broker_options = [o for o in BROKER_OPTIONS if getattr(args, o) is not None]
+    if given_broker_options and not args.local_broker:
+        err("the printer AP and broker options need --local-broker")
+        return 2
+    if args.cloud_broker and (args.only or args.skip):
+        err("--cloud-broker runs its own fixed steps; drop --only/--skip")
+        return 2
+    broker_state = None
+    if args.local_broker:
+        try:
+            recorded_broker = read_broker_state()
+        except PermissionError:
+            if not args.dry_run:
+                raise
+            warn(
+                f"cannot read {BROKER_STATE_FILE} without root: previewing with defaults"
+            )
+            recorded_broker = {}
+        try:
+            broker_state = resolve_broker_state(args, recorded_broker)
+        except (OSError, ValueError) as exc:
+            # The message names the option or file, never a passphrase or password.
+            err(str(exc))
+            return 2
 
     if args.renew_lan_cert:
         if not args.dry_run and os.geteuid() != 0:
@@ -3068,9 +4605,15 @@ def main(argv: list[str] | None = None) -> int:
         ankerctl_ref=args.ankerctl_ref,
         disk_quotas=disk_quotas,
         clear_disk_quotas=args.no_disk_quotas,
+        local_broker=args.local_broker,
+        cloud_broker=args.cloud_broker,
+        broker=broker_state,
     )
 
-    tasks = select_tasks(args)
+    if args.cloud_broker:
+        tasks = [CLOUD_BROKER_TASK, TASKS["ankerctl-env"], TASKS["ankerctl-service"]]
+    else:
+        tasks = select_tasks(args)
     needs_root = any(t.needs_root for t in tasks)
     if needs_root and not ctx.dry_run and os.geteuid() != 0:
         err("this run needs root; re-run with sudo, or use --dry-run")
