@@ -89,7 +89,7 @@ recorded settings stay, so `--local-broker` restores the same AP and CA.
 | `--cloud-broker` | off | switch back to Anker's cloud broker in one step (see above); not with `--only`/`--skip` |
 | `--printer-ap-interface IFACE` | recorded, else `wlan0` | the AP's Wi-Fi interface; never the uplink |
 | `--printer-ap-address ADDR/PREFIX` | recorded, else `10.207.0.1/24` | the Pi's address on the AP; a private network from /16 to /28 |
-| `--printer-ap-ssid SSID`, `--printer-ap-channel 1-11` | recorded, else `ankerctl-printer` and 6 | the AP's name and 2.4 GHz channel |
+| `--printer-ap-ssid SSID`, `--printer-ap-channel 1-11` | recorded, else `ankerctl-printer` and 6 | the AP's name (printable ASCII, no backslash or semicolon) and 2.4 GHz channel |
 | `--printer-ap-psk-file FILE` | recorded, else generated | the WPA2 passphrase (8 to 63 characters), read from a file so it never lands in `ps` or shell history |
 | `--printer-mac MAC` | recorded, else none | reserve the first DHCP address for the printer, so ankerctl's saved address stays valid |
 | `--broker-printer-credentials FILE` | recorded, else none | the printer's MQTT login, one line `username:password` (found in sprint 8.1) |

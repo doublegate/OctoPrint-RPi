@@ -2937,9 +2937,41 @@ def validate_ssid(value: str) -> str:
     """A printable-ASCII SSID of 1 to 32 bytes (no leading/trailing space)."""
     if not value or len(value) > 32 or value != value.strip():
         raise ValueError("--printer-ap-ssid takes 1 to 32 characters, no outer spaces")
-    if not all(" " <= ch <= "~" for ch in value):
-        raise ValueError("--printer-ap-ssid takes printable ASCII only")
+    if not all(" " <= ch <= "~" for ch in value) or set(value) & set("\\;"):
+        raise ValueError(
+            "--printer-ap-ssid takes printable ASCII only, without backslash or semicolon"
+        )
     return value
+
+
+def glib_keyfile_escape(value: str) -> str:
+    """A string value in GLib keyfile syntax (NetworkManager's keyfiles): backslash, a leading
+    space and control characters escaped, so the reader returns exactly `value`."""
+    out = (
+        value.replace("\\", "\\\\")
+        .replace("\n", "\\n")
+        .replace("\t", "\\t")
+        .replace("\r", "\\r")
+    )
+    return "\\s" + out[1:] if out.startswith(" ") else out
+
+
+def glib_keyfile_unescape(text: str) -> str:
+    """The inverse of glib_keyfile_escape (GLib's g_key_file_parse_value_as_string)."""
+    out, i = [], 0
+    while i < len(text):
+        ch = text[i]
+        if ch == "\\" and i + 1 < len(text):
+            out.append(
+                {"s": " ", "n": "\n", "t": "\t", "r": "\r", "\\": "\\"}.get(
+                    text[i + 1], ""
+                )
+            )
+            i += 2
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
 
 
 def validate_psk(value: str) -> str:
@@ -3151,7 +3183,7 @@ proto=rsn
 pairwise=ccmp
 group=ccmp
 pmf=1
-psk={st.psk}
+psk={glib_keyfile_escape(st.psk)}
 
 [ipv4]
 method=manual
@@ -3966,6 +3998,9 @@ def _read_text(path: Path) -> str | None:
 )
 def t_printer_firewall(ctx: Context) -> None:
     st = _broker_state(ctx)
+    if not have_cmd("ufw") and not ctx.dry_run:
+        # Stage the AP rules now, not never: the later firewall task does not add them.
+        apt_install(ctx, ["ufw"], required=False)
     if not have_cmd("ufw") and not ctx.dry_run:
         if st.printer_auth == "anonymous":
             raise TaskError(

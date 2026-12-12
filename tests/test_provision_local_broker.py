@@ -1119,3 +1119,48 @@ def test_switching_back_to_local_re_enables_the_renewal_timer(
         "--now",
         prov.BROKER_RENEW_TIMER.name,
     ] in calls
+
+
+@pytest.mark.parametrize(
+    "psk", ["abcdefgh\\s123", " leading-space", "back\\\\slash x", "plain-passphrase"]
+)
+def test_the_ap_passphrase_survives_keyfile_escaping(prov, psk):
+    """Codex review of #36: GLib keyfile escapes (\\s, \\\\, a leading space) must not change
+    the passphrase NetworkManager reads."""
+    text = prov.nm_ap_keyfile(_state(prov, psk=prov.validate_psk(psk)))
+    line = next(x for x in text.splitlines() if x.startswith("psk="))
+    assert prov.glib_keyfile_unescape(line[len("psk=") :]) == psk
+    try:
+        import gi
+
+        gi.require_version("GLib", "2.0")
+        from gi.repository import GLib
+    except (ImportError, ValueError):
+        return
+    kf = GLib.KeyFile()
+    kf.load_from_data(text, len(text.encode()), GLib.KeyFileFlags.NONE)
+    assert kf.get_string("wifi-security", "psk") == psk  # the real GLib reader
+
+
+def test_ssids_that_keyfiles_would_misread_are_refused(prov):
+    with pytest.raises(ValueError):
+        prov.validate_ssid("semi;colon")
+    with pytest.raises(ValueError):
+        prov.validate_ssid("back\\slash")
+
+
+def test_the_firewall_task_installs_ufw_first(prov, monkeypatch, files):
+    """Codex review of #36: without ufw, stage the AP rules after installing it, not never."""
+    present = {"ufw": False}
+    monkeypatch.setattr(prov, "have_cmd", lambda name: present.get(name, True))
+    installed = []
+
+    def fake_install(ctx, pkgs, **kw):
+        installed.extend(pkgs)
+        present["ufw"] = True
+
+    monkeypatch.setattr(prov, "apt_install", fake_install)
+    calls = _record(prov, monkeypatch)
+    prov.t_printer_firewall(prov.Context(assume_yes=True, broker=_state(prov)))
+    assert installed == ["ufw"]
+    assert any(c[:1] == ["ufw"] and "ankerctl printer-ap mqtt" in c for c in calls)

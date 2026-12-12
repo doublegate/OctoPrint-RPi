@@ -37,7 +37,9 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
     `mosquitto` and fails without ufw in that mode; on the AP interface SSH and everything
     but the printer's services are denied ahead of the global SSH/HTTPS allows, and the task
     adds no SSH rule of its own (`--enable-firewall` there needs the `firewall` task's SSH
-    rule); the certificate timer is re-enabled when switching back to the local broker.
+    rule); the certificate timer is re-enabled when switching back to the local broker; `printer-firewall`
+    installs ufw when it is missing; the AP passphrase is written with keyfile escaping (and
+    SSIDs with a backslash or semicolon are refused), so NetworkManager reads it unchanged.
   - `--cloud-broker` switches back in one step: stops and disables the stack, takes the AP down,
     removes the AP rules and re-renders ankerctl for the cloud.
   - Options: `--printer-ap-interface`, `--printer-ap-address`, `--printer-ap-ssid`,
