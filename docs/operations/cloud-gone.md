@@ -37,8 +37,8 @@ Since ankerctl 1.12.0, requests that need the broker answer 503 ("MQTT unavailab
 5 seconds instead of hanging, and an upload with "print" asks you to upload without printing
 and start the print on the printer
 ([Django1982#133](https://github.com/Django1982/ankermake-m5-protocol/issues/133)).
-The printer itself also talks to Anker's broker; full independence needs a local broker,
-planned for v1.18.0.
+The printer itself also talks to Anker's broker; full independence needs a local broker:
+v1.18.0 adds one, opt-in ([Local MQTT broker](local-mqtt-broker.md)).
 
 ## Set up a new or rebuilt host without the cloud
 

@@ -13,6 +13,7 @@ Runbooks for keeping the Pi healthy. Every change to the host goes through the
 | [Disk space](disk-space.md) | limiting the G-code archive and timelapses on the SD card |
 | [Backup and restore](backup-and-restore.md) | before an upgrade, or after losing the SD card |
 | [The AnkerMake cloud is gone](cloud-gone.md) | the cloud is down for good, or the account stops working |
+| [Local MQTT broker](local-mqtt-broker.md) | running the printer without Anker's cloud broker (opt-in), or switching back |
 | [Upgrades and rollback](upgrades.md) | updating ankerctl, OctoPrint, the OS or this repository's scripts |
 | [Troubleshooting](troubleshooting.md) | something is not working |
 

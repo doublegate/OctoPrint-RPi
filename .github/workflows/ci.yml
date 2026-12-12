@@ -42,7 +42,15 @@ jobs:
       - run: ruff format --check --target-version py39 deploy/provision_ankerctl_host.py deploy/pi_state_transplant.py
       - run: ruff check scripts tests
       - run: ruff format --check scripts tests
+      # The local broker tests check the rendered configs with the real tools (dnsmasq --test,
+      # chronyd -p, a running Mosquitto with TLS logins); here they fail instead of skipping.
+      - name: Install the config validators
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends dnsmasq-base chrony mosquitto mosquitto-clients
       - name: Tests (provisioning and state-transplant scripts)
+        env:
+          ANKERCTL_TEST_REQUIRE_TOOLS: "1"
         run: |
           gpg --version >/dev/null  # the transplant tests skip without gpg; fail loudly instead
           python -m pip install "pytest==${PYTEST_VERSION}"

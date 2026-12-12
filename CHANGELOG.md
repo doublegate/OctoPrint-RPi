@@ -8,6 +8,43 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ## [Unreleased]
 
+### Added
+
+- **Local MQTT broker, opt-in** (phase 8; T-08.1-02, T-08.2-01, T-08.2-04, T-08.3-02): the
+  printer and ankerctl can use a Mosquitto broker on the Pi instead of Anker's cloud broker.
+  Off by default: without the new flags the provisioning script renders exactly what v1.17.0
+  rendered (the task list and `/etc/ankerctl.env` are compared with golden copies in the tests).
+  The release stays held until the printer session of sprint 8.1 confirms the M5 accepts it.
+  - [ADR 0011](docs/design/adr/0011-printer-access-point-for-the-local-broker.md): the DNS
+    redirect lives on a Pi-hosted access point for the printer only (the Pi's `wlan0`), not on
+    the home router, where a household-wide record would also redirect the Anker app.
+  - `--local-broker` adds five tasks ahead of `ankerctl-env`: `printer-ap` (NetworkManager AP,
+    WPA2-PSK with CCMP, manual IPv4 on `10.207.0.1/24` by default, no NAT or forwarding; refuses
+    the uplink interface), `printer-dns` (dnsmasq on the AP only: DHCP without a router, Anker's
+    MQTT names and the printer's NTP names to the Pi, NXDOMAIN for everything else),
+    `printer-time` (chrony for the AP subnet only; it replaces systemd-timesyncd), `mosquitto`
+    (OPS-19: TLS-only listeners on loopback and the AP address, no anonymous clients, PBKDF2
+    password file, topic ACL, a local CA and a 397-day broker certificate renewed by a weekly
+    timer) and `printer-firewall` (ufw rules on `wlan0`, routing denied). ankerctl gets
+    `ANKERCTL_MQTT_BROKER=local`, `ANKERCTL_MQTT_HOST`, `ANKERCTL_MQTT_PORT` and
+    `ANKERCTL_MQTT_CA_CERT`.
+  - `--cloud-broker` switches back in one step: stops and disables the stack, takes the AP down,
+    removes the AP rules and re-renders ankerctl for the cloud.
+  - Options: `--printer-ap-interface`, `--printer-ap-address`, `--printer-ap-ssid`,
+    `--printer-ap-channel`, `--printer-ap-psk-file`, `--printer-mac`,
+    `--broker-printer-credentials`, `--broker-printer-auth password|anonymous`,
+    `--renew-broker-cert`. Recorded root-only in `/etc/ankerctl-broker/state.env` and kept on
+    later runs. The AP passphrase and every login are never printed or put on a command line.
+  - [Local MQTT broker](docs/operations/local-mqtt-broker.md): architecture, switch-over and
+    switch-back runbooks, what is verified and what waits for the printer, troubleshooting.
+  - CI installs dnsmasq, chrony and Mosquitto so the tests check the rendered configs with the
+    real tools (`dnsmasq --test`, `chronyd -p`, a running Mosquitto with TLS logins).
+
+### Changed
+
+- The LAN certificate timer's removal keeps the shared root-owned script copy while the broker
+  certificate timer still uses it.
+
 ## [1.17.0] - 2026-12-12
 
 Paired with [ankerctl 1.17.0](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.17.0), the operations release (phase 7): a production web server

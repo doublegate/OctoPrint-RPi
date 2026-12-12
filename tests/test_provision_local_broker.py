@@ -1,0 +1,866 @@
+"""Tests for the opt-in local MQTT broker (phase 8, ADR 0011): the printer AP, its DNS/DHCP and
+time, Mosquitto, the AP firewall rules, the ankerctl env lines and the one-step switch-back.
+
+The default run must not change at all: the task list and /etc/ankerctl.env are compared with
+golden copies captured from v1.17.0. Rendered configs are checked as text and, where the tool
+is installed locally, by the tool itself (dnsmasq --test, chronyd -p, a real Mosquitto with
+TLS and password logins). No root, apt, systemd or network access is needed.
+"""
+
+import argparse
+import configparser
+import contextlib
+import importlib.util
+import io
+import ipaddress
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import time
+import types
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "deploy" / "provision_ankerctl_host.py"
+GOLDEN = Path(__file__).resolve().parent / "golden"
+BROKER_TASK_NAMES = [
+    "printer-ap",
+    "printer-dns",
+    "printer-time",
+    "mosquitto",
+    "printer-firewall",
+]
+
+
+def _tool(name):
+    """`name` on PATH or in /usr/sbin (where Debian and Ubuntu install the daemons)."""
+    found = shutil.which(name)
+    if not found and os.access(f"/usr/sbin/{name}", os.X_OK):
+        found = f"/usr/sbin/{name}"
+    return found
+
+
+def _missing(tool):
+    """Skip without the tool, unless CI asks for every validator (then fail loudly)."""
+    if os.environ.get("ANKERCTL_TEST_REQUIRE_TOOLS") == "1":
+        pytest.fail(f"{tool} is required here (ANKERCTL_TEST_REQUIRE_TOOLS=1)")
+    pytest.skip(f"{tool} not installed")
+
+
+@pytest.fixture(scope="module")
+def prov():
+    spec = importlib.util.spec_from_file_location("provision_local_broker", SCRIPT)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    yield module
+    sys.modules.pop(spec.name, None)
+
+
+def _args(prov, argv):
+    return prov.parse_args(argv)
+
+
+def _state(prov, **kw):
+    kw.setdefault("psk", "test-passphrase-1")
+    return prov.BrokerState(**kw)
+
+
+@pytest.fixture
+def env(prov, monkeypatch, tmp_path):
+    """t_ankerctl_env writing to a temporary file with fixed secrets (the golden's)."""
+    path = tmp_path / "ankerctl.env"
+    path.write_text(
+        "FLASK_SECRET_KEY=golden-flask-secret\nANKERCTL_API_KEY=golden-api-key\n"
+    )
+    monkeypatch.setattr(prov, "ENV_FILE", path)
+
+    def fake_write(ctx, target, content, **kw):
+        if target.exists() and target.read_text() == content:
+            return False
+        target.write_text(content)
+        return True
+
+    monkeypatch.setattr(prov, "write_file", fake_write)
+    monkeypatch.setattr(prov, "ensure_service_dir", lambda ctx, p: None)
+
+    def run_task(**kw):
+        with contextlib.redirect_stdout(io.StringIO()):
+            prov.t_ankerctl_env(
+                prov.Context(
+                    assume_yes=True, captures_dir=Path("/srv/golden/captures"), **kw
+                )
+            )
+        return path.read_text()
+
+    return run_task
+
+
+# --- The default run does not change ----------------------------------------------------------
+
+
+def test_the_default_task_list_is_unchanged(prov, capsys):
+    assert prov.main(["--list"]) == 0
+    assert capsys.readouterr().out == (GOLDEN / "task-list.default").read_text()
+    assert not set(BROKER_TASK_NAMES) & set(prov.TASKS)
+
+
+def test_the_default_selection_has_no_broker_task(prov):
+    names = [t.name for t in prov.select_tasks(_args(prov, []))]
+    assert names == list(prov.TASKS)
+
+
+def test_the_default_env_file_is_byte_identical_to_v1_17(env):
+    assert env() == (GOLDEN / "ankerctl.env.default").read_text()
+
+
+def test_the_default_env_has_no_broker_setting(env):
+    assert "ANKERCTL_MQTT" not in env()
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["--printer-ap-ssid", "x"],
+        ["--printer-mac", "02:00:00:00:00:01"],
+        ["--broker-printer-auth", "anonymous"],
+    ],
+)
+def test_broker_options_need_local_broker(prov, monkeypatch, argv):
+    ran = []
+    monkeypatch.setattr(prov, "select_tasks", lambda args: ran.append(args) or [])
+    assert prov.main(["--dry-run", *argv]) == 2
+    assert ran == []
+
+
+def test_only_cannot_name_a_broker_task_without_local_broker(prov, capsys):
+    with pytest.raises(SystemExit) as exc:
+        prov.select_tasks(_args(prov, ["--only", "mosquitto"]))
+    assert exc.value.code == 2
+    assert "--local-broker" in capsys.readouterr().err
+
+
+def test_local_and_cloud_broker_are_exclusive(prov):
+    with pytest.raises(SystemExit):
+        _args(prov, ["--local-broker", "--cloud-broker"])
+
+
+# --- Task selection with --local-broker -------------------------------------------------------
+
+
+def test_local_broker_inserts_its_tasks_before_ankerctl_env(prov):
+    names = [t.name for t in prov.select_tasks(_args(prov, ["--local-broker"]))]
+    at = names.index("ankerctl-env")
+    assert names[at - len(BROKER_TASK_NAMES) : at] == BROKER_TASK_NAMES
+    assert [n for n in names if n not in BROKER_TASK_NAMES] == list(prov.TASKS)
+
+
+def test_only_selects_broker_tasks_with_local_broker(prov):
+    args = _args(
+        prov, ["--local-broker", "--only", "mosquitto,ankerctl-env,printer-ap"]
+    )
+    assert [t.name for t in prov.select_tasks(args)] == [
+        "printer-ap",
+        "mosquitto",
+        "ankerctl-env",
+    ]
+
+
+def test_list_with_local_broker_names_the_opt_in_tasks(prov, capsys):
+    assert prov.main(["--list", "--local-broker"]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith((GOLDEN / "task-list.default").read_text())
+    for name in BROKER_TASK_NAMES:
+        assert f"  {name} " in out
+
+
+def test_cloud_broker_runs_its_fixed_steps(prov, monkeypatch):
+    seen = []
+    monkeypatch.setattr(prov.os, "geteuid", lambda: 0)
+
+    def fake_func(name):
+        return lambda ctx: seen.append((name, ctx.cloud_broker))
+
+    monkeypatch.setattr(
+        prov,
+        "CLOUD_BROKER_TASK",
+        prov.Task("cloud-broker", "s", fake_func("cloud-broker")),
+    )
+    for name in ("ankerctl-env", "ankerctl-service"):
+        monkeypatch.setitem(prov.TASKS, name, prov.Task(name, "s", fake_func(name)))
+    assert prov.main(["--cloud-broker", "--yes"]) == 0
+    assert seen == [
+        ("cloud-broker", True),
+        ("ankerctl-env", True),
+        ("ankerctl-service", True),
+    ]
+
+
+def test_cloud_broker_refuses_only_and_skip(prov):
+    assert prov.main(["--cloud-broker", "--dry-run", "--only", "caddy"]) == 2
+    assert prov.main(["--cloud-broker", "--dry-run", "--skip", "caddy"]) == 2
+
+
+# --- ankerctl env lines -----------------------------------------------------------------------
+
+
+def _set_lines(text):
+    return dict(
+        line.split("=", 1)
+        for line in text.splitlines()
+        if line and not line.startswith("#") and "=" in line
+    )
+
+
+def test_local_broker_renders_the_broker_settings(prov, env):
+    values = _set_lines(env(local_broker=True))
+    assert values["ANKERCTL_MQTT_BROKER"] == "local"
+    assert values["ANKERCTL_MQTT_HOST"] == "127.0.0.1"
+    assert values["ANKERCTL_MQTT_PORT"] == "8789"
+    assert values["ANKERCTL_MQTT_CA_CERT"] == str(prov.BROKER_CA_CERT)
+    assert set(prov.BROKER_ENV_KEYS) <= set(values)
+
+
+def test_the_broker_setting_is_kept_on_a_rerun_and_dropped_by_cloud_broker(env):
+    env(local_broker=True)
+    assert _set_lines(env())["ANKERCTL_MQTT_BROKER"] == "local"
+    back = env(cloud_broker=True)
+    assert back == (GOLDEN / "ankerctl.env.default").read_text()
+
+
+def test_the_broker_block_changes_nothing_else(env):
+    local = env(local_broker=True).splitlines()
+    default = (GOLDEN / "ankerctl.env.default").read_text().splitlines()
+    added = [line for line in local if line not in default]
+    assert all(line == "" or line.startswith(("#", "ANKERCTL_MQTT_")) for line in added)
+    assert [line for line in default if line not in local] == []
+
+
+# --- Validation and recorded settings ---------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "8.8.8.1/24",
+        "10.207.0.0/24",
+        "10.207.0.255/24",
+        "10.0.0.1/8",
+        "10.1.1.1/30",
+        "x",
+    ],
+)
+def test_bad_ap_addresses_are_refused(prov, value):
+    with pytest.raises(ValueError):
+        prov.validate_ap_address(value)
+
+
+def test_the_default_ap_address_is_valid(prov):
+    iface = prov.validate_ap_address(prov.DEFAULT_AP_ADDRESS)
+    assert iface.network.prefixlen == 24 and iface.network.is_private
+
+
+@pytest.mark.parametrize("bad", ["", " lead", "x" * 33, "tab\there"])
+def test_bad_ssids_are_refused(prov, bad):
+    with pytest.raises(ValueError):
+        prov.validate_ssid(bad)
+
+
+@pytest.mark.parametrize("bad", ["short", "x" * 64, "café-café-x"])
+def test_bad_passphrases_are_refused_without_echo(prov, bad):
+    with pytest.raises(ValueError) as exc:
+        prov.validate_psk(bad)
+    assert bad not in str(exc.value)
+
+
+@pytest.mark.parametrize("bad", [0, 12, 14, "six"])
+def test_channels_are_2_4_ghz_everywhere(prov, bad):
+    with pytest.raises(ValueError):
+        prov.validate_channel(bad)
+
+
+def test_mac_addresses_are_normalised(prov):
+    assert prov.validate_mac("02-AB-00-00-00-01") == "02:ab:00:00:00:01"
+    with pytest.raises(ValueError):
+        prov.validate_mac("02:ab:00:00:00")
+
+
+@pytest.mark.parametrize(
+    "text", ["nocolon", ":pw", "user:", "us er:pw", "a:b\nc:d", "user:p\x01w"]
+)
+def test_bad_printer_credentials_are_refused_without_echo(prov, text):
+    with pytest.raises(ValueError) as exc:
+        prov.validate_mqtt_credentials(text)
+    assert "pw" not in str(exc.value)
+
+
+def test_generated_passphrases_are_valid_and_unambiguous(prov):
+    psk = prov.generate_psk()
+    assert prov.validate_psk(psk) == psk and len(psk) == 20
+    assert not set(psk) & set("0O1lI")
+
+
+def test_resolution_prefers_flags_then_recorded_then_defaults(prov, tmp_path):
+    recorded = prov.parse_broker_state(
+        prov.render_broker_state(
+            _state(
+                prov,
+                ssid="recorded-ssid",
+                channel=11,
+                psk="recorded-passphrase",
+                printer_user="printer-user",
+                printer_password="printer:pass",
+            )
+        )
+    )
+    st = prov.resolve_broker_state(
+        _args(prov, ["--local-broker", "--printer-ap-ssid", "flag-ssid"]), recorded
+    )
+    assert (st.ssid, st.channel, st.psk) == ("flag-ssid", 11, "recorded-passphrase")
+    assert (st.printer_user, st.printer_password) == ("printer-user", "printer:pass")
+    fresh = prov.resolve_broker_state(_args(prov, ["--local-broker"]), {})
+    assert fresh.ssid == prov.DEFAULT_AP_SSID and fresh.interface == "wlan0"
+    assert str(fresh.address) == prov.DEFAULT_AP_ADDRESS
+    assert prov.validate_psk(fresh.psk) and fresh.printer_auth == "password"
+
+
+def test_passphrase_and_credentials_come_from_files(prov, tmp_path):
+    psk = tmp_path / "psk"
+    psk.write_text("from-a-file-123\n")
+    creds = tmp_path / "creds"
+    creds.write_text("eufy_printer:s3cret\n")
+    st = prov.resolve_broker_state(
+        _args(
+            prov,
+            [
+                "--local-broker",
+                "--printer-ap-psk-file",
+                str(psk),
+                "--broker-printer-credentials",
+                str(creds),
+            ],
+        ),
+        {},
+    )
+    assert st.psk == "from-a-file-123"
+    assert (st.printer_user, st.printer_password) == ("eufy_printer", "s3cret")
+
+
+def test_the_state_file_round_trips(prov):
+    st = _state(
+        prov,
+        printer_mac="02:00:00:00:00:01",
+        printer_auth="anonymous",
+        printer_user="u",
+        printer_password="p=w",
+    )
+    again = prov.resolve_broker_state(
+        argparse.Namespace(), prov.parse_broker_state(prov.render_broker_state(st))
+    )
+    assert again == st
+
+
+def test_dhcp_range_and_reserved_printer_address(prov):
+    st = _state(prov)
+    assert st.dhcp_range() == ("10.207.0.11", "10.207.0.51")
+    assert st.printer_ip == "10.207.0.11"
+    small = _state(prov, address=ipaddress.IPv4Interface("10.9.9.1/28"))
+    first, last = small.dhcp_range()
+    assert ipaddress.ip_address(first) < ipaddress.ip_address(last)
+    assert ipaddress.ip_address(last) in small.network
+
+
+# --- Rendered configs -------------------------------------------------------------------------
+
+
+def test_the_ap_profile_is_wpa2_manual_ipv4_without_nat(prov):
+    text = prov.nm_ap_keyfile(_state(prov, printer_mac="02:00:00:00:00:01"))
+    cfg = configparser.ConfigParser(interpolation=None)
+    cfg.read_string(text)
+    assert cfg["connection"]["type"] == "wifi"
+    assert cfg["connection"]["interface-name"] == "wlan0"
+    assert cfg["wifi"]["mode"] == "ap" and cfg["wifi"]["band"] == "bg"
+    assert cfg["wifi"]["channel"] == "6" and cfg["wifi"]["ssid"] == "ankerctl-printer"
+    sec = cfg["wifi-security"]
+    assert sec["key-mgmt"] == "wpa-psk" and sec["proto"] == "rsn"
+    assert sec["pairwise"] == "ccmp" and sec["group"] == "ccmp"
+    assert sec["psk"] == "test-passphrase-1"
+    # manual, not "shared": no NetworkManager dnsmasq, no forwarding, no NAT
+    assert cfg["ipv4"]["method"] == "manual"
+    assert cfg["ipv4"]["address1"] == "10.207.0.1/24"
+    assert cfg["ipv4"]["never-default"] == "true"
+    assert cfg["ipv6"]["method"] == "disabled"
+    assert "shared" not in text
+    # stable identity across re-runs
+    assert prov.nm_ap_keyfile(_state(prov)) == prov.nm_ap_keyfile(_state(prov))
+
+
+def test_dnsmasq_answers_only_the_anker_and_time_names(prov):
+    st = _state(prov, printer_mac="02:00:00:00:00:01")
+    text = prov.dnsmasq_conf(st)
+    lines = text.splitlines()
+    assert "interface=wlan0" in lines and "except-interface=lo" in lines
+    assert "bind-dynamic" in lines and "no-resolv" in lines
+    assert not [line for line in lines if line.startswith("server=")]
+    assert "address=/make-mqtt.ankermake.com/10.207.0.1" in lines
+    assert "address=/make-mqtt-eu.ankermake.com/10.207.0.1" in lines
+    assert "address=/pool.ntp.org/10.207.0.1" in lines
+    assert "address=/#/" in lines  # everything else: NXDOMAIN
+    assert "dhcp-option=option:router" in lines  # no gateway
+    assert "dhcp-option=option:ntp-server,10.207.0.1" in lines
+    assert "dhcp-range=10.207.0.11,10.207.0.51,255.255.255.0,12h" in lines
+    assert "dhcp-host=02:00:00:00:00:01,10.207.0.11" in lines
+    assert "dhcp-host" not in prov.dnsmasq_conf(_state(prov))
+
+
+def test_dnsmasq_accepts_the_config(prov, tmp_path):
+    dnsmasq = _tool("dnsmasq")
+    if not dnsmasq:
+        _missing("dnsmasq")
+    # On stdin: a confined dnsmasq (AppArmor) may not read files under a temp directory.
+    proc = subprocess.run(
+        [dnsmasq, "--test", "--conf-file=-"],
+        input=prov.dnsmasq_conf(_state(prov, printer_mac="02:00:00:00:00:01")),
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert "syntax check OK" in proc.stderr + proc.stdout
+
+
+def test_the_dnsmasq_unit_checks_the_config_before_starting(prov):
+    unit = prov.dnsmasq_unit()
+    assert (
+        f"ExecStartPre=/usr/sbin/dnsmasq --test --conf-file={prov.DNSMASQ_CONF}" in unit
+    )
+    assert "--keep-in-foreground" in unit and "Restart=on-failure" in unit
+
+
+def test_chrony_serves_the_ap_subnet_only(prov):
+    text = prov.chrony_drop_in(_state(prov))
+    lines = text.splitlines()
+    assert "allow 10.207.0.0/24" in lines and "binddevice wlan0" in lines
+    assert not [line for line in lines if line.startswith(("server", "pool"))]
+
+
+def test_chronyd_accepts_the_config(prov, tmp_path):
+    chronyd = _tool("chronyd")
+    if not chronyd:
+        _missing("chronyd")
+    conf = tmp_path / "chrony.conf"
+    conf.write_text(prov.chrony_drop_in(_state(prov)))
+    # A copy of the binary: AppArmor profiles attach by path and keep chronyd out of /tmp.
+    copy = tmp_path / "chronyd"
+    shutil.copy2(chronyd, copy)
+    proc = subprocess.run(
+        [str(copy), "-p", "-f", str(conf)], check=False, capture_output=True, text=True
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert "allow 10.207.0.0/24" in proc.stdout
+
+
+def test_mosquitto_is_tls_only_and_authenticated(prov):
+    text = prov.mosquitto_conf(_state(prov))
+    lines = text.splitlines()
+    assert "allow_anonymous false" in lines and "allow_anonymous true" not in lines
+    assert "per_listener_settings false" in lines
+    assert [line for line in lines if line.startswith("listener")] == [
+        "listener 8789 127.0.0.1",
+        "listener 8789 10.207.0.1",
+    ]
+    assert lines.count("tls_version tlsv1.2") == 2
+    assert lines.count(f"certfile {prov.BROKER_TLS_DIR / 'server.crt'}") == 2
+    assert f"password_file {prov.BROKER_PASSWD}" in lines
+    assert "listener 1883" not in text and "0.0.0.0" not in text
+
+
+def test_the_anonymous_fallback_is_limited_to_the_ap_listener(prov):
+    lines = prov.mosquitto_conf(_state(prov, printer_auth="anonymous")).splitlines()
+    assert lines[0] == "per_listener_settings true"
+    loop = lines.index("listener 8789 127.0.0.1")
+    ap = lines.index("listener 8789 10.207.0.1")
+    assert lines[loop + 1] == "allow_anonymous false"
+    assert "allow_anonymous true" in lines[ap:]
+    assert "allow_anonymous true" not in lines[:ap]
+
+
+def test_the_acl_names_no_user(prov):
+    text = prov.broker_acl()
+    assert "user " not in text and "eufy" not in text
+    assert "pattern readwrite /+/maker/#" in text
+
+
+def test_password_lines_use_mosquittos_pbkdf2_format(prov):
+    line = prov.mosquitto_password_line("u", "pw", salt=b"\x00" * 12)
+    user, _, hashed = line.partition(":")
+    _, kind, rounds, salt, digest = hashed.split("$")
+    assert (user, kind, rounds, salt) == ("u", "7", "101", "AAAAAAAAAAAAAAAA")
+    assert "pw" not in digest
+    assert prov.mosquitto_password_line("u", "pw") != prov.mosquitto_password_line(
+        "u", "pw"
+    )  # fresh salt
+
+
+def test_the_broker_certificate_names(prov):
+    names = prov.broker_leaf_names(_state(prov))
+    assert names == [
+        "DNS:make-mqtt.ankermake.com",
+        "DNS:make-mqtt-eu.ankermake.com",
+        "DNS:localhost",
+        "IP:127.0.0.1",
+        "IP:10.207.0.1",
+    ]
+    assert "nameConstraints" not in prov.broker_ca_config()
+
+
+def test_ufw_rules_cover_the_ap_services_and_deny_routing(prov):
+    rules = [" ".join(r) for r in prov.printer_ap_ufw_rules(_state(prov), 32768, 60999)]
+    net = "10.207.0.0/24"
+    expected_ports = {("udp", "67"), ("udp", "53"), ("tcp", "53"), ("udp", "123")}
+    expected_ports |= {("tcp", "8789"), ("udp", "32768:60999")}
+    found = set()
+    for rule in rules:
+        words = rule.split()
+        if words[0] == "allow":
+            assert words[1:4] == ["in", "on", "wlan0"]
+            found.add((words[words.index("proto") + 1], words[words.index("port") + 1]))
+            assert words[words.index("from") + 1] in (net, "any")
+    assert found == expected_ports
+    assert any(r.startswith("deny in on wlan0 proto udp from " + net) for r in rules)
+    assert "route deny in on wlan0 comment ankerctl printer-ap no routing" in rules
+    assert "route deny out on wlan0 comment ankerctl printer-ap no routing" in rules
+    assert all("ankerctl printer-ap" in r for r in rules)
+
+
+def test_no_tailscaled_deny_when_its_port_is_outside_the_range(prov):
+    rules = prov.printer_ap_ufw_rules(_state(prov), 49152, 50000)
+    assert not [r for r in rules if r[0] == "deny"]
+
+
+# --- Tasks ------------------------------------------------------------------------------------
+
+
+def _record(prov, monkeypatch, outputs=None):
+    calls = []
+
+    def fake_run(ctx, cmd, check=True, capture=False, **kw):
+        calls.append(cmd)
+        for prefix, out in (outputs or {}).items():
+            if " ".join(cmd).startswith(prefix):
+                return out
+        return ""
+
+    monkeypatch.setattr(prov, "run", fake_run)
+    return calls
+
+
+@pytest.fixture
+def files(prov, monkeypatch, tmp_path):
+    """Every path the broker tasks write, moved under tmp_path; writes recorded."""
+    written = {}
+
+    def fake_write(ctx, target, content, mode=0o644, owner=None):
+        written[target] = (content, mode)
+        return True
+
+    monkeypatch.setattr(prov, "write_file", fake_write)
+    monkeypatch.setattr(prov, "BROKER_STATE_DIR", tmp_path / "state")
+    monkeypatch.setattr(prov, "BROKER_STATE_FILE", tmp_path / "state" / "state.env")
+    monkeypatch.setattr(prov, "apt_install", lambda ctx, pkgs, **kw: None)
+    monkeypatch.setattr(prov, "have_cmd", lambda name: True)
+    return written
+
+
+def test_the_ap_task_refuses_the_uplink_interface(prov, monkeypatch, files):
+    _record(
+        prov, monkeypatch, {"ip -4 route": "default via 10.0.0.1 dev wlan0 proto dhcp"}
+    )
+    ctx = prov.Context(assume_yes=True, broker=_state(prov))
+    with pytest.raises(prov.TaskError, match="default route"):
+        prov.t_printer_ap(ctx)
+    assert files == {}
+
+
+def test_the_ap_task_refuses_an_overlapping_subnet(prov, monkeypatch, files):
+    _record(
+        prov,
+        monkeypatch,
+        {
+            "ip -4 route": "default via 192.0.2.1 dev eth0",
+            "ip -4 -o addr": "2: eth0    inet 10.207.0.5/16 brd 10.207.255.255 scope global",
+        },
+    )
+    with pytest.raises(prov.TaskError, match="overlaps"):
+        prov.t_printer_ap(prov.Context(assume_yes=True, broker=_state(prov)))
+
+
+def test_the_ap_task_never_prints_the_passphrase(prov, monkeypatch, files, capsys):
+    calls = _record(
+        prov, monkeypatch, {"ip -4 route": "default via 192.0.2.1 dev eth0"}
+    )
+    st = _state(prov, psk="never-printed-passphrase")
+    prov.t_printer_ap(prov.Context(assume_yes=True, broker=st))
+    out = capsys.readouterr()
+    assert "never-printed-passphrase" not in out.out + out.err
+    assert not any("never-printed-passphrase" in " ".join(c) for c in calls)
+    keyfile, mode = files[prov.NM_AP_KEYFILE]
+    assert mode == 0o600 and "psk=never-printed-passphrase" in keyfile
+    state, state_mode = files[prov.BROKER_STATE_FILE]
+    assert state_mode == 0o600 and "AP_PSK=never-printed-passphrase" in state
+    assert ["nmcli", "connection", "up", prov.NM_AP_NAME] in calls
+
+
+def test_broker_tasks_refuse_to_run_without_local_broker(prov):
+    with pytest.raises(prov.TaskError, match="--local-broker"):
+        prov.t_printer_dns(prov.Context(assume_yes=True))
+
+
+def test_the_mosquitto_task_writes_hashes_never_passwords(
+    prov, monkeypatch, files, capsys
+):
+    _record(prov, monkeypatch)
+    monkeypatch.setattr(prov, "ensure_broker_tls", lambda ctx, st: False)
+    monkeypatch.setattr(prov, "install_broker_renewal", lambda ctx: None)
+    monkeypatch.setattr(
+        prov, "ankerctl_mqtt_credentials", lambda ctx: ("eufy_acct", "acct@example.org")
+    )
+    monkeypatch.setattr(prov, "BROKER_PASSWD", Path("/nonexistent/passwd"))
+    st = _state(prov, printer_user="eufy_printer", printer_password="printer-secret")
+    prov.t_mosquitto(prov.Context(assume_yes=True, broker=st))
+    out = capsys.readouterr()
+    for secret in ("acct@example.org", "printer-secret", "eufy_acct"):
+        assert secret not in out.out + out.err
+    passwd, mode = files[Path("/nonexistent/passwd")]
+    assert mode == 0o640
+    assert [line.split(":", 1)[0] for line in passwd.splitlines()] == [
+        "eufy_acct",
+        "eufy_printer",
+    ]
+    assert "printer-secret" not in passwd and "acct@example.org" not in passwd
+
+
+def test_ankerctl_credentials_come_from_its_config(prov, monkeypatch, tmp_path):
+    cfg = tmp_path / ".config" / "ankerctl"
+    cfg.mkdir(parents=True)
+    (cfg / "default.json").write_text(
+        '{"account": {"user_id": "abc123", "email": "me@example.org"}, "printers": []}'
+    )
+    monkeypatch.setattr(
+        prov.pwd,
+        "getpwnam",
+        lambda name: types.SimpleNamespace(
+            pw_dir=str(tmp_path), pw_uid=os.getuid(), pw_gid=os.getgid()
+        ),
+    )
+    creds = prov.ankerctl_mqtt_credentials(prov.Context())
+    assert creds == ("eufy_abc123", "me@example.org")
+
+
+def test_lan_renewal_removal_keeps_the_script_the_broker_timer_needs(
+    prov, monkeypatch, tmp_path
+):
+    for name in ("LAN_RENEW_TIMER", "LAN_RENEW_SERVICE", "LAN_RENEW_SCRIPT"):
+        path = tmp_path / name
+        path.write_text("x")
+        monkeypatch.setattr(prov, name, path)
+    broker_timer = tmp_path / "broker.timer"
+    broker_timer.write_text("x")
+    monkeypatch.setattr(prov, "BROKER_RENEW_TIMER", broker_timer)
+    _record(prov, monkeypatch)
+    prov.remove_lan_renewal(prov.Context(assume_yes=True))
+    assert prov.LAN_RENEW_SCRIPT.exists() and not prov.LAN_RENEW_TIMER.exists()
+    broker_timer.unlink()
+    prov.LAN_RENEW_TIMER.write_text("x")
+    prov.remove_lan_renewal(prov.Context(assume_yes=True))
+    assert not prov.LAN_RENEW_SCRIPT.exists()
+
+
+def test_cloud_broker_stops_everything_and_removes_the_rules(
+    prov, monkeypatch, tmp_path, capsys
+):
+    state = tmp_path / "state.env"
+    state.write_text(prov.render_broker_state(_state(prov)))
+    monkeypatch.setattr(prov, "BROKER_STATE_FILE", state)
+    monkeypatch.setattr(prov, "have_cmd", lambda name: True)
+    calls = _record(prov, monkeypatch)
+    prov.t_cloud_broker(prov.Context(dry_run=True, cloud_broker=True))
+    joined = [" ".join(c) for c in calls]
+    for unit in ("mosquitto.service", "ankerctl-printer-dns.service"):
+        assert f"systemctl disable --now {unit}" in joined
+    assert f"nmcli connection down {prov.NM_AP_NAME}" in joined
+    deletes = [c for c in calls if c[:2] == ["ufw", "delete"]]
+    assert [c[2:] for c in deletes] == prov.printer_ap_ufw_rules(
+        _state(prov), *prov.ephemeral_port_range()
+    )
+    assert "test-passphrase-1" not in capsys.readouterr().out
+
+
+# --- Real tools: certificates and a running Mosquitto ------------------------------------------
+
+
+@pytest.fixture
+def tls(prov, monkeypatch, tmp_path):
+    if not shutil.which("openssl"):
+        _missing("openssl")
+    monkeypatch.setattr(prov.os, "geteuid", lambda: 1000)  # no chown to mosquitto
+    tls_dir, ca_key = tmp_path / "tls", tmp_path / "state" / "ca.key"
+
+    def issue(st):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return prov.ensure_broker_tls(
+                prov.Context(assume_yes=True), st, tls_dir=tls_dir, ca_key=ca_key
+            )
+
+    return issue, tls_dir, ca_key
+
+
+def test_the_broker_ca_and_certificate(prov, tls):
+    issue, tls_dir, ca_key = tls
+    st = _state(prov)
+    assert issue(st) is True
+    text = subprocess.run(
+        ["openssl", "x509", "-noout", "-text", "-in", str(tls_dir / "server.crt")],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    for name in ("make-mqtt.ankermake.com", "make-mqtt-eu.ankermake.com", "10.207.0.1"):
+        assert name in text
+    assert "TLS Web Server Authentication" in text
+    verify = subprocess.run(
+        [
+            "openssl",
+            "verify",
+            "-CAfile",
+            str(tls_dir / "ca.crt"),
+            str(tls_dir / "server.crt"),
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert verify.returncode == 0, verify.stderr
+    assert (ca_key.stat().st_mode & 0o777) == 0o600
+    assert ((tls_dir / "server.key").stat().st_mode & 0o777) == 0o640
+    assert ((tls_dir / "ca.crt").stat().st_mode & 0o777) == 0o644
+    # a re-run changes nothing; a new AP address reissues the leaf, never the CA
+    ca_before = (tls_dir / "ca.crt").read_bytes()
+    assert issue(st) is False
+    assert issue(_state(prov, address=ipaddress.IPv4Interface("10.208.0.1/24"))) is True
+    assert (tls_dir / "ca.crt").read_bytes() == ca_before
+
+
+def _free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def _wait_port(port, host="127.0.0.1", timeout=10.0):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        with contextlib.suppress(OSError), socket.create_connection((host, port), 0.2):
+            return True
+        time.sleep(0.1)
+    return False
+
+
+@pytest.fixture
+def broker(prov, tls, monkeypatch, tmp_path):
+    """A real Mosquitto with the rendered config (loopback + 127.0.0.2 as the 'AP')."""
+    mosquitto = _tool("mosquitto")
+    if not (mosquitto and shutil.which("mosquitto_pub")):
+        _missing("mosquitto")
+    issue, tls_dir, _ = tls
+    monkeypatch.setattr(prov, "BROKER_TLS_DIR", tls_dir)
+    monkeypatch.setattr(prov, "BROKER_PASSWD", tls_dir / "passwd")
+    monkeypatch.setattr(prov, "BROKER_ACL", tls_dir / "acl")
+    procs = []
+
+    def start(st):
+        issue(st)
+        (tls_dir / "passwd").write_text(
+            prov.broker_passwd([("eufy_acct", "acct@example.org"), ("printer", "pw2")])
+        )
+        (tls_dir / "acl").write_text(prov.broker_acl())
+        port = _free_port()
+        conf = tmp_path / "mosquitto.conf"
+        conf.write_text("log_dest stderr\n" + prov.mosquitto_conf(st, port=port))
+        proc = subprocess.Popen(
+            [mosquitto, "-c", str(conf)],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        procs.append(proc)
+        if not _wait_port(port) or not _wait_port(port, st.ap_ip):
+            proc.kill()
+            pytest.fail(f"mosquitto did not start: {proc.stderr.read()}")
+        return port
+
+    yield start, tls_dir
+    for proc in procs:
+        proc.terminate()
+        proc.wait(timeout=10)
+
+
+def _pub(tls_dir, host, port, *auth, topic="/phone/maker/SN0/notice"):
+    cmd = [
+        "mosquitto_pub",
+        "-h",
+        host,
+        "-p",
+        str(port),
+        "--cafile",
+        str(tls_dir / "ca.crt"),
+        "-t",
+        topic,
+        "-m",
+        "x",
+        "-q",
+        "1",
+    ]
+    if auth:
+        cmd += ["-u", auth[0], "-P", auth[1]]
+    return subprocess.run(
+        cmd, check=False, capture_output=True, text=True, timeout=20
+    ).returncode
+
+
+def test_a_real_mosquitto_accepts_only_tls_and_known_logins(prov, broker):
+    start, tls_dir = broker
+    st = _state(prov, address=ipaddress.IPv4Interface("127.0.0.2/24"))
+    port = start(st)
+    assert _pub(tls_dir, "localhost", port, "eufy_acct", "acct@example.org") == 0
+    assert _pub(tls_dir, "127.0.0.2", port, "printer", "pw2") == 0
+    assert _pub(tls_dir, "localhost", port, "printer", "wrong") != 0
+    assert _pub(tls_dir, "localhost", port) != 0  # anonymous
+    assert _pub(tls_dir, "127.0.0.2", port) != 0  # anonymous on the AP listener too
+    plain = subprocess.run(
+        ["mosquitto_pub", "-h", "127.0.0.1", "-p", str(port), "-t", "t", "-m", "x"],
+        check=False,
+        capture_output=True,
+        timeout=20,
+    )
+    assert plain.returncode != 0  # no plaintext MQTT
+
+
+def test_a_real_mosquitto_with_the_fallback_admits_anonymous_on_the_ap_only(
+    prov, broker
+):
+    start, tls_dir = broker
+    st = _state(
+        prov,
+        address=ipaddress.IPv4Interface("127.0.0.2/24"),
+        printer_auth="anonymous",
+    )
+    port = start(st)
+    assert _pub(tls_dir, "127.0.0.2", port) == 0
+    assert _pub(tls_dir, "localhost", port) != 0
+    assert _pub(tls_dir, "localhost", port, "eufy_acct", "acct@example.org") == 0
