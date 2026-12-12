@@ -538,3 +538,57 @@ def test_lan_site_options(prov):
         and args.lan_cidr == "192.168.1.0/24"
     )
     assert prov.parse_args(["--no-lan-site"]).no_lan_site is True
+
+
+# --- publishing Caddy's local CA root (runs as root, reads a caddy-writable directory) -------
+
+_CERT = (
+    "-----BEGIN CERTIFICATE-----\n"
+    "MIIBszCCAVmgAwIBAgIQGh5vQzXl9F5+ZMpLmpfj1DAKBggqhkjOPQQDAjAwMS4w\n"
+    "LAYDVQQDEyVDYWRkeSBMb2NhbCBBdXRob3JpdHkgLSAyMDI2IEVDQyBSb290MB4X\n"
+    "DTI2MTIxMTAwMDAwMFoXDTM2MTAyMDAwMDAwMFowMDEuMCwGA1UEAxMlQ2FkZHkg\n"
+    "TG9jYWwgQXV0aG9yaXR5IC0gMjAyNiBFQ0MgUm9vdDBZMBMGByqGSM49AgEGCCqG\n"
+    "SM49AwEHA0IABHmJ6uYlx2Y0C9i2xGqU1n3wF2b1oQ1rF6sA4A3yZ1QF8b8n1wqk\n"
+    "-----END CERTIFICATE-----\n"
+)
+
+
+def test_ca_root_reader_accepts_only_pem_certificates(prov, tmp_path):
+    good = tmp_path / "root.crt"
+    good.write_text(_CERT)
+    assert prov.read_ca_root(good) == _CERT
+    for bad in ("root:$y$j9T$hash:20000:0:99999:7:::\n", _CERT + "trailing junk\n", ""):
+        good.write_text(bad)
+        with pytest.raises(ValueError):
+            prov.read_ca_root(good)
+
+
+def test_ca_root_reader_refuses_symlinks_and_odd_files(prov, tmp_path):
+    secret = tmp_path / "shadow"
+    secret.write_text("root:secret\n")
+    link = tmp_path / "root.crt"
+    link.symlink_to(secret)
+    with pytest.raises(ValueError):
+        prov.read_ca_root(link)
+    big = tmp_path / "big.crt"
+    big.write_text(_CERT * 200)
+    with pytest.raises(ValueError):
+        prov.read_ca_root(big)
+    with pytest.raises(ValueError):
+        prov.read_ca_root(tmp_path)
+
+
+@pytest.mark.parametrize("lan", [False, True])
+def test_ts_net_site_always_takes_its_certificate_from_tailscale(
+    prov, monkeypatch, lan
+):
+    # With a second site using `tls internal`, Caddy stopped adding the Tailscale certificate
+    # manager implicitly and tried ACME for the tailnet name, which fails (seen 2026-12-11).
+    if lan:
+        caddyfile = _render_with_lan(
+            prov, monkeypatch, ["192.168.1.20"], "192.168.1.0/24"
+        )
+    else:
+        caddyfile = _render_caddyfile(prov, monkeypatch)
+    main = _site_block(caddyfile, "printer.example.ts.net {")
+    assert "get_certificate tailscale" in main

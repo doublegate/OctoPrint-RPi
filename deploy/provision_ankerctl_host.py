@@ -89,6 +89,7 @@ import re
 import secrets
 import shlex
 import shutil
+import ssl
 import stat
 import subprocess
 import sys
@@ -1193,9 +1194,14 @@ def t_caddy(ctx: Context) -> None:
     # *.ts.net names get a publicly trusted certificate from Tailscale
     # automatically; any other name falls back to Caddy's internal CA.
     if ctx.hostname.endswith(".ts.net"):
+        # Say so explicitly: Caddy adds the Tailscale certificate manager implicitly only while no
+        # other site configures TLS, so with the LAN site (tls internal) it fell back to ACME,
+        # which cannot validate a tailnet name, and the site served no certificate at all.
         tls_block = """\
-    # Caddy obtains a publicly trusted certificate for this *.ts.net name from
-    # the local tailscaled automatically -- no tls directive needed."""
+    # The publicly trusted certificate for this *.ts.net name comes from the local tailscaled.
+    tls {
+        get_certificate tailscale
+    }"""
     else:
         tls_block = """\
     # Caddy's internal CA issues and renews this certificate automatically.
@@ -2129,6 +2135,41 @@ def default_lan_site(caddyfile: Path) -> tuple[tuple[str, ...], str | None]:
         return (), None
 
 
+_PEM_CERT = re.compile(
+    r"-----BEGIN CERTIFICATE-----\n[A-Za-z0-9+/=\n]+?-----END CERTIFICATE-----\n"
+)
+
+
+def read_ca_root(path: Path, limit: int = 16384) -> str:
+    """Read Caddy's CA root safely: this runs as root on a file in a caddy-writable directory.
+
+    No symlink is followed, the file must be a small regular file, and its whole content must be
+    PEM certificates, so a swapped-in link or file (say, to /etc/shadow) is never copied out as
+    world-readable. Raises ValueError otherwise.
+    """
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except OSError as exc:
+        raise ValueError(f"cannot open {path} without following links: {exc}") from exc
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_size > limit:
+            raise ValueError(f"{path} is not a regular file of at most {limit} bytes")
+        data = os.read(fd, limit + 1)
+    finally:
+        os.close(fd)
+    try:
+        text = data.decode("ascii")
+    except UnicodeDecodeError as exc:
+        raise ValueError(f"{path} is not a PEM certificate") from exc
+    blocks = _PEM_CERT.findall(text)
+    if not blocks or "".join(blocks) != text:
+        raise ValueError(f"{path} holds something other than PEM certificates")
+    for block in blocks:
+        ssl.PEM_cert_to_DER_cert(block)  # raises ValueError on a malformed block
+    return text
+
+
 def publish_local_ca_root(ctx: Context) -> None:
     """Copy Caddy's local CA root where LAN clients can fetch it (a public certificate)."""
     if ctx.dry_run:
@@ -2138,19 +2179,18 @@ def publish_local_ca_root(ctx: Context) -> None:
         return
     # Caddy creates its CA when it first issues an internal certificate, just after the reload.
     for _ in range(20):
-        if LOCAL_CA_ROOT.is_file():
+        if LOCAL_CA_ROOT.exists() or LOCAL_CA_ROOT.is_symlink():
             break
         time.sleep(0.5)
     else:
         warn(f"{LOCAL_CA_ROOT} not created yet; re-run --only caddy to publish it")
         return
-    write_file(
-        ctx,
-        LOCAL_CA_ROOT_COPY,
-        LOCAL_CA_ROOT.read_text(),
-        mode=0o644,
-        owner="root:root",
-    )
+    try:
+        root = read_ca_root(LOCAL_CA_ROOT)
+    except ValueError as exc:
+        warn(f"not publishing Caddy's CA root: {exc}")
+        return
+    write_file(ctx, LOCAL_CA_ROOT_COPY, root, mode=0o644, owner="root:root")
     ok(
         f"LAN clients: import {LOCAL_CA_ROOT_COPY} as a trusted CA (OrcaSlicer: HTTPS CA file); "
         f"fetch it with: scp <pi>:{LOCAL_CA_ROOT_COPY} ."
