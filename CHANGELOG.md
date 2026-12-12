@@ -8,6 +8,17 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ## [Unreleased]
 
+## [1.17.0] - 2026-12-12
+
+Paired with [ankerctl 1.17.0](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.17.0), the operations release (phase 7): a production web server
+(gunicorn) with a clean `SIGTERM` shutdown, a shipped systemd unit with CPU, task and memory
+limits, opt-in disk quotas and self-rotating logs, `/api/health/details` and a Prometheus
+`/metrics` endpoint behind the API key, hash-verified installs (piwheels included), a non-root
+container, a Home Assistant app (formerly add-on) with least privilege for Supervisor 2026.12, a
+release pipeline that runs the full gate before publishing, and the five phase 6 follow-ups. The
+provisioning script renders all of it for ankerctl 1.17 and keeps older releases working; an
+existing Pi needs one run of `ankerctl-install,ankerctl-env,ankerctl-service`.
+
 ### Added
 
 - **Provisioning for ankerctl 1.17** (sprint 7.4, T-07.4-01): the operations work of fork phase 7
@@ -51,6 +62,12 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
   plugin and a Dockerfile-based build. Phase 18 (v2.6.0) now publishes the native integration
   through the Marketplace (`phase-18-v2.6.0-home-assistant-integration.md`, renamed from
   `...-hacs.md`); new ticket T-07.3-07 brings the app in line in v1.17.0.
+- ankerctl v1.17.0 is [released](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.17.0) (15 PRs, fork #87 to #101) and runs on the reference Pi
+  since 2026-12-12 13:27: gunicorn, `KillSignal=SIGTERM`, `KillMode=mixed`, the new limits in
+  force, `/api/health` public, `/api/health/details` and `/metrics` 401 without the key and ready
+  with it, footer v1.17.0, Tailscale and LAN sites verified, no errors. Phase 7 is closed except
+  the one-week soak (T-07.4-04), which the maintainer schedules. ROADMAP and README record the
+  release; the README's install example uses `v1.17.0`.
 - ankerctl v1.16.0 runs on the reference Pi since 2026-12-12 08:39 (no errors; the footer shows
   the version; Tailscale and LAN sites, including the LAN sign-in page, verified). ROADMAP and
   README say so.

@@ -130,5 +130,13 @@ in phase 4 (ADR 0007).
 
 ## Sprint 7.5: release v1.17.0
 
-- [ ] Release ceremony from [`../README.md`](../README.md#release-ceremony-every-release-sprint),
+- [x] Release ceremony from [`../README.md`](../README.md#release-ceremony-every-release-sprint),
       with the staging run on the trixie Pi.
+      Done 2026-12-12: [ankerctl v1.17.0](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.17.0), 14 PRs (#87 to #100) into `dev/v1.17` and #101
+      into `main`, each merged with green CI (Python 3.13-3.15, armv7, lint, coverage floor, mypy,
+      lock check, the release dry run), a Codex review of its latest commit and no open review
+      thread. Upstream has no 1.17.0 (ADR 0009 has nothing to carry). Installed on the Pi on
+      2026-12-12 13:27 with the provisioning script from OctoPrint-RPi #34 (gunicorn unit, hash-checked
+      install); staging checks passed (service, limits, health and metrics endpoints with and
+      without the key, footer, Tailscale and LAN sites). The one-week soak T-07.4-04 is still to
+      be scheduled by the maintainer.
