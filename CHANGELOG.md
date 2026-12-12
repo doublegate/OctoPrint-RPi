@@ -8,6 +8,12 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ## [Unreleased]
 
+### Changed
+
+- ankerctl v1.16.0 runs on the reference Pi since 2026-12-12 08:39 (no errors; the footer shows
+  the version; Tailscale and LAN sites, including the LAN sign-in page, verified). ROADMAP and
+  README say so.
+
 ## [1.16.0] - 2026-12-12
 
 Paired with [ankerctl 1.16.0](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.16.0),

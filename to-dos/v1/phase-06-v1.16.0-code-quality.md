@@ -111,4 +111,5 @@ own pull request. A behavior bug found along the way gets its own ticket.
       Done 2026-12-12: [ankerctl v1.16.0](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.16.0),
       36 PRs (#48 to #83) into `dev/v1.16`, each merged with green CI (Python 3.13-3.15, armv7,
       lint, coverage floor, mypy), a Codex review of its latest commit and no open review thread.
-      Upstream has no 1.16.0 (ADR 0009 has nothing to carry). Follow-ups: T-07.6-01 to T-07.6-05.
+      Upstream has no 1.16.0 (ADR 0009 has nothing to carry). Installed on the Pi on
+      2026-12-12 08:39. Follow-ups: T-07.6-01 to T-07.6-05.
