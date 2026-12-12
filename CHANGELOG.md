@@ -8,6 +8,14 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-11
+
+Paired with [ankerctl 1.15.0](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.15.0),
+the performance release (half the CPU per camera packet, faster history pages, no config reads
+per request, one shared camera transcode, Pi-friendly timelapse assembly, the version in the web
+footer), installed on the reference Pi on 2026-12-11. The provisioning script's `caddy` task
+gains an optional LAN site; existing hosts need nothing unless they want it.
+
 ### Added
 
 - **An optional LAN site in Caddy** for devices on the local network without Tailscale
@@ -20,6 +28,14 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
   The Tailscale site now names its certificate source (`get_certificate tailscale`), because
   with a second site Caddy stopped adding it implicitly; and the CA root is copied only if it
   is a regular, unlinked file holding nothing but PEM certificates.
+
+### Changed
+
+- ankerctl v1.15.0 is released and runs on the reference Pi (2026-12-11 19:28; history schema 3;
+  video and the light toggle confirmed after the install).
+  The printer-on staging run was waived by the maintainer; the "after" comparison moved to
+  T-07.4-04. Phase 5's release sprint (5.5) is ticked; ROADMAP and README record it, and the
+  README's install example uses `v1.15.0`.
 
 ## [1.14.0] - 2026-12-11
 
