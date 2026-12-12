@@ -89,6 +89,7 @@ import re
 import secrets
 import shlex
 import shutil
+import ssl
 import stat
 import subprocess
 import sys
@@ -194,6 +195,9 @@ class Context:
         service_user:  Unix user the ankerctl service runs as.  Must own
                        ankerctl_dir and ~/.config/ankerctl.
         hostname:      Hostname Caddy serves on; also the TLS certificate subject.
+        lan_addresses: Optional second Caddy site for LAN devices without Tailscale: the
+                       Pi's LAN IP and/or local names it answers on (validated).
+        lan_cidr:      The private network allowed to use the LAN site; others are refused.
         captures_dir:  Where timelapse frames/videos land.  Point this at a NAS
                        mount to keep continuous JPEG writes off the SD card.
         backup_dir:    Destination directory for the nightly config tarball.
@@ -214,6 +218,8 @@ class Context:
     ankerctl_dir: Path = Path("/home/pi/ankerctl")
     service_user: str = "pi"
     hostname: str = "printer.lan"
+    lan_addresses: tuple[str, ...] = ()
+    lan_cidr: str | None = None
     captures_dir: Path | None = None
     backup_dir: Path | None = None
     log2ram_size: str = "40M"
@@ -1188,9 +1194,14 @@ def t_caddy(ctx: Context) -> None:
     # *.ts.net names get a publicly trusted certificate from Tailscale
     # automatically; any other name falls back to Caddy's internal CA.
     if ctx.hostname.endswith(".ts.net"):
+        # Say so explicitly: Caddy adds the Tailscale certificate manager implicitly only while no
+        # other site configures TLS, so with the LAN site (tls internal) it fell back to ACME,
+        # which cannot validate a tailnet name, and the site served no certificate at all.
         tls_block = """\
-    # Caddy obtains a publicly trusted certificate for this *.ts.net name from
-    # the local tailscaled automatically -- no tls directive needed."""
+    # The publicly trusted certificate for this *.ts.net name comes from the local tailscaled.
+    tls {
+        get_certificate tailscale
+    }"""
     else:
         tls_block = """\
     # Caddy's internal CA issues and renews this certificate automatically.
@@ -1198,11 +1209,29 @@ def t_caddy(ctx: Context) -> None:
     # into your browsers and phones to silence the trust warning.
     tls internal"""
 
+    if ctx.lan_addresses:
+        lan_marker = f"\n# lan-site: {','.join(ctx.lan_addresses)} from {ctx.lan_cidr}"
+        lan_site = f"""
+# LAN site: for devices on the local network without Tailscale. Caddy's internal CA issues its
+# certificate (clients import /etc/caddy/local-ca-root.crt), and only {ctx.lan_cidr} may connect.
+{", ".join(ctx.lan_addresses)} {{
+    tls internal
+
+    @outside_lan not remote_ip {ctx.lan_cidr}
+    abort @outside_lan
+
+    import ankerctl_site
+}}
+"""
+    else:
+        lan_marker = ""
+        lan_site = ""
+
     caddyfile = f"""\
 # /etc/caddy/Caddyfile -- managed by provision_ankerctl_host.py
 #
 # Serves the ankerctl UI over HTTPS with basic auth.  The upstream listens on
-# loopback only, so this proxy is the sole path in.
+# loopback only, so this proxy is the sole path in.{lan_marker}
 {{
     servers {{
         # A slow client must not hold a connection (and the backend thread behind it) open.
@@ -1213,9 +1242,9 @@ def t_caddy(ctx: Context) -> None:
     }}
 }}
 
-{ctx.hostname} {{
-{tls_block}
-
+# The rules every site shares: authentication, the slicer exemption, the upload cap, the proxy
+# to ankerctl and log redaction.
+(ankerctl_site) {{
     # Slicers (OrcaSlicer, PrusaSlicer: OctoPrint host type) send only X-Api-Key and
     # cannot answer basic auth.  /api/version (a version banner) skips it; uploads to
     # /api/files/local skip it only when they carry an X-Api-Key header, which ankerctl then
@@ -1260,7 +1289,13 @@ def t_caddy(ctx: Context) -> None:
         }}
     }}
 }}
-"""
+
+{ctx.hostname} {{
+{tls_block}
+
+    import ankerctl_site
+}}
+{lan_site}"""
     # Caddy's canonical format (`caddy fmt`) indents with tabs; emit it that way so
     # `caddy validate` stays quiet and a hand-run `caddy fmt` changes nothing.
     caddyfile = re.sub(
@@ -1302,6 +1337,12 @@ def t_caddy(ctx: Context) -> None:
             else:
                 ok("Caddy basic-auth password unchanged (existing hash reused)")
             ctx.note(f"Caddy serving https://{ctx.hostname}/ with basic auth")
+    if ctx.lan_addresses:
+        publish_local_ca_root(ctx)
+        ctx.note(
+            f"LAN site https://{ctx.lan_addresses[0]}/ for {ctx.lan_cidr}; slicers use "
+            f"{LOCAL_CA_ROOT_COPY} as their HTTPS CA file"
+        )
 
 
 @task("journald", "Cap and de-persist the systemd journal")
@@ -2029,6 +2070,133 @@ CADDYFILE = Path("/etc/caddy/Caddyfile")
 DEFAULT_HOSTNAME = "printer.lan"
 
 
+#: Caddy's internal CA root, and the world-readable copy clients import for the LAN site.
+LOCAL_CA_ROOT = Path("/var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt")
+LOCAL_CA_ROOT_COPY = Path("/etc/caddy/local-ca-root.crt")
+
+#: RFC 1918 and IPv6 unique-local ranges. (ipaddress's is_private also counts documentation and
+#: other special ranges, which are not LANs.)
+_LAN_RANGES = tuple(
+    ipaddress.ip_network(n)
+    for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7")
+)
+
+_LAN_NAME = re.compile(
+    r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*"
+)
+
+
+def validate_lan_site(addresses, cidr) -> tuple[tuple[str, ...], str]:
+    """Check the LAN site's addresses and network; return them normalised.
+
+    The network must lie inside an RFC 1918 or IPv6 ULA range, so the site can never be opened to the
+    internet; IP addresses must lie inside it; names must be plain DNS labels, so nothing can
+    smuggle Caddyfile syntax into the rendered file. Raises ValueError otherwise.
+    """
+    try:
+        network = ipaddress.ip_network(str(cidr), strict=False)
+    except ValueError as exc:
+        raise ValueError(f"--lan-cidr {cidr!r} is not a network") from exc
+    if not any(
+        network.version == lan.version and network.subnet_of(lan) for lan in _LAN_RANGES
+    ):
+        raise ValueError(f"--lan-cidr {network} is not inside a private LAN range")
+    result = []
+    for raw in addresses:
+        value = str(raw).strip().lower()
+        try:
+            ip = ipaddress.ip_address(value)
+        except ValueError:
+            if not _LAN_NAME.fullmatch(value):
+                raise ValueError(
+                    f"--lan-site {raw!r} is neither an IP address nor a host name"
+                )
+        else:
+            if ip not in network:
+                raise ValueError(f"--lan-site {ip} is outside --lan-cidr {network}")
+        result.append(value)
+    if not result:
+        raise ValueError("--lan-site needs at least one address or name")
+    return tuple(result), str(network)
+
+
+def default_lan_site(caddyfile: Path) -> tuple[tuple[str, ...], str | None]:
+    """The LAN site the managed Caddyfile records, so a re-run without --lan-site keeps it."""
+    try:
+        text = caddyfile.read_text()
+    except (FileNotFoundError, PermissionError, UnicodeDecodeError):
+        return (), None
+    m = re.search(r"^# lan-site: (\S+) from (\S+)$", text, re.MULTILINE)
+    if not m:
+        return (), None
+    try:
+        return validate_lan_site(m.group(1).split(","), m.group(2))
+    except ValueError:
+        return (), None
+
+
+_PEM_CERT = re.compile(
+    r"-----BEGIN CERTIFICATE-----\n[A-Za-z0-9+/=\n]+?-----END CERTIFICATE-----\n"
+)
+
+
+def read_ca_root(path: Path, limit: int = 16384) -> str:
+    """Read Caddy's CA root safely: this runs as root on a file in a caddy-writable directory.
+
+    No symlink is followed, the file must be a small regular file, and its whole content must be
+    PEM certificates, so a swapped-in link or file (say, to /etc/shadow) is never copied out as
+    world-readable. Raises ValueError otherwise.
+    """
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except OSError as exc:
+        raise ValueError(f"cannot open {path} without following links: {exc}") from exc
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_size > limit:
+            raise ValueError(f"{path} is not a regular file of at most {limit} bytes")
+        data = os.read(fd, limit + 1)
+    finally:
+        os.close(fd)
+    try:
+        text = data.decode("ascii")
+    except UnicodeDecodeError as exc:
+        raise ValueError(f"{path} is not a PEM certificate") from exc
+    blocks = _PEM_CERT.findall(text)
+    if not blocks or "".join(blocks) != text:
+        raise ValueError(f"{path} holds something other than PEM certificates")
+    for block in blocks:
+        ssl.PEM_cert_to_DER_cert(block)  # raises ValueError on a malformed block
+    return text
+
+
+def publish_local_ca_root(ctx: Context) -> None:
+    """Copy Caddy's local CA root where LAN clients can fetch it (a public certificate)."""
+    if ctx.dry_run:
+        info(
+            f"would copy {LOCAL_CA_ROOT} to {LOCAL_CA_ROOT_COPY} (0644) for LAN clients"
+        )
+        return
+    # Caddy creates its CA when it first issues an internal certificate, just after the reload.
+    for _ in range(20):
+        if LOCAL_CA_ROOT.exists() or LOCAL_CA_ROOT.is_symlink():
+            break
+        time.sleep(0.5)
+    else:
+        warn(f"{LOCAL_CA_ROOT} not created yet; re-run --only caddy to publish it")
+        return
+    try:
+        root = read_ca_root(LOCAL_CA_ROOT)
+    except ValueError as exc:
+        warn(f"not publishing Caddy's CA root: {exc}")
+        return
+    write_file(ctx, LOCAL_CA_ROOT_COPY, root, mode=0o644, owner="root:root")
+    ok(
+        f"LAN clients: set {LOCAL_CA_ROOT_COPY} as OrcaSlicer's HTTPS CA file (fetch it with: "
+        f"scp <pi>:{LOCAL_CA_ROOT_COPY} .); do not add it to an OS trusted root store"
+    )
+
+
 def default_hostname(caddyfile: Path) -> str:
     """The site name the Caddyfile already serves, so a partial re-run keeps it.
 
@@ -2091,6 +2259,25 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         default=None,
         help="hostname Caddy serves the UI on (default: the site already in the Caddyfile, "
         "else printer.lan)",
+    )
+    p.add_argument(
+        "--lan-site",
+        metavar="ADDR[,ADDR...]",
+        default=None,
+        help="also serve the UI to LAN devices without Tailscale at these addresses or names "
+        "(the Pi's LAN IP, local DNS names), with Caddy's local CA; needs --lan-cidr "
+        "(default: the LAN site already in the Caddyfile, if any)",
+    )
+    p.add_argument(
+        "--lan-cidr",
+        metavar="CIDR",
+        default=None,
+        help="the private network allowed to use the LAN site, e.g. 192.168.1.0/24",
+    )
+    p.add_argument(
+        "--no-lan-site",
+        action="store_true",
+        help="remove the LAN site from the Caddyfile",
     )
     p.add_argument(
         "--captures-dir",
@@ -2167,12 +2354,30 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {name:<18} {t.summary}")
         return 0
 
+    if args.no_lan_site:
+        lan_addresses, lan_cidr = (), None
+    elif args.lan_site is not None or args.lan_cidr is not None:
+        if not (args.lan_site and args.lan_cidr):
+            err("--lan-site and --lan-cidr go together")
+            return 2
+        try:
+            lan_addresses, lan_cidr = validate_lan_site(
+                args.lan_site.split(","), args.lan_cidr
+            )
+        except ValueError as exc:
+            err(str(exc))
+            return 2
+    else:
+        lan_addresses, lan_cidr = default_lan_site(CADDYFILE)
+
     ctx = Context(
         dry_run=args.dry_run,
         assume_yes=args.assume_yes,
         ankerctl_dir=args.ankerctl_dir,
         service_user=args.service_user,
         hostname=args.hostname or default_hostname(CADDYFILE),
+        lan_addresses=lan_addresses,
+        lan_cidr=lan_cidr,
         captures_dir=args.captures_dir,
         backup_dir=args.backup_dir,
         log2ram_size=args.log2ram_size,
