@@ -835,8 +835,13 @@ def broker(prov, tls, monkeypatch, tmp_path):
             "log_dest stderr\n"
             + rendered.replace(f"bind_interface {st.interface}\n", "")
         )
+        # A copy of the binary: AppArmor profiles attach by path (Ubuntu confines mosquitto
+        # to its own directories, so it could not read this config in a temp directory).
+        binary = tmp_path / "mosquitto-bin"
+        if not binary.exists():
+            shutil.copy2(mosquitto, binary)
         proc = subprocess.Popen(
-            [mosquitto, "-c", str(conf)],
+            [str(binary), "-c", str(conf)],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
             text=True,
@@ -1092,16 +1097,30 @@ def test_the_ap_accepts_only_the_printer_services_ahead_of_global_rules(
     assert not any("22/tcp" in c and "allow" in c for c in calls)  # no global SSH allow
 
 
-def test_enabling_ufw_needs_the_existing_ssh_rule(prov, monkeypatch, files):
+def test_enabling_ufw_waits_for_the_firewall_tasks_ssh_rule(
+    prov, monkeypatch, files, capsys
+):
+    """No SSH rule yet (a fresh host: the firewall task runs later in the same run and enables
+    ufw itself): printer-firewall must neither enable ufw nor abort the run (Codex, #36)."""
     calls = _record(
         prov,
         monkeypatch,
         {"ufw status": "Status: inactive", "ufw show added": "Added user rules:"},
     )
-    with pytest.raises(prov.TaskError, match="firewall"):
-        prov.t_printer_firewall(
-            prov.Context(assume_yes=True, enable_firewall=True, broker=_state(prov))
-        )
+    prov.t_printer_firewall(
+        prov.Context(assume_yes=True, enable_firewall=True, broker=_state(prov))
+    )
+    assert ["ufw", "--force", "enable"] not in calls
+    assert "firewall task" in capsys.readouterr().out
+
+
+def test_a_dry_run_with_enable_firewall_previews_without_aborting(
+    prov, monkeypatch, files
+):
+    calls = _record(prov, monkeypatch)  # a dry run's queries return nothing
+    prov.t_printer_firewall(
+        prov.Context(dry_run=True, enable_firewall=True, broker=_state(prov))
+    )
     assert ["ufw", "--force", "enable"] not in calls
 
 

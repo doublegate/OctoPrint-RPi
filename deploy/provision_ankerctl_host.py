@@ -4037,15 +4037,21 @@ def t_printer_firewall(ctx: Context) -> None:
         f"ufw: printer AP {st.network} on {st.interface} may reach DNS, DHCP, NTP, MQTT, PPPP"
     )
     if ctx.enable_firewall:
-        # No SSH rule of its own (a global allow would open SSH on the AP too): enabling ufw
-        # relies on the SSH rule the firewall task manages, so it cannot lock you out.
-        if not re.search(r"^ufw allow .*\b22(/tcp)?\b", added, re.MULTILINE):
-            raise TaskError(
-                "--enable-firewall: no SSH allow rule yet; run the firewall task first (it "
-                "allows SSH), so enabling ufw cannot lock you out"
+        # No SSH rule of its own (a global allow would open SSH on the AP too). ufw is enabled
+        # here only once the firewall task's SSH rule exists; on a fresh host that task runs
+        # later in the same run, allows SSH and enables ufw itself, so nothing locks you out.
+        if ctx.dry_run:
+            info("would enable ufw if the firewall task's SSH rule exists")
+        elif re.search(r"^ufw allow .*\b22(/tcp)?\b", added, re.MULTILINE):
+            if confirm(
+                ctx, "Enable ufw now? (SSH is allowed by the firewall task's rule)"
+            ):
+                run(ctx, ["ufw", "--force", "enable"], check=False)
+        else:
+            warn(
+                "no SSH allow rule yet: ufw is left for the firewall task to enable (it allows "
+                "SSH first); run it with --enable-firewall if it is not part of this run"
             )
-        if confirm(ctx, "Enable ufw now? (SSH is allowed by the firewall task's rule)"):
-            run(ctx, ["ufw", "--force", "enable"], check=False)
     elif not ufw_active(ctx):
         warn(
             "printer AP rules staged but ufw not enabled -- pass --enable-firewall to activate"

@@ -112,8 +112,9 @@ DNS (53), NTP (UDP 123), MQTT (TCP 8789) and PPPP (UDP to the ephemeral range, t
 41641 denied first) from the AP subnet, then `deny` for SSH and for everything else inbound on
 `wlan0`, all inserted ahead of the global SSH and HTTPS allows so those never reach the AP;
 and `route deny` in and out of `wlan0`, so nothing is routed between the AP and the LAN or the
-internet. The task adds no SSH rule of its own: `--enable-firewall` there requires the
-`firewall` task's SSH rule to exist already, so enabling ufw cannot lock you out. `--cloud-broker` deletes them again
+internet. The task adds no SSH rule of its own: with `--enable-firewall` it turns ufw
+on only once the `firewall` task's SSH rule exists, and otherwise leaves that to the `firewall`
+task, so enabling ufw cannot lock you out. `--cloud-broker` deletes them again
 ([Local MQTT broker](../operations/local-mqtt-broker.md)).
 
 ## The printer on the LAN
