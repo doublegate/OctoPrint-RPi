@@ -3439,7 +3439,7 @@ ANKERCTL_MQTT_LOCAL_PASSWORD_FILE={ANKERCTL_BROKER_PASSWORD_FILE}"""
 
 def printer_ap_ufw_rules(st: BrokerState, low: int, high: int) -> list[list[str]]:
     """ufw rules (arguments after `ufw`) for the AP: the services the printer needs, PPPP
-    replies, and no routing through the Pi. `ufw delete <rule>` removes each again."""
+    replies, and no routing through the Pi. ufw_delete_command() removes each again."""
     iface, net = st.interface, str(st.network)
 
     def allow(proto: str, port: str, comment: str, src: str = net) -> list[str]:
@@ -3530,6 +3530,14 @@ def printer_ap_ufw_rules(st: BrokerState, low: int, high: int) -> list[list[str]
         ],
     ]
     return rules
+
+
+def ufw_delete_command(rule: list[str]) -> list[str]:
+    """The command that removes `ufw <rule>`. A route rule is removed with `ufw route delete`;
+    ufw rejects `ufw delete route ...` as invalid syntax."""
+    if rule[:1] == ["route"]:
+        return ["ufw", "route", "delete", *rule[1:]]
+    return ["ufw", "delete", *rule]
 
 
 def ankerctl_broker_account(ctx: Context) -> tuple[str, str] | None:
@@ -4058,7 +4066,7 @@ def t_printer_firewall(ctx: Context) -> None:
             info(f"removing the printer AP rules of {old.interface} ({old.network})")
             if ctx.dry_run or have_cmd("ufw"):
                 for rule in printer_ap_ufw_rules(old, low, high):
-                    run(ctx, ["ufw", "delete"] + rule, check=False)
+                    run(ctx, ufw_delete_command(rule), check=False)
             save_broker_state(ctx, st)
     if not have_cmd("ufw") and not ctx.dry_run:
         # Stage the AP rules now, not never: the later firewall task does not add them.
@@ -4219,7 +4227,7 @@ def t_cloud_broker(ctx: Context) -> None:
         st = resolve_broker_state(argparse.Namespace(), recorded)
         low, high = ephemeral_port_range()
         for rule in printer_ap_ufw_rules(st, low, high):
-            run(ctx, ["ufw", "delete"] + rule, check=False)
+            run(ctx, ufw_delete_command(rule), check=False)
     warn(
         "the printer must rejoin your home Wi-Fi now (printer screen or the Anker app); "
         "until it does, neither the cloud nor ankerctl reaches it"
