@@ -32,7 +32,7 @@ cloud in the path.
       the Pi (`dnsmasq`). Record the trade-offs (household-wide effect, failure modes, how to undo).
       Decided 2026-12-12: [ADR 0011](../../docs/design/adr/0011-printer-access-point-for-the-local-broker.md),
       a Pi-hosted access point for the printer only (dnsmasq on `wlan0`, no route off the AP
-      subnet); [#PRNUM](https://github.com/doublegate/OctoPrint-RPi/pull/PRNUM).
+      subnet); [#36](https://github.com/doublegate/OctoPrint-RPi/pull/36).
 - [ ] **T-08.1-03** Go/no-go: if the printer cannot be redirected without firmware changes,
       document why, keep phase 3's safety net as the fallback, and move this phase's remaining
       sprints to "blocked".
@@ -42,7 +42,7 @@ cloud in the path.
 - [x] **T-08.2-01** OPS-19: Mosquitto on the Pi, provisioned by `deploy/provision_ankerctl_host.py`:
       hardened listener configuration (TLS only, authenticated clients, restrictive file
       permissions), certificate lifetime and renewal documented.
-      Done: [#PRNUM](https://github.com/doublegate/OctoPrint-RPi/pull/PRNUM); the opt-in `mosquitto` task (`--local-broker`): TLS-only listeners on loopback
+      Done: [#36](https://github.com/doublegate/OctoPrint-RPi/pull/36); the opt-in `mosquitto` task (`--local-broker`): TLS-only listeners on loopback
       and the AP address, no anonymous clients, PBKDF2 password file and ACL, local CA (10 years)
       and broker certificate (397 days) renewed weekly within 30 days of expiry. Checked against
       a real Mosquitto in CI.
@@ -50,7 +50,7 @@ cloud in the path.
 - [ ] **T-08.2-03** OPS-22: ankerctl trusts the local CA through configuration, not a bundled
       100-year certificate.
 - [x] **T-08.2-04** DNS and time services as decided in T-08.1-02.
-      Done: [#PRNUM](https://github.com/doublegate/OctoPrint-RPi/pull/PRNUM); `printer-ap` (NetworkManager AP, WPA2/CCMP, manual IPv4, no NAT),
+      Done: [#36](https://github.com/doublegate/OctoPrint-RPi/pull/36); `printer-ap` (NetworkManager AP, WPA2/CCMP, manual IPv4, no NAT),
       `printer-dns` (dnsmasq on `wlan0`: DHCP without a router, Anker's MQTT and the printer's NTP
       names to the Pi, NXDOMAIN otherwise), `printer-time` (chrony for the AP subnet only),
       `printer-firewall` (ufw on `wlan0`, routing denied).
@@ -61,7 +61,7 @@ cloud in the path.
       broker is in use and whether the printer is connected to it.
 - [x] **T-08.3-02** Switch-over and switch-back runbooks in `docs/operations/local-mqtt-broker.md`;
       the switch-back restores cloud operation in one step.
-      Done: [#PRNUM](https://github.com/doublegate/OctoPrint-RPi/pull/PRNUM); [Local MQTT broker](../../docs/operations/local-mqtt-broker.md), and
+      Done: [#36](https://github.com/doublegate/OctoPrint-RPi/pull/36); [Local MQTT broker](../../docs/operations/local-mqtt-broker.md), and
       `--cloud-broker` stops the stack, removes the AP rules and re-renders ankerctl for the cloud
       (the printer's rejoin to the home Wi-Fi stays manual).
 - [ ] **T-08.3-03** End-to-end test with the cloud blocked at the firewall: print from
