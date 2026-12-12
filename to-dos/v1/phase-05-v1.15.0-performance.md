@@ -89,10 +89,15 @@ measured before and after, against the audit's baselines.
 
 ## Sprint 5.5: release v1.15.0
 
-- [ ] Release ceremony from [`../README.md`](../README.md#release-ceremony-every-release-sprint).
+- [x] Release ceremony from [`../README.md`](../README.md#release-ceremony-every-release-sprint).
       *(Release candidate [v1.15.0-rc.1](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.15.0-rc.1)
-      published 2026-12-09; the final release follows v1.14.0.)*
-- [ ] Publish the before and after numbers in the release notes and in
+      published 2026-12-09.)* Done 2026-12-11:
+      [ankerctl v1.15.0](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.15.0)
+      (fork #44 to #47; Latest, Docker `latest` and the add-on's stable version moved), installed
+      on the Pi at 19:28 (history schema 3, no errors). The printer-on staging run was waived by
+      the maintainer; upstream has no 1.15.0, so ADR 0009 has nothing to carry.
+- [x] Publish the before and after numbers in the release notes and in
       `docs/reference/performance.md`. *(Workstation and Pi benchmark numbers published, in the
       rc.1 notes and [on the Pi](../../docs/reference/performance.md#on-the-pi); the printer-on
-      measurements follow at the staging run.)*
+      "before" numbers from 2026-12-11 are published, and the printer-on "after" comparison moved
+      to T-07.4-04's soak.)*

@@ -75,7 +75,10 @@ in phase 4 (ADR 0007).
       temperature, open files and SD writes per day. Moved from T-04.4-05, which was cut short
       on 2026-12-11 after 2 days 17 hours on v1.14.0-rc.1 (no errors, no restarts) and a print
       day, when v1.14.0 and v1.15.0 were released without the full week. Run it with this
-      phase's release, or earlier if a release changes the Pi's runtime.
+      phase's release, or earlier if a release changes the Pi's runtime. During it, measure
+      v1.15's printer-on numbers against the 2026-12-11 baseline in
+      [Performance](../../docs/reference/performance.md#with-the-printer-on-v1140-rc1-2026-12-11):
+      camera CPU with one and three viewers, timelapse assembly time and memory, SD writes per day.
 
 ## Sprint 7.5: release v1.17.0
 
