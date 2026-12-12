@@ -23,9 +23,9 @@ manual steps.
 | `preflight` | checks the host model, the Python version, the service user and the ankerctl checkout (a missing checkout is fine with `--install-ankerctl`) |
 | `prune-octoprint` | disables the OctoPi services that cannot drive an M5 (OctoPrint's own service, webcamd, streamer_select); skipped where there is no systemd |
 | `packages` | installs ffmpeg, git, python3-venv, ustreamer and supporting utilities |
-| `ankerctl-install` | only with `--install-ankerctl`: clones the fork (or fetches an existing clean checkout, which keeps its own `origin`), checks out `--ankerctl-ref` (a branch name means the fetched `origin/<branch>`), and builds `.venv` with the service user's `python3`, installing `requirements.lock` when the checked-out release has one (the exact versions CI tested) and `requirements.txt` otherwise. Everything runs as the service user, never as root. The ref's `requires-python` is read **before** the checkout changes, so a ref that needs a newer Python (v1.14.0 needs 3.13 on a bookworm card) is refused with the deployed checkout untouched. A checkout with local changes is refused. Already at the ref with a matching venv: nothing is reinstalled. A venv built for another Python minor version is moved next to the checkout (`.ankerctl-venv.bak.<time>`) and rebuilt. After a change, a running `ankerctl.service` is restarted |
-| `ankerctl-env` | writes `/etc/ankerctl.env` (`0600`) with persistent `FLASK_SECRET_KEY` and `ANKERCTL_API_KEY` |
-| `ankerctl-service` | renders the hardened `ankerctl.service` (sandboxing, `KillSignal`, memory limits) |
+| `ankerctl-install` | only with `--install-ankerctl`: clones the fork (or fetches an existing clean checkout, which keeps its own `origin`), checks out `--ankerctl-ref` (a branch name means the fetched `origin/<branch>`), and builds `.venv` with the service user's `python3`, installing `requirements.lock` when the checked-out release has one (the exact versions CI tested) and `requirements.txt` otherwise. A lock with hashes (ankerctl 1.17 on) is installed in pip's hash-checking mode from wheels only, piwheels first and PyPI second (`pip install --only-binary=:all: --require-hashes --index-url https://www.piwheels.org/simple --extra-index-url https://pypi.org/simple -r requirements.lock`, as the fork's armv7 CI job), so a wheel that does not match its pinned hash is refused and no package build code runs; a lock without hashes (1.14 to 1.16) installs as before. Everything runs as the service user, never as root. The ref's `requires-python` is read **before** the checkout changes, so a ref that needs a newer Python (v1.14.0 needs 3.13 on a bookworm card) is refused with the deployed checkout untouched. A checkout with local changes is refused. Already at the ref with a matching venv: nothing is reinstalled. A venv built for another Python minor version is moved next to the checkout (`.ankerctl-venv.bak.<time>`) and rebuilt. After a change, a running `ankerctl.service` is restarted |
+| `ankerctl-env` | writes `/etc/ankerctl.env` (`0600`) with persistent `FLASK_SECRET_KEY` and `ANKERCTL_API_KEY`, and the opt-in disk limits (see [Disk space](../operations/disk-space.md)) when they are chosen; limits recorded by an earlier run are kept. `ANKERCTL_LOG_DIR` stays unset (logs go to the journal) and no logrotate file is installed. No value is ever printed |
+| `ankerctl-service` | renders the hardened `ankerctl.service` and restarts ankerctl so it runs on it. The web server and stop signal follow the checkout's version (table below); the limits (`MemoryHigh=448M`, `MemoryMax=640M`, `CPUQuota=300%`, `TasksMax=256`) and the sandboxing (`UMask=0077`, `ProtectKernelModules`, `LockPersonality` and the rest) are the same for every release |
 | `caddy` | installs Caddy and renders the Caddyfile (TLS, basic auth, slicer exemption, log redaction, shared by every site); the `/ws/*` exemption only when the ankerctl checkout is 1.12 or later; with `--lan-site`, a LAN site on Caddy's local CA and a copy of its root at `/etc/caddy/local-ca-root.crt` |
 | `journald` | keeps the journal in RAM with a 32 MB cap |
 | `log2ram` | buffers `/var/log` in RAM, flushed daily; installed from azlux's suite for the running release and pinned there (`/etc/apt/preferences.d/log2ram-azlux`, priority 1001) |
@@ -59,6 +59,29 @@ manual steps.
 | `--ssh-password-fallback` | off | keep SSH password logins enabled as a fallback (see the `ssh` task) |
 | `--ankerctl-repo` | the doublegate fork | git URL `ankerctl-install` clones |
 | `--ankerctl-ref` | `main` | tag, branch or commit `ankerctl-install` checks out |
+| `--history-archive-max-mb MB` | not set | `PRINT_HISTORY_MAX_ARCHIVE_MB`: most MB of uploaded G-code kept for reprinting (`0`: no quota) |
+| `--timelapse-max-storage-mb MB` | not set | `TIMELAPSE_MAX_STORAGE_MB`: most MB of timelapse media per printer (`0`: no quota) |
+| `--min-free-mb MB` | not set | `ANKERCTL_MIN_FREE_MB`: free space ankerctl keeps (its default: 64; `0`: none) |
+| `--timelapse-keep-raw-frames true\|false` | not set | `TIMELAPSE_KEEP_RAW_FRAMES`: keep a print's frames after its video is made (its default: `true`) |
+| `--no-disk-quotas` | off | drop the disk limits recorded in `/etc/ankerctl.env` |
+
+The disk limits need ankerctl 1.17 (older releases ignore them). Each is written to
+`/etc/ankerctl.env` only when given, and a later run without the flag keeps the recorded value;
+a value that is not a whole number of MB (or `true`/`false`) stops the run before any task.
+
+## The unit by ankerctl version
+
+The `ankerctl-service` task reads the version from the checkout's `pyproject.toml`:
+
+| | ankerctl 1.17 and later | earlier, or version unknown |
+|---|---|---|
+| `ExecStart` | `... ankerctl.py -q webserver run --server gunicorn` | `... ankerctl.py -q webserver run` (Flask's development server) |
+| Stop | `KillSignal=SIGTERM`, `KillMode=mixed`, `TimeoutStopSec=30` | `KillSignal=SIGINT`, `TimeoutStopSec=20` |
+| `Documentation` | the fork | the fork |
+
+Releases before 1.17 have neither the `--server` option nor a SIGTERM handler, so their unit keeps
+the development server and SIGINT. How the server stops is described in
+[Web server and stopping](../operations/web-server.md).
 
 ## Examples
 
@@ -66,7 +89,7 @@ manual steps.
 python3 provision_ankerctl_host.py --list
 python3 provision_ankerctl_host.py --dry-run --yes --hostname <pi-host>.<tailnet>.ts.net
 sudo python3 provision_ankerctl_host.py --yes --only ankerctl-service,caddy --hostname <pi-host>.<tailnet>.ts.net
-sudo systemctl restart ankerctl   # a changed unit takes effect on restart
+sudo python3 provision_ankerctl_host.py --yes --only ankerctl-env,ankerctl-service --timelapse-max-storage-mb 4096
 ```
 
 Without root, the dry run cannot preview `ankerctl-env`, which reads the root-only env file: it says so,

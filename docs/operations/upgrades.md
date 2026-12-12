@@ -2,12 +2,28 @@
 
 ## ankerctl
 
+Through the provisioning script (copy the repository's current script to the Pi first), which
+checks out the release as the service user, installs from the release's lock (hash-checked from
+1.17), renders the unit for that release and restarts ankerctl:
+
+```sh
+sudo python3 provision_ankerctl_host.py --yes --install-ankerctl --ankerctl-ref <tag> \
+  --only ankerctl-install,ankerctl-env,ankerctl-service
+```
+
+By hand, the equivalent from 1.17 on is:
+
 ```sh
 cd ~/ankerctl
-git pull --ff-only                       # the fork's main branch
-.venv/bin/pip install -r requirements.txt
+git fetch --tags && git checkout --detach <tag>
+.venv/bin/pip install --only-binary=:all: --require-hashes \
+  --index-url https://www.piwheels.org/simple --extra-index-url https://pypi.org/simple \
+  -r requirements.lock
 sudo systemctl restart ankerctl
 ```
+
+then re-run the script's `ankerctl-service` task, since 1.17 needs the gunicorn unit
+([Web server and stopping](web-server.md)).
 
 ankerctl **v1.14.0 needs Python 3.13**: do not install it on the bookworm host (Python 3.11).
 It goes onto the trixie card built in sprint 4.4

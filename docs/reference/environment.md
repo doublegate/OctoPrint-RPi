@@ -22,7 +22,9 @@ writes it; secrets are generated once and kept on re-runs. Names only below; nev
 | `TIMELAPSE_INTERVAL_SEC`, `TIMELAPSE_MAX_VIDEOS`, `TIMELAPSE_SAVE_PERSISTENT`, `TIMELAPSE_CAMERA_SOURCE`, `TIMELAPSE_CAPTURES_DIR` | set | timelapse behavior and storage location |
 | `HA_MQTT_ENABLED` | set | Home Assistant MQTT discovery; `HA_MQTT_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_DISCOVERY_PREFIX`, `_TOPIC_PREFIX` when enabled |
 | `APPRISE_ENABLED` | set | notifications through Apprise; `APPRISE_SERVER_URL`, `APPRISE_KEY` when enabled |
-| `ANKERCTL_LOG_DIR` | *unset* | file logging to the SD card; leave unset until log rotation (v1.17.0) |
+| `ANKERCTL_WEB_THREADS` | *unset* (32) | from 1.17: gunicorn's request threads; each open websocket or camera stream holds one |
+| `ANKERCTL_LOG_DIR` | *unset* | file logging; left unset on the Pi, where the journal is the log sink. From 1.17 ankerctl rotates its own files (`ANKERCTL_LOG_MAX_MB`, `ANKERCTL_LOG_BACKUPS`) when it is set |
+| `PRINT_HISTORY_MAX_ARCHIVE_MB`, `TIMELAPSE_MAX_STORAGE_MB`, `ANKERCTL_MIN_FREE_MB`, `TIMELAPSE_KEEP_RAW_FRAMES` | *unset* (ankerctl's defaults: no quotas, 64 MB free, frames kept) | from 1.17: opt-in disk limits, written only when chosen with the provisioning script's flags ([Disk space](../operations/disk-space.md)) |
 
 !!! note "Precedence"
     Today a value saved in ankerctl's config file can shadow the same setting in the environment.

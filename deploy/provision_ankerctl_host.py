@@ -215,6 +215,9 @@ class Context:
                        build its virtualenv, as the service user.
         ankerctl_repo: Git URL the install task clones from.
         ankerctl_ref:  Tag, branch or commit the install task checks out.
+        disk_quotas:   Opt-in disk limits for /etc/ankerctl.env (DISK_QUOTA_VARS), as given
+                       on the command line; recorded ones are kept on later runs.
+        clear_disk_quotas: Drop the disk limits recorded in /etc/ankerctl.env.
         changed:       Human-readable log of what was modified, printed at the end.
     """
 
@@ -236,6 +239,8 @@ class Context:
     ssh_password_fallback: bool = False
     ankerctl_repo: str = DEFAULT_ANKERCTL_REPO
     ankerctl_ref: str = "main"
+    disk_quotas: dict[str, str] = field(default_factory=dict)
+    clear_disk_quotas: bool = False
     changed: list[str] = field(default_factory=list)
 
     def note(self, msg: str) -> None:
@@ -619,6 +624,99 @@ def required_python_text(text: str) -> tuple[int, int] | None:
 _PROJECT_VERSION = re.compile(r'^version\s*=\s*"(\d+)\.(\d+)', re.MULTILINE)
 # ankerctl authenticates WebSocket handshakes itself (Origin, then session or key) from 1.12.
 WS_SELF_AUTH_VERSION = (1, 12)
+# ankerctl 1.17 serves with gunicorn (`webserver run --server gunicorn`) and stops cleanly on
+# SIGTERM; older releases have neither, so their unit keeps the development server and SIGINT.
+GUNICORN_VERSION = (1, 17)
+
+#: Hash-pinned installs (fork 1.17+, as its armv7 CI job): piwheels first for the Pi's armv7
+#: wheels, PyPI for the rest; wheels only, so pip never builds (or runs) package code.
+PIWHEELS_INDEX = "https://www.piwheels.org/simple"
+PYPI_INDEX = "https://pypi.org/simple"
+_LOCK_HASH = re.compile(r"--hash=sha256:[0-9a-f]{64}\b")
+
+
+def lock_has_hashes(text: str) -> bool:
+    """True when a requirements file pins its packages by hash (fork 1.17+)."""
+    return bool(_LOCK_HASH.search(text or ""))
+
+
+def pip_install_cmd(venv_python: Path, reqs: Path) -> list[str]:
+    """The pip command that installs `reqs` into the venv of `venv_python`.
+
+    A lock with hashes is installed in pip's hash-checking mode from wheels only; any other
+    file (an older release's lock or requirements.txt) is installed as before.
+    """
+    cmd = [str(venv_python), "-m", "pip", "install"]
+    try:
+        hashed = (
+            not reqs.is_symlink()
+            and reqs.name == "requirements.lock"
+            and lock_has_hashes(reqs.read_text())
+        )
+    except (OSError, UnicodeDecodeError):
+        hashed = False
+    if hashed:
+        cmd += [
+            "--only-binary=:all:",
+            "--require-hashes",
+            "--index-url",
+            PIWHEELS_INDEX,
+            "--extra-index-url",
+            PYPI_INDEX,
+        ]
+    return cmd + ["-r", str(reqs)]
+
+
+#: Opt-in disk limits (fork 1.17+), rendered into /etc/ankerctl.env only when chosen. ankerctl
+#: leaves them off by default, so an upgrade deletes nothing; older releases ignore them.
+DISK_QUOTA_VARS = {
+    "PRINT_HISTORY_MAX_ARCHIVE_MB": "int",
+    "TIMELAPSE_MAX_STORAGE_MB": "int",
+    "ANKERCTL_MIN_FREE_MB": "int",
+    "TIMELAPSE_KEEP_RAW_FRAMES": "bool",
+}
+_TRUE_WORDS = ("1", "true", "yes", "on")
+_FALSE_WORDS = ("0", "false", "no", "off")
+_QUOTA_MB_MAX = 10_000_000  # 10 TB: far beyond any card or NAS share, rejects typos
+
+
+def disk_quota_value(key: str, raw: str) -> str:
+    """The canonical value of disk-limit variable `key`, or ValueError.
+
+    Megabyte limits are whole numbers from 0 (ankerctl's "off"); the flag takes ankerctl's
+    boolean words and is written as true/false.
+    """
+    text = (raw or "").strip().strip("\"'").strip().lower()
+    if DISK_QUOTA_VARS[key] == "bool":
+        if text in _TRUE_WORDS:
+            return "true"
+        if text in _FALSE_WORDS:
+            return "false"
+        raise ValueError(f"{key} takes true or false")
+    if not text.isdigit() or int(text) > _QUOTA_MB_MAX:
+        raise ValueError(f"{key} takes a whole number of MB from 0 to {_QUOTA_MB_MAX}")
+    return str(int(text))
+
+
+def disk_quota_settings(
+    existing: dict[str, str], given: dict[str, str], *, clear: bool = False
+) -> dict[str, str]:
+    """The disk-limit variables to render: the ones given now, else the ones recorded.
+
+    A value recorded in /etc/ankerctl.env by an earlier run is kept, so a re-run without the
+    flags does not drop a limit; `clear` drops every recorded one. An unreadable recorded value
+    is dropped with a warning that names the variable, never its value.
+    """
+    chosen: dict[str, str] = {}
+    for key in DISK_QUOTA_VARS:
+        if key in given:
+            chosen[key] = disk_quota_value(key, given[key])
+        elif key in existing and not clear:
+            try:
+                chosen[key] = disk_quota_value(key, existing[key])
+            except ValueError:
+                warn(f"dropping the unreadable recorded {key} from {ENV_FILE}")
+    return chosen
 
 
 def ankerctl_version(checkout: Path) -> tuple[int, int] | None:
@@ -920,13 +1018,17 @@ def t_ankerctl_install(ctx: Context) -> None:
         skip(f"ankerctl already at {ref} ({want[:12]}) with a matching venv")
         return
     # The lock pins every package to what CI tested (fork v1.14.0 on); older releases have none.
+    # From 1.17 it carries hashes too, and pip then checks every wheel against them.
     lock = target / "requirements.lock"
     reqs = (
         lock
         if lock.is_file() and not lock.is_symlink()
         else target / "requirements.txt"
     )
-    run(ctx, as_user + [str(venv_python), "-m", "pip", "install", "-r", str(reqs)])
+    pip = pip_install_cmd(venv_python, reqs)
+    if "--require-hashes" in pip:
+        info("installing from the hash-pinned lock (wheels only, piwheels then PyPI)")
+    run(ctx, as_user + pip)
     if ctx.dry_run:
         return
     # Written by the service user: root must not write into a directory that user controls.
@@ -966,6 +1068,17 @@ def t_ankerctl_env(ctx: Context) -> None:
         Path(f"~{ctx.service_user}").expanduser() / ".config" / "ankerctl" / "captures"
     )
 
+    try:
+        quotas = disk_quota_settings(
+            existing, ctx.disk_quotas, clear=ctx.clear_disk_quotas
+        )
+    except ValueError as exc:
+        raise TaskError(str(exc))
+    if quotas:
+        disk_lines = "\n".join(f"{key}={value}" for key, value in quotas.items())
+    else:
+        disk_lines = "# (none chosen: ankerctl's defaults apply)"
+
     content = f"""\
 # /etc/ankerctl.env -- environment for ankerctl.service
 #
@@ -974,9 +1087,12 @@ def t_ankerctl_env(ctx: Context) -> None:
 
 # --- Server -----------------------------------------------------------------
 # Bound to loopback on purpose.  Caddy terminates TLS and basic auth on 443 and
-# proxies here; nothing else should reach the Flask dev server directly.
+# proxies here; nothing else should reach the web server directly.
 FLASK_HOST={FLASK_BIND_HOST}
 FLASK_PORT={FLASK_BIND_PORT}
+# gunicorn's request threads (ankerctl 1.17+, default 32): each open websocket or
+# camera stream holds one, a browser tab five.
+#ANKERCTL_WEB_THREADS=32
 # Caddy is the only way in, so its X-Forwarded-* headers are trusted (ankerctl 1.12+): the
 # session cookie becomes HTTPS-only and the wrong-key lockout sees each client, not Caddy.
 # Older ankerctl ignores it.
@@ -994,7 +1110,8 @@ ANKERCTL_API_KEY={api_key}
 ANKERCTL_DEV_MODE=false
 
 # File logging stays disabled -- journald (volatile) is the log sink here, so
-# ankerctl does not write a second copy to the SD card.
+# ankerctl does not write a second copy to the SD card, and no logrotate file is
+# installed (ankerctl 1.17+ rotates its own files when ANKERCTL_LOG_DIR is set).
 # ANKERCTL_LOG_DIR=/var/log/ankerctl
 
 # --- Upload -----------------------------------------------------------------
@@ -1020,6 +1137,13 @@ TIMELAPSE_SAVE_PERSISTENT=true
 TIMELAPSE_CAMERA_SOURCE=follow
 # Frame captures are continuous JPEG writes -- keep them off the SD card.
 TIMELAPSE_CAPTURES_DIR={captures}
+
+# --- Disk space (ankerctl 1.17+) ----------------------------------------------
+# Opt-in: set with --history-archive-max-mb, --timelapse-max-storage-mb,
+# --min-free-mb and --timelapse-keep-raw-frames; later runs keep them, and
+# --no-disk-quotas drops them. Without them the archive and timelapse quotas are
+# off and ankerctl keeps 64 MB free.
+{disk_lines}
 
 # --- Home Assistant MQTT Discovery ------------------------------------------
 # Point these at the broker your existing Home Assistant already uses; there is
@@ -1049,6 +1173,8 @@ APPRISE_ENABLED=false
             f"read it for your slicer in your own terminal: sudo grep '^ANKERCTL_API_KEY=' {ENV_FILE}"
         )
         ctx.note(f"ANKERCTL_API_KEY in {ENV_FILE} ({state} key; never printed)")
+        if quotas:
+            ctx.note(f"disk limits in {ENV_FILE}: {', '.join(quotas)}")
 
     # Create the captures directory if it is local; a NAS mount must already be
     # mounted, and silently creating a directory on top of an absent mountpoint
@@ -1063,9 +1189,100 @@ APPRISE_ENABLED=false
             ensure_service_dir(ctx, captures)
 
 
+def ankerctl_unit(ctx: Context, version: tuple[int, int] | None, home: Path) -> str:
+    """The ankerctl.service text for the checkout's ankerctl `version`.
+
+    From 1.17 (fork packaging/linux/ankerctl.service) the unit runs gunicorn and stops with
+    SIGTERM; for older releases, or an unknown version, it keeps the development server and
+    SIGINT, the only signal those releases shut down cleanly on. Limits and sandboxing are
+    the same for every release.
+    """
+    venv_python = ctx.ankerctl_dir / ".venv" / "bin" / "python"
+    entry = ctx.ankerctl_dir / "ankerctl.py"
+    gunicorn = version is not None and version >= GUNICORN_VERSION
+    if gunicorn:
+        server = f"""\
+# -q is a group-level option and must precede the subcommand. gunicorn: one process with
+# one threaded worker (the fork's docs/agents/adr/0001-production-web-server.md); no access
+# log, Caddy keeps one.
+ExecStart={venv_python} {entry} -q webserver run --server gunicorn
+Restart=on-failure
+RestartSec=10
+# SIGTERM to the main process only: gunicorn passes it to its worker, which stops the
+# services (PPPP last, at most 10 s), closes open websockets and exits; gunicorn waits up to
+# 15 s for it. The rest of the cgroup (an ffmpeg child) is killed only if anything is left.
+KillSignal=SIGTERM
+KillMode=mixed
+TimeoutStopSec=30"""
+    else:
+        server = f"""\
+# -q is a group-level option and must precede the subcommand.
+ExecStart={venv_python} {entry} -q webserver run
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=20
+# ankerctl before 1.17 has no SIGTERM handler (audit OPS-03), so systemd's default SIGTERM
+# skips its ServiceManager shutdown. SIGINT raises KeyboardInterrupt and runs the teardown.
+KillSignal=SIGINT"""
+    return f"""\
+[Unit]
+Description=ankerctl -- local control for AnkerMake M5
+Documentation=https://github.com/doublegate/ankermake-m5-protocol
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={ctx.service_user}
+WorkingDirectory={ctx.ankerctl_dir}
+EnvironmentFile={ENV_FILE}
+{server}
+
+# --- Limits (Pi 3B, 1 GB) ------------------------------------------------------
+# The memory limit covers ankerctl's children too, including ffmpeg for timelapse assembly
+# (up to 275 MB measured) and the camera. Since 1.11.2 an upload peaks near 1.5x its size
+# (about 7x before), and UPLOAD_MAX_MB keeps it bounded. MemoryHigh is a soft limit: above it
+# the kernel throttles and reclaims instead of killing. MemoryMax is the hard stop for a
+# runaway, sized so an upload overlapping a timelapse assembly still fits, and the OS, Caddy
+# and Tailscale keep about 230 MB. Enforced only with cgroup_enable=memory on the kernel
+# command line (the cgroup task).
+MemoryHigh=448M
+MemoryMax=640M
+# ankerctl itself used at most about 54 % of one core (one camera viewer while printing);
+# timelapse assembly is the only multi-core load. Three of four cores keeps one free for
+# SSH, Caddy and Tailscale even then.
+CPUQuota=300%
+# The request threads (gunicorn's 32 from 1.17, one per open websocket), the services and
+# ffmpeg children stay far below this; it bounds a thread leak.
+TasksMax=256
+
+# --- Sandboxing -------------------------------------------------------------
+# Files ankerctl creates (config, history, captures) are readable by its user only.
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectControlGroups=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+RestrictNamespaces=true
+RestrictRealtime=true
+LockPersonality=true
+# ankerctl needs its config dir, and the captures dir when timelapse is enabled (under the
+# home directory or on a NAS mount, both writable under ProtectSystem=full). Logs go to the
+# journal, so there is no LogsDirectory.
+ReadWritePaths={home}/.config/ankerctl
+# AF_INET is required for both the MQTT TLS socket and the PPPP UDP sockets.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target
+"""
+
+
 @task("ankerctl-service", "Install the hardened ankerctl systemd unit")
 def t_ankerctl_service(ctx: Context) -> None:
-    """Write and enable ankerctl.service.
+    """Write and enable ankerctl.service, then (re)start it.
 
     Notes on the unit:
       * `-q` lowers the log level from INFO to WARNING.  At INFO, ankerctl logs
@@ -1075,63 +1292,22 @@ def t_ankerctl_service(ctx: Context) -> None:
         fixed port and MQTT resolves a cloud hostname at startup.
       * The sandboxing directives are the strongest set compatible with raw UDP
         broadcast and a writable ~/.config/ankerctl.
+      * The web server and stop signal follow the checkout's version (ankerctl_unit).
     """
-    venv_python = ctx.ankerctl_dir / ".venv" / "bin" / "python"
-    entry = ctx.ankerctl_dir / "ankerctl.py"
     home = Path(pwd.getpwnam(ctx.service_user).pw_dir)
-
-    unit = f"""\
-[Unit]
-Description=ankerctl -- local control for AnkerMake M5
-Documentation=https://github.com/Django1982/ankermake-m5-protocol
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-Type=simple
-User={ctx.service_user}
-WorkingDirectory={ctx.ankerctl_dir}
-EnvironmentFile={ENV_FILE}
-# -q is a group-level option and must precede the subcommand.
-ExecStart={venv_python} {entry} -q webserver run
-Restart=on-failure
-RestartSec=10
-TimeoutStopSec=20
-# ankerctl has no SIGTERM handler (audit OPS-03), so systemd's default SIGTERM skips its
-# ServiceManager shutdown. SIGINT raises KeyboardInterrupt and runs the normal teardown.
-KillSignal=SIGINT
-
-# --- Memory (Pi 3B, 1 GB) ----------------------------------------------------
-# The limit covers ankerctl's children too, including ffmpeg for timelapse assembly
-# (150-300 MB measured) and the camera. Since 1.11.2 an upload peaks near 1.5x its size
-# (about 7x before), and UPLOAD_MAX_MB keeps it bounded. MemoryHigh is a soft limit: above it the kernel
-# throttles and reclaims instead of killing. MemoryMax is the hard stop for a runaway, sized
-# so an upload overlapping a timelapse assembly still fits, and the OS, Caddy and Tailscale
-# keep about 230 MB.
-MemoryHigh=448M
-MemoryMax=640M
-
-# --- Sandboxing -------------------------------------------------------------
-NoNewPrivileges=true
-PrivateTmp=true
-ProtectSystem=full
-ProtectControlGroups=true
-ProtectKernelTunables=true
-RestrictNamespaces=true
-RestrictRealtime=true
-# ankerctl needs its config dir, and the captures dir when timelapse is enabled.
-ReadWritePaths={home}/.config/ankerctl
-# AF_INET is required for both the MQTT TLS socket and the PPPP UDP sockets.
-RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
-
-[Install]
-WantedBy=multi-user.target
-"""
-    if write_file(ctx, ANKERCTL_UNIT, unit):
-        systemd_reload(ctx)
-        systemd_enable(ctx, "ankerctl.service")
+    version = ankerctl_version(ctx.ankerctl_dir)
+    found = ".".join(map(str, version)) if version else "unknown"
+    if version is not None and version >= GUNICORN_VERSION:
+        info(f"ankerctl {found}: gunicorn, stopped with SIGTERM")
     else:
-        run(ctx, ["systemctl", "restart", "ankerctl.service"], check=False)
+        info(
+            f"ankerctl {found}: development server, stopped with SIGINT (gunicorn from 1.17)"
+        )
+    if write_file(ctx, ANKERCTL_UNIT, ankerctl_unit(ctx, version, home)):
+        systemd_reload(ctx)
+        # enable --now would leave a running service on the old unit; restart applies it.
+        systemd_enable(ctx, "ankerctl.service", now=False)
+    run(ctx, ["systemctl", "restart", "ankerctl.service"], check=False)
 
 
 @task("caddy", "Reverse proxy ankerctl behind TLS and basic auth")
@@ -2756,7 +2932,58 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         default="main",
         help="tag, branch or commit to check out (default: main)",
     )
+    quotas = p.add_argument_group(
+        "disk limits (ankerctl 1.17+; written to /etc/ankerctl.env, kept on later runs)"
+    )
+    quotas.add_argument(
+        "--history-archive-max-mb",
+        metavar="MB",
+        help="PRINT_HISTORY_MAX_ARCHIVE_MB: most MB of uploaded G-code kept for reprinting "
+        "(0: no quota)",
+    )
+    quotas.add_argument(
+        "--timelapse-max-storage-mb",
+        metavar="MB",
+        help="TIMELAPSE_MAX_STORAGE_MB: most MB of timelapse media per printer (0: no quota)",
+    )
+    quotas.add_argument(
+        "--min-free-mb",
+        metavar="MB",
+        help="ANKERCTL_MIN_FREE_MB: free space ankerctl keeps (ankerctl's default: 64; 0: none)",
+    )
+    quotas.add_argument(
+        "--timelapse-keep-raw-frames",
+        metavar="BOOL",
+        help="TIMELAPSE_KEEP_RAW_FRAMES: keep a print's frames after its video is made "
+        "(true/false; ankerctl's default: true)",
+    )
+    quotas.add_argument(
+        "--no-disk-quotas",
+        action="store_true",
+        help="drop the disk limits recorded in /etc/ankerctl.env (ankerctl's defaults apply)",
+    )
     return p.parse_args(argv)
+
+
+#: Command-line option (argparse dest) for each disk-limit variable.
+DISK_QUOTA_OPTIONS = {
+    "history_archive_max_mb": "PRINT_HISTORY_MAX_ARCHIVE_MB",
+    "timelapse_max_storage_mb": "TIMELAPSE_MAX_STORAGE_MB",
+    "min_free_mb": "ANKERCTL_MIN_FREE_MB",
+    "timelapse_keep_raw_frames": "TIMELAPSE_KEEP_RAW_FRAMES",
+}
+
+
+def disk_quotas_from_args(args: argparse.Namespace) -> dict[str, str]:
+    """The disk limits given on the command line, validated (ValueError otherwise)."""
+    given = {
+        key: getattr(args, dest)
+        for dest, key in DISK_QUOTA_OPTIONS.items()
+        if getattr(args, dest, None) is not None
+    }
+    if given and args.no_disk_quotas:
+        raise ValueError("--no-disk-quotas cannot be combined with a disk limit")
+    return {key: disk_quota_value(key, raw) for key, raw in given.items()}
 
 
 def select_tasks(args: argparse.Namespace) -> list[Task]:
@@ -2812,6 +3039,11 @@ def main(argv: list[str] | None = None) -> int:
     recorded_auth, recorded_ca = default_lan_options(CADDYFILE)
     lan_auth = args.lan_auth or recorded_auth or "basic"
     lan_ca = args.lan_ca or recorded_ca or "caddy"
+    try:
+        disk_quotas = disk_quotas_from_args(args)
+    except ValueError as exc:
+        err(str(exc))
+        return 2
 
     ctx = Context(
         dry_run=args.dry_run,
@@ -2832,6 +3064,8 @@ def main(argv: list[str] | None = None) -> int:
         ssh_password_fallback=args.ssh_password_fallback,
         ankerctl_repo=args.ankerctl_repo,
         ankerctl_ref=args.ankerctl_ref,
+        disk_quotas=disk_quotas,
+        clear_disk_quotas=args.no_disk_quotas,
     )
 
     tasks = select_tasks(args)

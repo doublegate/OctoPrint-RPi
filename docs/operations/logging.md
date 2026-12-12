@@ -9,8 +9,11 @@
 | System logs under `/var/log` | log2ram (RAM, written to the card daily) | per logrotate |
 | OctoPrint (when enabled) | `~/.octoprint/logs/` | OctoPrint's own rotation |
 
-ankerctl's optional file logging (`ANKERCTL_LOG_DIR`) is **left unset**: it writes unrotated log
-files to the SD card until log rotation lands in v1.17.0.
+ankerctl's optional file logging (`ANKERCTL_LOG_DIR`) is **left unset**: the journal in RAM is the
+log sink, so nothing is written to the SD card twice. From 1.17 ankerctl rotates its own log files
+when the variable is set (`ANKERCTL_LOG_MAX_MB`, 10 MB, and `ANKERCTL_LOG_BACKUPS`, four), so the
+provisioning script installs no logrotate file. Under gunicorn (1.17) ankerctl keeps no access log
+of its own; Caddy's, with the redactions below, is the only one.
 
 ## What is redacted
 
