@@ -20,7 +20,7 @@ Updated 2026-12-08.
 | 4 | v1.14.0 | Modernization, Python 3.13+, Pi rebuild on trixie | [Released 2026-12-11](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.14.0) after rc.1's staging and print day; runs on the Pi (trixie); soak cut short after the print day, the full week moved to T-07.4-04 |
 | 5 | v1.15.0 | Performance | [Released 2026-12-11](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.15.0) and running on the Pi; the printer-on staging run was waived (comparison in T-07.4-04) |
 | 6 | v1.16.0 | Code quality and structure | [Released 2026-12-12](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.16.0) and running on the Pi: 36 PRs; web split into blueprints and ES modules, lint 589 → 0, coverage 81% → 85%, mypy; follow-ups in sprint 7.6 |
-| 7 | v1.17.0 | Operations and deployment | Planned |
+| 7 | v1.17.0 | Operations and deployment | [Released 2026-12-12](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.17.0) and running on the Pi: gunicorn with clean `SIGTERM` shutdown, unit limits, disk quotas, health and metrics endpoints, hash-verified installs, non-root container, HA app least privilege, release gate. Open: the one-week soak T-07.4-04 (maintainer schedules it) |
 | 8 | v1.18.0 | Local MQTT broker (full cloud independence) | Planned |
 | 9 | v1.19.0 | OctoPrint integration: OctoPrint API, OctoPrint 2.0 connector plugin | Planned |
 | 10 | v1.20.0 | Desktop apps (macOS menu bar, Linux tray) | Planned |
