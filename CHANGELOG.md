@@ -130,6 +130,13 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ### Fixed
 
+- The printer AP's DNS forwarded to Tailscale's MagicDNS resolver on hosts where Tailscale owns
+  `/etc/resolv.conf` (`100.100.100.100`, `fd7a:115c:a1e0::53`): the printer could resolve
+  tailnet names, and its lookups failed whenever `tailscaled` was down. Those addresses are now
+  skipped like loopback, and `/run/NetworkManager/resolv.conf` (the real servers) is read as a
+  fallback. Found on the reference Pi in the switch-over session; `--printer-ap-dns-upstream`
+  still overrides.
+
 - `--cloud-broker` (and an AP interface or subnet change in `printer-firewall`) left the AP's
   two "no routing" denials in ufw: it ran `ufw delete route deny ...`, which ufw rejects as
   invalid syntax. Route rules are now removed with `ufw route delete ...`. Found in the sprint 8.1

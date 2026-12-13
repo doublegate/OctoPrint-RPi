@@ -2905,7 +2905,20 @@ SYSCTL_DIRS = (
 SYSCTL_FILES = (Path("/etc/sysctl.conf"), Path("/etc/ufw/sysctl.conf"))
 #: Where the AP's DNS forwarding finds the Pi's own resolvers (systemd-resolved keeps the real
 #: list in the second file when the first holds only its loopback stub).
-RESOLV_CONFS = (Path("/etc/resolv.conf"), Path("/run/systemd/resolve/resolv.conf"))
+RESOLV_CONFS = (
+    Path("/etc/resolv.conf"),
+    Path("/run/systemd/resolve/resolv.conf"),
+    # NetworkManager keeps the real servers here when Tailscale owns /etc/resolv.conf
+    Path("/run/NetworkManager/resolv.conf"),
+)
+#: Tailscale's MagicDNS resolver: not an upstream for the printer (tailnet names, and it
+#: fails whenever tailscaled is down)
+TAILSCALE_RESOLVERS = frozenset(
+    {
+        ipaddress.ip_address("100.100.100.100"),
+        ipaddress.ip_address("fd7a:115c:a1e0::53"),
+    }
+)
 #: Routed AP traffic may reach the internet only: never the home LAN, link-local, the
 #: tailnet (CGNAT range) or a special-use range (this network, IETF protocol assignments,
 #: benchmarking, multicast, reserved). Denied in ufw ahead of the route allow, and in the
@@ -4023,7 +4036,8 @@ def check_ap_interface(st: BrokerState) -> None:
 
 def system_resolvers(paths=RESOLV_CONFS) -> list[str]:
     """The Pi's upstream DNS servers: the nameservers of the first file in `paths` that lists
-    any besides loopback (systemd-resolved's stub), link-local and unspecified addresses."""
+    any besides loopback (systemd-resolved's stub), link-local, unspecified addresses and
+    Tailscale's MagicDNS resolver (then NetworkManager's own copy has the real servers)."""
     for path in paths:
         try:
             text = path.read_text()
@@ -4035,7 +4049,12 @@ def system_resolvers(paths=RESOLV_CONFS) -> list[str]:
                 addr = ipaddress.ip_address(m.group(1))
             except ValueError:
                 continue  # scoped (fe80::1%eth0) or malformed
-            if addr.is_loopback or addr.is_link_local or addr.is_unspecified:
+            if (
+                addr.is_loopback
+                or addr.is_link_local
+                or addr.is_unspecified
+                or addr in TAILSCALE_RESOLVERS
+            ):
                 continue
             if str(addr) not in found:
                 found.append(str(addr))
