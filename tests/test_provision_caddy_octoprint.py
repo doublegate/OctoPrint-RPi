@@ -204,6 +204,8 @@ ADR_0013_KEY_ROUTES = [
     ("POST", "/api/login"),
     ("POST", "/api/logout"),
     ("GET", "/api/system/commands"),
+    # refs.download links of /api/files entries (maintainer decision 2026-12-13): key-gated too.
+    ("GET", "/downloads/files/local/benchy.gcode"),
 ]
 
 #: ankerctl's own routes (and OctoPrint routes ADR 0015 leaves out) that must keep the password
@@ -225,7 +227,6 @@ KEEP_PASSWORD = [
     ("GET", "/api/octoprint/appkeys"),
     ("POST", "/api/octoprint/pairing"),
     ("POST", "/api/system/commands/core/shutdown"),
-    ("GET", "/downloads/files/local/benchy.gcode"),
     ("GET", "/api/camera/stream"),
     ("GET", "/plugin/appkeys/auth/placeholder"),
     ("POST", "/plugin/appkeys/decision/placeholder"),
@@ -354,6 +355,7 @@ def test_the_listed_paths_are_exactly_adr_0015s(prov):
         "/api/login",
         "/api/logout",
         "/api/system/commands",
+        "/downloads/files/local/*",  # ADR 0015 amendment, 2026-12-13
     )
 
 
