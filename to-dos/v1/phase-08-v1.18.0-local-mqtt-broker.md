@@ -78,20 +78,24 @@ cloud in the path.
 
 Follow-ups from sprint 8.1 ([ADR 0012](../../docs/design/adr/0012-printer-ap-internet-and-mqtt-redirect.md)):
 
-- [ ] **T-08.2-06** The AP gives the printer internet: NAT out of the uplink, forwarding for the
+- [x] **T-08.2-06** The AP gives the printer internet: NAT out of the uplink, forwarding for the
       AP subnet, DHCP router option, `dnsmasq` forwarding upstream except the overridden names;
       routed traffic denied to private, link-local and CGNAT ranges; `--printer-ap-internet off`
       keeps ADR 0011's isolated AP.
-- [ ] **T-08.2-07** Destination NAT of TCP 8789 from the AP subnet to the Pi's broker, so the
+      Done: [#40](https://github.com/doublegate/OctoPrint-RPi/pull/40); `--printer-ap-internet on|off` (default on), the `printer-nat` task and `ankerctl-printer-nat.service` (nftables table `ip ankerctl_printer`; its forward chain keeps the AP isolated even without ufw), forwarding drop-in, upstream DNS with `stop-dns-rebind`, denials for private, CGNAT, link-local and special-use ranges and the uplink's on-link networks.
+- [x] **T-08.2-07** Destination NAT of TCP 8789 from the AP subnet to the Pi's broker, so the
       firmware's fallback to Anker's broker by IP lands on the Pi too; persistent across reboots,
       removed by `--cloud-broker`.
-- [ ] **T-08.2-08** `wlan0` handover: a secondary station connection on the AP interface is
+      Done: [#40](https://github.com/doublegate/OctoPrint-RPi/pull/40); applies with internet on or off.
+- [x] **T-08.2-08** `wlan0` handover: a secondary station connection on the AP interface is
       deactivated and recorded (autoconnect off), and restored by `--cloud-broker`; refuse only
       when it is the Pi's only uplink.
-- [ ] **T-08.2-09** Broker hardening (OPS-19), provisioning and the fork's offline stack:
+      Done: [#41](https://github.com/doublegate/OctoPrint-RPi/pull/41).
+- [x] **T-08.2-09** Broker hardening (OPS-19), provisioning and the fork's offline stack:
       explicit Mosquitto `log_type`; password file and ACL owned by `mosquitto`, no group or other
       access; ACL scoped per printer (each printer account to its own serial's topic trees,
       ankerctl to the known printers').
+      Done: [#41](https://github.com/doublegate/OctoPrint-RPi/pull/41) (provisioning: `log_type` written out, passwd and ACL `mosquitto:mosquitto` `0600`, per-printer ACL; printer logins must be `eufy_fdm_<serial>`; anonymous mode keeps its pattern ACL) and fork [#108](https://github.com/doublegate/ankermake-m5-protocol/pull/108) (offline stack: per-printer ACL from `mqtt_broker_tool.py acl`, files handed to the broker's uid by the container entrypoint).
 
 ## Sprint 8.3: switch-over and fallback
 
@@ -111,9 +115,10 @@ Follow-ups from sprint 8.1 ([ADR 0012](../../docs/design/adr/0012-printer-ap-int
 - [x] **T-08.3-04** Home tab Live Console starts collapsed (maintainer request, 2026-12-12; fork
       side, done by the fork's phase 8 work).
       Done: fork [#103](https://github.com/doublegate/ankermake-m5-protocol/pull/103) (`3975865`); polling and the status text are unchanged.
-- [ ] **T-08.3-05** Runbook: joining the printer through the Anker app rotates its MQTT key, so
+- [x] **T-08.3-05** Runbook: joining the printer through the Anker app rotates its MQTT key, so
       ankerctl's configuration is fetched again (Setup tab) right after, and the key backup is
       refreshed.
+      Done: [#41](https://github.com/doublegate/OctoPrint-RPi/pull/41), in [Local MQTT broker](../../docs/operations/local-mqtt-broker.md).
 
 ## Sprint 8.4: release v1.18.0
 
