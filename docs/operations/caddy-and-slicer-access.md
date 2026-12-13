@@ -134,7 +134,9 @@ ankerctl v1.19.0 (unreleased) serves part of OctoPrint's REST API
 lets a request past Caddy's password only when it carries a credential, which ankerctl checks
 ([ADR 0015](../design/adr/0015-caddy-paths-for-octoprint-clients.md)). It reads the version from
 the checkout's `pyproject.toml`; for 1.18 or older, or an unreadable checkout, it renders the
-Caddyfile exactly as before and warns.
+Caddyfile exactly as before and warns. Development checkouts that still carry an older version
+number (the fork raises it only at release) therefore render the pre-1.19 Caddyfile: test
+OctoPrint clients on a release candidate such as `1.19.0rc1`.
 
 | Request | Skips the password when | Body cap |
 |---|---|---|

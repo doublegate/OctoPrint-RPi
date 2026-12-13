@@ -148,5 +148,10 @@ T-09.5-01 to T-09.5-04) are part B and ship in their own release: see
 - [ ] Release ceremony from [`../README.md`](../README.md#release-ceremony-every-release-sprint).
 - [ ] Update the Caddyfile template and provisioning script for the new exempt paths of
       ADR 0015 (T-09.3-04).
+- [ ] Staging on the Pi uses a release candidate: tag `v1.19.0-rc.1` with `pyproject.toml`
+      version `1.19.0rc1` (pre-release, like `v1.14.0-rc.1`), install it, then re-run
+      `--only caddy`. The provisioning script's Caddy gate reads major.minor from the checkout's
+      `pyproject.toml` (`ankerctl_version()`), so development builds that still say 1.17.0 keep
+      OctoPrint clients behind the password; test OctoPrint clients (T-09.3-02) only on the rc.
 - [ ] Part B's release items (the OctoPrint site in Caddy, publishing the connector plugin) are
       in [phase 9b](phase-09b-v1.20.0-octoprint-connector.md)'s release sprint.

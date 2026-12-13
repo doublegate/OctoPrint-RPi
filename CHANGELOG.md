@@ -145,6 +145,10 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
   (`Offline` connection state, `api.allowCrossOrigin`, `plugin` system commands,
   `/downloads/files/local/<path>`, 403 on the compatibility paths, three keys the contract tests
   found missing), and the three table cells that were plainly wrong are footnoted.
+- **v1.19.0 staging on a release candidate**: sprint 9.6 installs `v1.19.0-rc.1` (`1.19.0rc1`)
+  on the Pi before testing OctoPrint clients, because the Caddy gate reads the checkout's version
+  and development builds still carry an older one; [Caddy and slicer
+  access](docs/operations/caddy-and-slicer-access.md#octoprint-apps-ankerctl-119-and-later) says so.
 
 - Release ceremony (`to-dos/README.md`): a documentation-currency gate for both repositories,
   run before every GitHub release and every install on the Pi, staged development builds included.
