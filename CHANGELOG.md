@@ -131,6 +131,11 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ### Changed
 
+- Soaks are 24 hours, not a week (maintainer decision 2026-12-13): v1.18.0 (T-08.3-03), phase 7's
+  T-07.4-04, v1.20.0 (T-09.5-03) and v2.0.0's release candidates (T-12.3-01). Phase 8 (v1.18.0): new ticket T-08.2-11, an "internet on, firmware updates blocked" option for the
+  printer's access point, built once the firmware download host names are captured (none seen in
+  the printer's first 14 hours of DNS lookups on the AP).
+
 - Sprint 9.3 (v1.19.0): T-09.3-01 (job and printer control) and T-09.3-03 (uploads, files, backups)
   ticked with the fork's #117 to #119; ADR 0013 notes where the write side deliberately differs from
   OctoPrint 2.0.3.

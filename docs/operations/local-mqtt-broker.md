@@ -12,7 +12,7 @@ broker, and one command switches back.
     ([ADR 0012](../design/adr/0012-printer-ap-internet-and-mqtt-redirect.md)). The same evening
     the reference Pi was switched over with the provisioning below (internet, redirect, `wlan0`
     handover) and has run the printer on its own broker since. v1.18.0 is released after a print
-    with the cloud blocked, a test with the AP's internet off and a one-week soak
+    with the cloud blocked, a test with the AP's internet off and a 24-hour soak (maintainer decision 2026-12-13)
     ([what is still open](#what-is-verified-and-what-is-still-open)).
 
 ## How it fits together
@@ -270,8 +270,8 @@ Also shown on the reference Pi: "Find Printer on LAN" finds the printer at `10.2
 ankerctl 1.18 (fork #109 and #110); before, the address had to be set by hand.
 
 Still open (T-08.3-03): a print with the cloud blocked, internet off after onboarding
-(`--printer-ap-internet off`), the host names the printer uses for firmware updates, and the
-one-week soak.
+(`--printer-ap-internet off`), the host names the printer uses for firmware updates (for the
+"internet on, firmware updates blocked" option, T-08.2-11), and the 24-hour soak.
 
 ## Power cycles and reboots
 
