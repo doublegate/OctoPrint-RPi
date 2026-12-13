@@ -81,6 +81,12 @@ without any credential, except the pairing endpoints, and those only when the op
 not adopted: it doubles the requests on a Pi 3B and adds a new endpoint, while presence gating
 already keeps anonymous traffic at Caddy and ankerctl validates every credential.
 
+**Amendment (2026-12-13, maintainer decision):** `/downloads/files/local/*`, the `refs.download`
+links that `/api/files` entries carry (added in sprint 9.2), joins item 1's key-header paths. A
+download is a read: ankerctl requires a valid application key with the `read` scope, which
+includes OctoPrint's `FILES_DOWNLOAD` permission (ADR 0014), and answers 403 otherwise. Without a
+key header the path keeps the password.
+
 ## Consequences
 
 - OrcaSlicer and PrusaSlicer need nothing new. Cura and OctoPod can keep using the Caddy password

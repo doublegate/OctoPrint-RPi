@@ -683,6 +683,8 @@ OCTOPRINT_KEY_PATHS = (
     "/api/login",
     "/api/logout",
     "/api/system/commands",
+    # The refs.download links of /api/files entries (read scope; maintainer decision 2026-12-13).
+    "/downloads/files/local/*",
 )
 #: ADR 0015 item 3: GET routes a webcam token (?token=) unlocks; players send no headers.
 OCTOPRINT_WEBCAM_PATHS = ("/webcam/", "/downloads/camera/current")

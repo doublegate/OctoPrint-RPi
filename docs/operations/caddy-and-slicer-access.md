@@ -140,11 +140,11 @@ OctoPrint clients on a release candidate such as `1.19.0rc1`.
 
 | Request | Skips the password when | Body cap |
 |---|---|---|
-| `/api/server`, `/api/connection`, `/api/printer`, `/api/printer/command`, `/api/printer/tool`, `/api/printer/bed`, `/api/printer/printhead`, `/api/job`, `/api/files`, `/api/files/local/*`, `/api/settings`, `/api/printerprofiles`, `/api/currentuser`, `/api/login`, `/api/logout`, `/api/system/commands` | it has an `X-Api-Key` header or `Authorization: Bearer <key>` | 64 KiB |
+| `/api/server`, `/api/connection`, `/api/printer`, `/api/printer/command`, `/api/printer/tool`, `/api/printer/bed`, `/api/printer/printhead`, `/api/job`, `/api/files`, `/api/files/local/*`, `/api/settings`, `/api/printerprofiles`, `/api/currentuser`, `/api/login`, `/api/logout`, `/api/system/commands`, `/downloads/files/local/*` (the `refs.download` links in file entries) | it has an `X-Api-Key` header or `Authorization: Bearer <key>` | 64 KiB |
 | `/api/files/local` (uploads) | the same (before 1.19: `X-Api-Key` only) | 105 MB |
 | `GET /webcam/`, `GET /downloads/camera/current` | it has a `token` query parameter (the webcam token that `/api/settings` puts in the stream and snapshot URLs) | |
 | `GET /plugin/appkeys/probe`, `POST /plugin/appkeys/request`, `GET /plugin/appkeys/request/*` | only with `--octoprint-pairing` (off by default) | 4 KiB on the request |
-| everything else, including ankerctl's own routes that share a prefix (`/api/files/printer`, `/api/printer/gcode`, `/api/settings/camera`), `/api/printer/chamber`, `/api/printer/sd`, `/api/printerprofiles/<id>`, `/downloads/files/local/*` and the approval pages `/plugin/appkeys/auth/*` and `/plugin/appkeys/decision/*` | never | |
+| everything else, including ankerctl's own routes that share a prefix (`/api/files/printer`, `/api/printer/gcode`, `/api/settings/camera`), `/api/printer/chamber`, `/api/printer/sd`, `/api/printerprofiles/<id>` and the approval pages `/plugin/appkeys/auth/*` and `/plugin/appkeys/decision/*` | never | |
 
 Caddy checks only that the header or token is present. ankerctl validates it, answers 403 to a
 wrong or out-of-scope key, and counts failures toward its lockout. Paths are exact; Caddy cleans

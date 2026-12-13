@@ -131,6 +131,10 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ### Changed
 
+- Caddy (ankerctl 1.19+): `/downloads/files/local/*`, the download links in OctoPrint file
+  entries, now skips the password when the request carries an application key, like the other
+  OctoPrint paths; ankerctl checks the key's `read` scope. ADR 0015 amended (maintainer decision).
+
 - **State transplant: ankerctl 1.19's OctoPrint files** (T-09.2-05, #53):
   `deploy/pi_state_transplant.py` names `octoprint_app_keys.json` (the hashed application keys),
   `octoprint_app_keys.secret` (their HMAC secret) and `octoprint_upnp_uuid` (Home Assistant's
