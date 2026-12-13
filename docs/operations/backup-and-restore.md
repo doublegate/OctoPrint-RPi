@@ -30,6 +30,12 @@ ankerctl config import --input ankerctl-backup.zip               # no network ca
   encrypted and need an API key to be set.
 - Copy `/etc/ankerctl.env` separately (root-only, `sudo` on both sides): it holds the API key
   and is not part of the archive.
+- Export again after the printer's MQTT key changes (setting it up again through the Anker app
+  rotates it, see [The AnkerMake cloud is gone](cloud-gone.md)): an older archive holds a key
+  the printer no longer uses.
+- With the [local broker](local-mqtt-broker.md), the broker's CA, its settings and ankerctl's
+  broker password live outside the archive, under `/etc`; the
+  [state transplant](state-transplant.md)'s `broker` category carries them to a new card.
 
 If the cloud is already gone, see [The AnkerMake cloud is gone](cloud-gone.md). Design:
 [cloud independence](../design/cloud-independence.md).

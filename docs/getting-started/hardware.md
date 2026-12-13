@@ -14,7 +14,7 @@ restore them without the cloud. The M5C differs in places; see the fork's docume
 | Board | Raspberry Pi 3 Model B (1 GB RAM, armv7l) | Newer Pis work and have more headroom; the limits in these docs are sized for the 3B |
 | Storage | 32 GB microSD, A1 or better | The provisioning script reduces SD writes (volatile journal, log2ram) |
 | Power | official 2.5 A supply | Under-voltage causes random USB and Wi-Fi faults |
-| Network | Ethernet preferred | PPPP video and file transfer are UDP on the LAN; Wi-Fi works but adds loss |
+| Network | Ethernet preferred; required for the local broker | PPPP video and file transfer are UDP on the LAN; Wi-Fi works but adds loss. The [local broker](../operations/local-mqtt-broker.md) turns the Pi's Wi-Fi (`wlan0`) into the printer's access point, so Ethernet must carry the uplink |
 | OS | Raspberry Pi OS **bookworm** (Debian 12) today; **trixie** from v1.14.0 | See [ADR 0003](../design/adr/0003-rebuild-pi-on-trixie.md), [ADR 0007](../design/adr/0007-python-313-and-trixie-in-v1.14.md) |
 | Python | 3.11 (bookworm's) today; 3.13 on trixie | ankerctl v1.14.0 requires 3.13 or newer |
 

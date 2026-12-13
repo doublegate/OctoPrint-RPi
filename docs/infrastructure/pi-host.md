@@ -14,11 +14,23 @@
 | OctoPrint | 2.0.2 (installed, disabled) |
 | ffmpeg | 5.1 (camera snapshots, timelapse assembly) |
 
-The OS moves to **Raspberry Pi OS trixie** (Debian 13, Python 3.13) in v1.14.0, which requires
-Python 3.13, by building a
-fresh SD card with the provisioning script and keeping the bookworm card as rollback
-([ADR 0003](../design/adr/0003-rebuild-pi-on-trixie.md),
-[ADR 0007](../design/adr/0007-python-313-and-trixie-in-v1.14.md)).
+The table shows the original bookworm card. Since 2026-12-06 the reference Pi runs
+**Raspberry Pi OS Lite trixie** (Debian 13, 32-bit `armhf`, Python 3.13) on a fresh SD card
+built with the provisioning script, which v1.14.0's Python 3.13 floor requires; the bookworm card
+is kept as rollback ([ADR 0003](../design/adr/0003-rebuild-pi-on-trixie.md),
+[ADR 0007](../design/adr/0007-python-313-and-trixie-in-v1.14.md),
+[Rebuilding the Pi on trixie](../operations/rebuild-on-trixie.md)).
+
+## Network interfaces
+
+| Interface | Role on the reference Pi |
+|---|---|
+| `eth0` | the uplink: home LAN and internet, the primary default route |
+| `wlan0` | the printer's access point (`ankerctl-printer`, `10.207.0.1/24`) since the local broker went live on 2026-12-12; before that, a fallback Wi-Fi connection to the home network, now kept with autoconnect off and restored by `--cloud-broker` |
+| `tailscale0` | the tailnet: the HTTPS site and SSH |
+
+With the default cloud broker, `wlan0` stays a normal Wi-Fi client (or unused) and the printer is
+on the home network ([Network and access](network.md)).
 
 ## Services
 
@@ -29,7 +41,24 @@ fresh SD card with the provisioning script and keeping the bookworm card as roll
 | `tailscaled.service` | enabled, active | tailnet access and certificates |
 | `log2ram.service`, `log2ram-daily.timer` | enabled, active | `/var/log` in RAM, flushed daily |
 | `ufw.service` | enabled, active | host firewall |
+| `ankerctl-lan-cert.timer` | enabled (LAN site with `--lan-ca pi`) | weekly reissue of the LAN site's certificate ([Caddy and slicer access](../operations/caddy-and-slicer-access.md)) |
 | `octoprint.service` | disabled | until the connector plugin (phase 9b, v1.20.0) |
+
+With the local broker (`--local-broker`, live on the reference Pi since 2026-12-12):
+
+| Unit | State | Purpose |
+|---|---|---|
+| NetworkManager profile `ankerctl-printer-ap` | autoconnect on | the printer's WPA2 access point on `wlan0` |
+| `ankerctl-printer-dns.service` | enabled, active | `dnsmasq`: DHCP and DNS for the AP subnet |
+| `ankerctl-printer-nat.service` | enabled, active (after ufw) | loads the nftables table `ankerctl_printer`: MQTT redirect, NAT to the internet, forward filter |
+| `/etc/sysctl.d/91-ankerctl-printer-ap.conf` | applied at boot | IPv4 forwarding for the AP subnet |
+| `chrony.service` | enabled, active | the Pi's time client, and NTP for the AP subnet |
+| `mosquitto.service` | enabled, active | the MQTT broker for the printer and ankerctl |
+| `ankerctl-broker-cert.timer` | enabled | weekly check; renews the broker certificate within 30 days of expiry |
+| `nftables.service` | disabled | not needed: the table belongs to `ankerctl-printer-nat` |
+
+All of them come back by themselves after a reboot, and the printer reconnects
+([Local MQTT broker](../operations/local-mqtt-broker.md#power-cycles-and-reboots)).
 | `ankerctl-backup.timer` | not installed | the script's `backup` task needs a `--backup-dir`; phase 3 replaces it with the export/restore design |
 
 ## Resource limits on `ankerctl.service`

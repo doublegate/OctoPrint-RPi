@@ -6,12 +6,14 @@ v1.18.0 can replace it with a Mosquitto broker on the Pi, so nothing in the prin
 depends on Anker's cloud. It is **opt-in and off by default**; the cloud stays the default
 broker, and one command switches back.
 
-!!! warning "Release held for the printer session"
+!!! warning "Live on the reference Pi, v1.18.0 not released yet"
     The printer-on session of sprint 8.1 (2026-12-12) confirmed that the M5 accepts the local
     broker once it has internet through the Pi and its MQTT traffic is redirected
-    ([ADR 0012](../design/adr/0012-printer-ap-internet-and-mqtt-redirect.md)). The provisioning
-    that automates those steps (internet, redirect, `wlan0` handover) is tested in CI only until
-    the next printer session repeats the switch-over with it.
+    ([ADR 0012](../design/adr/0012-printer-ap-internet-and-mqtt-redirect.md)). The same evening
+    the reference Pi was switched over with the provisioning below (internet, redirect, `wlan0`
+    handover) and has run the printer on its own broker since. v1.18.0 is released after a print
+    with the cloud blocked, a test with the AP's internet off and a one-week soak
+    ([what is still open](#what-is-verified-and-what-is-still-open)).
 
 ## How it fits together
 
@@ -66,7 +68,7 @@ flowchart LR
 Anker cloud credentials: the `mosquitto` task generates its password once into
 `/etc/ankerctl-mqtt.password` (root, the service user's group, `0640`) and stores only a hash
 in Mosquitto's password file. The hash is PBKDF2-SHA512 (`$7$`) with 1000 iterations and a
-fresh 12-byte salt, the format the fork's `scripts/mqtt_broker_tool.py passwd` writes. The printer's login is found in sprint 8.1 and given with
+fresh 12-byte salt, the format the fork's `scripts/mqtt_broker_tool.py passwd` writes. The printer's own login (sprint 8.1: `eufy_fdm_<serial>`, with a password that stays the same) is given with
 `--broker-printer-credentials FILE` (one line,
 `username:password`). If it cannot be found, `--broker-printer-auth anonymous` admits clients
 without a login, or with one the broker does not know (the printer may keep sending its
@@ -213,29 +215,25 @@ A dry run shows the handover without making it.
 3. **Fetch ankerctl's printer configuration again** (Setup tab, with your Anker account), right
    away while the AP has internet: joining through the Anker app re-binds the printer and
    rotates its MQTT key, and until the config is fetched ankerctl logs "Failed to decode mqtt
-   message" / "Padding is incorrect". Refresh the key backup of
-   [The AnkerMake cloud is gone](cloud-gone.md) afterwards too.
-4. **Point ankerctl at the printer's AP address**, `10.207.0.11` with a reserved lease (the
-   first address of the range). The Setup tab's "Find Printer on LAN" does not find a printer on
-   the AP (its broadcast leaves through the uplink), so set the address by hand. Until a later
-   ankerctl release adds an IP field to Setup, do it from the ankerctl checkout as the service
-   user, then press **Setup → Reload Services**:
+   message" / "Padding is incorrect". Then refresh the key backup of
+   [The AnkerMake cloud is gone](cloud-gone.md), because the old one holds the old key. As the
+   user ankerctl runs as, from its checkout:
 
     ```sh
     cd ~/ankerctl
-    .venv/bin/python -c '
-    import cli.config, cli.pppp
-    cm = cli.config.configmgr()
-    with cm.open() as cfg:
-        duid = cfg.printers[0].p2p_duid
-    print("saved:", cli.pppp.persist_printer_ip(cm, duid, "10.207.0.11", 0))
-    '
+    .venv/bin/python ankerctl.py config export --encrypt -o ankerctl-backup-$(date +%F).zip
     ```
 
-    It must print `saved: True`. Run it as the user ankerctl runs as (its configuration is in
-    that user's `~/.config/ankerctl`); `printers[0]` is the first printer in the config, change
-    both indexes for another printer. Then re-run the `firewall` task if you use its per-printer PPPP rule (the AP rule
-    already allows PPPP from the AP subnet).
+    (or **Setup → Account → Backup and Restore → Export**), and copy it off the Pi.
+4. **Point ankerctl at the printer's AP address**, `10.207.0.11` with a reserved lease (the
+   first address of the range). With ankerctl 1.18, **Setup → Find Printer on LAN** finds it:
+   the search also goes to the directed broadcast address of every interface, `wlan0`
+   included (fork [#109](https://github.com/doublegate/ankermake-m5-protocol/pull/109), and
+   [#110](https://github.com/doublegate/ankermake-m5-protocol/pull/110) for the service's
+   sandbox). If it does not, enter the address by hand: **Setup → Refresh Printer IP → Save IP**
+   (`POST /api/printers/ip`), then **Reload Services**. Earlier builds sent the search out of
+   the uplink only and had no IP field. Re-run the `firewall` task if you use its per-printer
+   PPPP rule (the AP rule already allows PPPP from the AP subnet).
 5. Check: the Home tab shows live temperatures; a control (light, home) answers; the camera
    streams; an upload with print starts.
 
@@ -268,9 +266,25 @@ stays installed as the Pi's time client.
 | ufw rule set, removal on switch-back, no secret printed | Mosquitto 2.0.21 loads the password and ACL files without warnings |
 | `nft` loads the `ankerctl_printer` table twice in a private network namespace; ufw route order (private denials before the internet allow); a real Mosquitto loads the `0600` password and ACL files without warnings and keeps the printer to its own serial's topics | The per-printer ACL passes the printer's status messages and ankerctl's commands |
 
-Still open: PPPP LAN search over the AP (set the address by hand, step 4), a print with the
-cloud blocked, internet off after onboarding (`--printer-ap-internet off`), and the one-week soak
-(T-08.3-03).
+Also shown on the reference Pi: "Find Printer on LAN" finds the printer at `10.207.0.11` with
+ankerctl 1.18 (fork #109 and #110); before, the address had to be set by hand.
+
+Still open (T-08.3-03): a print with the cloud blocked, internet off after onboarding
+(`--printer-ap-internet off`), the host names the printer uses for firmware updates, and the
+one-week soak.
+
+## Power cycles and reboots
+
+Nothing needs doing by hand after either:
+
+- **Printer switched off and on:** it rejoins the AP, gets its reserved address and is back on
+  the Pi's broker about 40 s after power-on. While it is off, ankerctl's MQTT watchdog logs
+  `No messages for 90 s ... reconnecting` and backs off; that is expected
+  ([Troubleshooting](troubleshooting.md#console-messages-while-the-printer-is-switched-off)).
+- **Pi rebooted:** the AP, `ankerctl-printer-dns`, `ankerctl-printer-nat` (started after ufw, so
+  its table sits beside ufw's), the forwarding drop-in, chrony and Mosquitto all come back, the
+  printer reconnects, and ankerctl is on the local broker again. `nftables.service` stays
+  disabled: the table belongs to `ankerctl-printer-nat` alone.
 
 ## Troubleshooting
 
@@ -281,13 +295,18 @@ cloud blocked, internet off after onboarding (`--printer-ap-internet off`), and 
 | `printer-firewall`/`printer-nat` refuse: "needs another uplink" | no default route besides `wlan0`; connect Ethernet, or `--printer-ap-internet off` |
 | `printer-dns` fails: "no upstream DNS server" | `/etc/resolv.conf` lists only loopback (and no systemd-resolved list): pass `--printer-ap-dns-upstream` |
 | The printer joins but has no internet (setup does not finish) | `systemctl status ankerctl-printer-nat`; `sudo nft list table ip ankerctl_printer`; `sysctl net.ipv4.ip_forward`; `sudo ufw status \| grep printer-ap` (the "no lan" denials, then the "internet" allow) |
-| ankerctl: "Failed to decode mqtt message" / "Padding is incorrect" | the printer's MQTT key rotated when it joined through the app: fetch the config again in the Setup tab |
+| ankerctl: "Failed to decode mqtt message" / "Padding is incorrect" | the printer's MQTT key rotated when it joined through the app: fetch the config again in the Setup tab, then refresh the key backup (step 3) |
+| The printer shows offline right after the switch-over | expected until it has joined the AP: it is still on the home Wi-Fi and talking to Anker's broker; join it (step 2) and watch `journalctl -u mosquitto -f` |
+| "Find Printer on LAN" finds nothing | ankerctl before 1.18 searches out of the uplink only: enter the address in **Setup → Refresh Printer IP** (1.18) or upgrade |
+| ankerctl logs `No messages for 90 s` every 90 s, then less often | the printer is off or not yet on the AP; the watchdog backs off and recovers by itself once the printer talks |
+| The printer's lookups go to Tailscale's MagicDNS (`100.100.100.100`) and fail while `tailscaled` is down | provisioning before [#43](https://github.com/doublegate/OctoPrint-RPi/pull/43) took that resolver from a Tailscale-owned `/etc/resolv.conf`; re-run the `printer-dns` task, or pass `--printer-ap-dns-upstream` |
+| ufw reports invalid syntax during `--cloud-broker`, and two `route deny` rules for `wlan0` stay behind | provisioning before [#38](https://github.com/doublegate/OctoPrint-RPi/pull/38) removed them with `ufw delete route`, which ufw rejects; update the script and run `--cloud-broker` again |
 | After `--cloud-broker`, `wlan0` stays off the home Wi-Fi | the connection did not come back: `nmcli connection up id <name>` (the warning names it) |
 | `printer-ap` refuses: "overlaps a network" | choose another `--printer-ap-address` |
 | The AP does not come up | `nmcli connection up ankerctl-printer-ap`; `journalctl -u NetworkManager -b \| grep -i ap`; `iw dev` (only one AP plus one station on one channel) |
 | The printer does not see the SSID | 2.4 GHz channel 1 to 11 only; try `--printer-ap-channel 1` or `11` |
 | The printer joins but gets no address | `systemctl status ankerctl-printer-dns`; `journalctl -u ankerctl-printer-dns`; ufw allows UDP 67 on `wlan0` |
-| No DNS query for `make-mqtt...` in the log | the printer may use a cached or hard-coded resolver: sprint 8.1 capture (`tcpdump -i wlan0 port 53 or port 8789`) |
+| No DNS query for `make-mqtt...` in the log | the printer may use a cached or hard-coded resolver (the redirect by address still catches its MQTT): capture (`tcpdump -i wlan0 port 53 or port 8789`) |
 | Mosquitto does not start | `journalctl -u mosquitto`; it binds the AP address, which exists only once the AP is up (the unit retries every 10 s) |
 | The printer connects, then "not authorised" | its login is missing or wrong: `--broker-printer-credentials`, or the anonymous fallback |
 | ankerctl: certificate verify failed | `ANKERCTL_MQTT_LOCAL_CA_CERT` must be `/etc/mosquitto/ankerctl/ca.crt`; `openssl s_client -connect 127.0.0.1:8789 -CAfile /etc/mosquitto/ankerctl/ca.crt -servername localhost` |

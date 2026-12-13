@@ -16,6 +16,12 @@ day the cloud is down for good, or your account stops working.
    it needs an API key to be set). Keep a copy off the Pi. Without `--encrypt` the file holds
    the printer keys in clear. The passphrase can also come from `ANKERCTL_BACKUP_PASSPHRASE`.
 2. Note your printer's serial number and LAN address (Setup page).
+3. **Export again whenever the printer's key changes.** Setting the printer up again through the
+   Anker app (for example to join the [local broker's](local-mqtt-broker.md) access point)
+   re-binds it and rotates its MQTT key; ankerctl then logs "Failed to decode mqtt message" /
+   "Padding is incorrect" until you fetch the configuration again in the Setup tab. A backup
+   taken before that holds the old, useless key: fetch, then export a new one and replace the
+   old copy.
 
 Once the cloud is gone, **there is no way to get the keys again**: the backup is the only copy.
 
@@ -38,7 +44,9 @@ Since ankerctl 1.12.0, requests that need the broker answer 503 ("MQTT unavailab
 and start the print on the printer
 ([Django1982#133](https://github.com/Django1982/ankermake-m5-protocol/issues/133)).
 The printer itself also talks to Anker's broker; full independence needs a local broker:
-v1.18.0 adds one, opt-in ([Local MQTT broker](local-mqtt-broker.md)).
+v1.18.0 adds one, opt-in ([Local MQTT broker](local-mqtt-broker.md)). The reference Pi runs the
+printer on it since 2026-12-12; a print with the cloud blocked is the test still to come
+before the release.
 
 ## Set up a new or rebuilt host without the cloud
 

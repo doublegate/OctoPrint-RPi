@@ -37,25 +37,35 @@ PPPP (video, file transfer) is direct on the LAN and does not need the cloud.
 
 ```mermaid
 flowchart LR
-    subgraph home["Home network"]
-        P["M5 printer"] -- "MQTT over TLS<br/>(redirected by DNS)" --> M["Mosquitto on the Pi"]
-        M -- "MQTT" --> A["ankerctl"]
+    subgraph home["Pi and printer"]
+        P["M5 printer<br/>on the Pi's AP (wlan0)"] -- "MQTT over TLS<br/>(redirected by DNS and by address)" --> M["Mosquitto on the Pi"]
+        M -- "MQTT over TLS (loopback)" --> A["ankerctl"]
         A -- "PPPP" --> P
-        D["DNS + time<br/>(router or Pi)"] -.-> P
+        D["DNS, DHCP, time<br/>(dnsmasq, chrony on the Pi)"] -.-> P
     end
-    C["AnkerMake cloud"] -. "not used" .- P
+    C["AnkerMake cloud"] -. "MQTT not used;<br/>app setup via NAT" .- P
 ```
 
-The printer connects to Anker's broker by **hostname**, so a local broker needs:
+The printer connects to Anker's broker by **hostname**, and falls back to the broker's
+**address** when the name does not answer. Sprint 8.1 (2026-12-12, firmware V8111) settled the
+open questions, and the design is recorded in two ADRs:
 
-- **DNS** that resolves the broker's hostname to the Pi, either on the home router or on the
-  Pi with `dnsmasq` (an open decision, recorded as an ADR in sprint 8.1);
-- **a broker the printer accepts**: whether and how the M5 verifies the broker's TLS
-  certificate decides feasibility. bigminer's fork documents a working setup; sprint 8.1
-  confirms it on the real printer **before** anything is built, and a "no-go" keeps the
-  safety net as the fallback;
-- **correct time** (the printer's TLS checks depend on it);
-- a **one-step switch back** to the cloud broker.
+- **Where the redirect lives:** on the Pi, not the home router. The printer joins an access
+  point on the Pi's `wlan0`; `dnsmasq` answers Anker's MQTT names with the Pi, and an nftables
+  table redirects TCP 8789 to any address onto the Pi
+  ([ADR 0011](adr/0011-printer-access-point-for-the-local-broker.md),
+  [ADR 0012](adr/0012-printer-ap-internet-and-mqtt-redirect.md)).
+- **A broker the printer accepts:** **go**. Its TLS client checks the host name, so a local
+  CA's certificate carrying Anker's MQTT names is accepted; its login (`eufy_fdm_<serial>`) is
+  stable and its topics stay inside four `maker` trees, so Mosquitto gives it a per-printer ACL.
+- **Internet on the AP:** the printer finishes its Wi-Fi setup only on an access point with
+  internet, so the AP routes it to the internet only (never the LAN or the tailnet);
+  `--printer-ap-internet off` removes that after onboarding.
+- **Correct time:** chrony on the Pi serves the AP.
+- **A one-step switch back:** `--cloud-broker`.
+
+The reference Pi runs the printer on its own broker since 2026-12-12
+([Local MQTT broker](../operations/local-mqtt-broker.md)).
 
 ## Verification
 
@@ -63,8 +73,12 @@ The printer connects to Anker's broker by **hostname**, so a local broker needs:
   OrcaSlicer, view the camera, see status.
 - v1.18.0: one week with the cloud blocked: prints, camera, status, controls and Home Assistant
   all working through the local broker.
+  Done on 2026-12-12: camera, light, uploads and status through the local broker, recovery after
+  a printer power cycle and a Pi reboot. Still to do: a print with the cloud blocked, the AP
+  without internet, the firmware-update host names, and the week (T-08.3-03).
 
 ## Open questions
 
-- DNS redirect on the router or on the Pi (sprint 8.1).
-- Whether current M5 firmware still accepts a local broker (sprint 8.1 go/no-go).
+- Which host names the printer uses for firmware updates, and whether updates should be
+  allowed through the AP or blocked (T-08.3-03).
+- Whether the printer keeps working on the broker for weeks with the AP's internet off.

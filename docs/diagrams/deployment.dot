@@ -22,10 +22,11 @@ digraph deployment {
     ankerctl   [label="ankerctl\n127.0.0.1:4470\nsystemd, API key, sessions", fillcolor="#123B29", color="#1F9D63"];
     files      [label="~/.config/ankerctl\nconfig, history.db,\nfilament.db, captures", shape=folder, fillcolor="#151D26"];
     env        [label="/etc/ankerctl.env\n(root, 0600)", shape=note, fillcolor="#151D26"];
-    broker     [label="Mosquitto\n(phase 8, optional)", style="rounded,filled,dashed"];
+    broker     [label="Mosquitto :8789\nlocal broker (v1.18, opt-in)", fillcolor="#123B29", color="#1F9D63"];
+    ap         [label="wlan0 printer AP\ndnsmasq, NAT/redirect\n(nftables ankerctl_printer)", fillcolor="#151D26"];
   }
 
-  printer [label="AnkerMake M5\n<printer-lan-ip>", fillcolor="#2A1C0E", color="#FF8C1A"];
+  printer [label="AnkerMake M5\n10.207.0.11 on the Pi's AP\n(<printer-lan-ip> with the cloud broker)", fillcolor="#2A1C0E", color="#FF8C1A"];
   cloud   [label="AnkerMake cloud\nlogin, MQTT broker,\nfirmware", shape=box3d, fillcolor="#1C2733", color="#5B6B7C"];
 
   browser -> tailscaled [label="HTTPS"];
@@ -35,9 +36,10 @@ digraph deployment {
   caddy -> ankerctl [label="HTTP (loopback)"];
   ankerctl -> files;
   env -> ankerctl [style=dotted, label="EnvironmentFile"];
-  ankerctl -> printer [label="PPPP (UDP, LAN)\nvideo, file transfer", color="#FF8C1A", fontcolor="#FF8C1A"];
-  ankerctl -> cloud [label="MQTT over TLS\nstatus and control", color="#5B6B7C"];
-  printer -> cloud [label="MQTT over TLS", color="#5B6B7C"];
-  printer -> broker [style=dashed, label="after phase 8", color="#1F9D63", fontcolor="#2BC27E"];
-  ankerctl -> broker [style=dashed, color="#1F9D63"];
+  ankerctl -> printer [label="PPPP (UDP, wlan0)\nvideo, file transfer", color="#FF8C1A", fontcolor="#FF8C1A"];
+  ankerctl -> cloud [style=dashed, label="login, config fetch;\nMQTT with the cloud broker", color="#5B6B7C"];
+  printer -> ap [label="Wi-Fi (WPA2)", color="#1F9D63", fontcolor="#2BC27E"];
+  ap -> broker [label="MQTT over TLS\n(DNS + DNAT 8789)", color="#1F9D63", fontcolor="#2BC27E"];
+  ankerctl -> broker [label="MQTT over TLS\n(loopback)", color="#1F9D63", fontcolor="#2BC27E"];
+  ap -> cloud [style=dashed, label="NAT, internet only:\napp setup", color="#5B6B7C"];
 }
