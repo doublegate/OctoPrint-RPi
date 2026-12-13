@@ -12,7 +12,11 @@ never appears on a command line, in the shell history or on the screen.
 
 A printer that is switched off does not make `/api/health/details` answer 503: watch
 `printers.<index>.mqtt` and `last_message_age_sec` (or
-`ankerctl_printer_mqtt_last_message_age_seconds`) for that. Printers are named by index and disks
+`ankerctl_printer_mqtt_last_message_age_seconds`) for that; from 1.18, `printers.<index>.online`
+is true while the last message is under 60 s old. Also from 1.18, `mqtt_broker` names the broker
+in use (`mode` `cloud` or `local`, its host, port and CA file, and an `error` when a local
+setting is missing or refused), the same data as the Setup tab's "Printer MQTT Broker" card
+([Local MQTT broker](local-mqtt-broker.md)). Printers are named by index and disks
 by role (`config`, `captures`), never by serial number, address or path. The fork's
 [configuration reference](https://github.com/doublegate/ankermake-m5-protocol/blob/main/docs/agents/configuration.md)
 lists every field and metric.

@@ -7,6 +7,8 @@
 | `<pi-host>.<tailnet>.ts.net` | `printer.example-tailnet.ts.net` | the only URL clients use; Caddy's site name; the HTTPS certificate |
 | `<pi-lan-ip>` | `192.0.2.10` | SSH from the LAN; never used for the web UI |
 | `<printer-lan-ip>` | `192.0.2.20` | ankerctl's PPPP connection to the printer (from its config) |
+| `10.207.0.1` (`--printer-ap-address`) | `10.207.0.1` | local broker only: the Pi on the printer's access point (`wlan0`): router, DNS, NTP and MQTT for the printer |
+| `10.207.0.11` | `10.207.0.11` | local broker only: the printer's reserved lease on the AP, and ankerctl's saved printer address |
 
 Keep real values in a git-ignored `site.local.env` (see `deploy/site.local.env.example`).
 
@@ -110,9 +112,14 @@ With the local broker (`--local-broker`), the `printer-firewall` task adds rules
 printer's access point on `wlan0`, all with the comment `ankerctl printer-ap`: DHCP (UDP 67),
 DNS (53), NTP (UDP 123), MQTT (TCP 8789) and PPPP (UDP to the ephemeral range, tailscaled's
 41641 denied first) from the AP subnet, then `deny` for SSH and for everything else inbound on
-`wlan0`, all inserted ahead of the global SSH and HTTPS allows so those never reach the AP;
-and `route deny` in and out of `wlan0`, so nothing is routed between the AP and the LAN or the
-internet. The task adds no SSH rule of its own: with `--enable-firewall` it turns ufw
+`wlan0`, all inserted ahead of the global SSH and HTTPS allows so those never reach the AP.
+For routed traffic it denies the AP subnet the private, link-local, CGNAT and special-use ranges
+and the uplink's own networks (the home LAN, the tailnet), then allows it out of the uplink to
+the internet, which the printer needs to finish its Wi-Fi setup
+([ADR 0012](../design/adr/0012-printer-ap-internet-and-mqtt-redirect.md)); any other routing in
+and out of `wlan0` is denied. With `--printer-ap-internet off` nothing is routed off the AP at
+all. The nftables table `ankerctl_printer` enforces the same limits on its own, so they hold
+even while ufw is inactive. The task adds no SSH rule of its own: with `--enable-firewall` it turns ufw
 on only once the `firewall` task's SSH rule exists, and otherwise leaves that to the `firewall`
 task, so enabling ufw cannot lock you out. `--cloud-broker` deletes them again
 ([Local MQTT broker](../operations/local-mqtt-broker.md)).
@@ -123,8 +130,40 @@ ankerctl reaches the printer two ways:
 
 - **PPPP over UDP**, directly on the LAN: video, file transfer, discovery (`ankerctl pppp lan-search`).
 - **MQTT over TLS**: status and commands, through the AnkerMake cloud's broker by default, or
-  (opt-in since v1.18.0) through Mosquitto on the Pi, with the printer on a Pi-hosted access
+  (opt-in in v1.18.0) through Mosquitto on the Pi, with the printer on a Pi-hosted access
   point ([ADR 0011](../design/adr/0011-printer-access-point-for-the-local-broker.md),
   [Local MQTT broker](../operations/local-mqtt-broker.md)).
 
 Give the printer a DHCP reservation so `<printer-lan-ip>` does not change.
+
+## The printer on the Pi's access point (local broker)
+
+The reference Pi runs this way since 2026-12-12: Ethernet is the uplink, and `wlan0` is an
+access point for the printer alone.
+
+```mermaid
+flowchart LR
+    M5["AnkerMake M5<br/>10.207.0.11"] -- "Wi-Fi (WPA2)" --> W["wlan0<br/>10.207.0.1"]
+    subgraph PI["Raspberry Pi 3B"]
+        W --> DNS["dnsmasq<br/>DHCP, DNS"]
+        W --> NFT["nftables ankerctl_printer<br/>DNAT 8789, NAT"]
+        NFT --> MQ["Mosquitto :8789"]
+        A["ankerctl"] -- "loopback" --> MQ
+        A -- "PPPP" --> W
+        NFT --> E["eth0 (uplink)"]
+    end
+    E -- "internet only" --> I["Internet<br/>(app setup, Anker services)"]
+    E --- LAN["Home LAN, router"]
+    NFT -. "denied" .-x LAN
+```
+
+- The printer gets its address, DNS and time from the Pi. Anker's MQTT names resolve to
+  `10.207.0.1`, and TCP 8789 to any other address is redirected to the Pi as well, because the
+  firmware falls back to Anker's broker by address.
+- ankerctl reaches the printer over `wlan0` for PPPP (camera, files, LAN search) and the broker
+  over loopback.
+- Clients still reach the Pi over the tailnet (and the optional LAN site) on `eth0`; nothing on
+  the AP can reach them.
+
+The switch-over, the switch-back and the checks are in
+[Local MQTT broker](../operations/local-mqtt-broker.md).

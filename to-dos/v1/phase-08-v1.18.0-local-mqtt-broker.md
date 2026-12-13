@@ -112,6 +112,23 @@ Follow-ups from sprint 8.1 ([ADR 0012](../../docs/design/adr/0012-printer-ap-int
 - [ ] **T-08.3-03** End-to-end test with the cloud blocked at the firewall: print from
       OrcaSlicer, camera, status, controls, Home Assistant. One-week soak. Includes sprint 8.1's
       untested question: PPPP (camera, upload) and LAN search over the AP subnet.
+      Progress 2026-12-12 (switch-over on the reference Pi, with the runbook's `--only` task list;
+      the Pi has run the printer on its own broker since): `wlan0` handed over from the home Wi-Fi
+      connection; the printer joined through the app, got its reserved lease and went straight
+      to Anker's broker address, which the redirect delivered to the Pi; Setup's broker card
+      shows the local broker with ankerctl and the printer connected. Camera (PPPP), light and
+      upload-only work over `wlan0`; "Find Printer on LAN" finds the printer on the AP after fork
+      [#109](https://github.com/doublegate/ankermake-m5-protocol/pull/109) and
+      [#110](https://github.com/doublegate/ankermake-m5-protocol/pull/110) (which also add the
+      manual IP field). A printer power cycle is back on the broker in about 40 s; after a Pi
+      reboot every unit returns and the printer reconnects. Mosquitto 2.0.21 loads the password
+      and ACL files without warnings; the per-printer ACL passes status and commands. Fixed on
+      the way: [#43](https://github.com/doublegate/OctoPrint-RPi/pull/43) (AP DNS skipped
+      Tailscale's resolver) and [#44](https://github.com/doublegate/OctoPrint-RPi/pull/44) (AAAA
+      answered locally, SSH fallback kept).
+      Remaining: a print with the cloud blocked (from OrcaSlicer, with status, controls and Home
+      Assistant), internet off after onboarding (`--printer-ap-internet off`), the host names
+      the printer uses for firmware updates, and the one-week soak.
 - [x] **T-08.3-04** Home tab Live Console starts collapsed (maintainer request, 2026-12-12; fork
       side, done by the fork's phase 8 work).
       Done: fork [#103](https://github.com/doublegate/ankermake-m5-protocol/pull/103) (`3975865`); polling and the status text are unchanged.

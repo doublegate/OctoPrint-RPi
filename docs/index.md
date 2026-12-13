@@ -66,13 +66,16 @@ everything around it:
 
 ## How it fits together
 
-![Deployment topology: clients reach Caddy on the Pi over Tailscale; Caddy proxies to ankerctl on loopback; ankerctl talks to the printer over PPPP on the LAN and MQTT through the AnkerMake cloud.](assets/diagrams/deployment.svg){ .diagram }
+![Deployment topology: clients reach Caddy on the Pi over Tailscale; Caddy proxies to ankerctl on loopback; the printer is on an access point on the Pi's wlan0, its MQTT redirected to Mosquitto on the Pi, which ankerctl reaches over loopback; ankerctl talks to the printer over PPPP; the AnkerMake cloud remains for login and app setup.](assets/diagrams/deployment.svg){ .diagram }
 
 Every client reaches the Pi over **Tailscale**. **Caddy** terminates TLS with Tailscale's
 certificate, asks for a password (except on the two paths slicers need), redacts secrets from
 its access log, and proxies to **ankerctl**, which listens only on `127.0.0.1:4470`. ankerctl
-talks to the printer directly over **PPPP** on the LAN (video, file transfer) and through the
-**AnkerMake cloud's MQTT broker** (status and control), until the local broker replaces it.
+talks to the printer directly over **PPPP** (video, file transfer) and through an **MQTT broker**
+(status and control): the AnkerMake cloud's by default, or, opt-in from v1.18.0, Mosquitto on
+the Pi, with the printer on an access point on the Pi's `wlan0`. The diagram shows the reference
+Pi, which runs the local broker since 2026-12-12
+([Local MQTT broker](operations/local-mqtt-broker.md)).
 
 ## Where things stand
 

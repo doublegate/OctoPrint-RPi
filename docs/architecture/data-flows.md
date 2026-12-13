@@ -49,17 +49,47 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-    P["M5 printer"] -- "MQTT over TLS" --> B["MQTT broker<br/>(AnkerMake cloud today,<br/>local broker after phase 8)"]
+    P["M5 printer"] -- "MQTT over TLS" --> B["MQTT broker<br/>(AnkerMake cloud by default,<br/>Mosquitto on the Pi opt-in)"]
     B -- "MQTT over TLS" --> Q["ankerctl MqttQueue"]
     Q -- "/ws/mqtt websocket" --> UI["Web UI"]
     Q -- "MQTT discovery" --> HA["Home Assistant"]
-    P -- "PPPP video (UDP, LAN)" --> V["ankerctl VideoQueue"]
+    P -- "PPPP video (UDP, LAN or AP)" --> V["ankerctl VideoQueue"]
     V -- "/ws/video, MJPEG" --> UI
 ```
 
-Status and commands go **through an MQTT broker**, which today is Anker's cloud: that is the
+Status and commands go **through an MQTT broker**. By default that is Anker's cloud: the
 dependency [cloud independence](../design/cloud-independence.md) removes. Video and file transfer
-are direct on the LAN over PPPP and do not depend on the cloud.
+are direct over PPPP and do not depend on the cloud.
+
+## The MQTT path: cloud broker or local broker
+
+```mermaid
+flowchart LR
+    subgraph cloudpath["Cloud broker (default)"]
+        P1["M5 on the home Wi-Fi"] -- "MQTT/TLS 8789" --> K["Anker's broker<br/>make-mqtt.ankermake.com"]
+        A1["ankerctl"] -- "MQTT/TLS 8789<br/>(cloud-issued login)" --> K
+    end
+    subgraph localpath["Local broker (opt-in, v1.18.0)"]
+        P2["M5 on the Pi's AP<br/>(wlan0, 10.207.0.11)"] -- "DNS: Anker's MQTT name?" --> D["dnsmasq<br/>answers 10.207.0.1"]
+        P2 -- "MQTT/TLS 8789<br/>(to 10.207.0.1, or Anker's<br/>broker address)" --> N["nftables ankerctl_printer<br/>DNAT to the Pi"]
+        N --> M["Mosquitto :8789<br/>local CA, logins, ACL"]
+        A2["ankerctl"] -- "MQTT/TLS 127.0.0.1:8789<br/>(own broker account)" --> M
+    end
+```
+
+With the cloud broker, the printer and ankerctl both connect out to Anker's broker, and the
+printer is on the home network. With the [local broker](../operations/local-mqtt-broker.md), the
+printer joins an access point on the Pi's `wlan0`. `dnsmasq` answers its lookups for Anker's MQTT
+names with the Pi's AP address, and because the firmware falls back to Anker's broker **by
+address** when the name does not answer, the `ankerctl_printer` table also rewrites TCP 8789 from
+the AP subnet to any address onto the Pi. Mosquitto presents a certificate from a local CA that
+carries Anker's MQTT names (the printer checks only the host name), and ankerctl connects to the
+same Mosquitto over loopback with an account of its own. Everything else the printer sends
+(app setup, other Anker services) is masqueraded out of the Pi's uplink to the internet only;
+the home LAN and the tailnet stay unreachable from the AP
+([ADR 0011](../design/adr/0011-printer-access-point-for-the-local-broker.md),
+[ADR 0012](../design/adr/0012-printer-ap-internet-and-mqtt-redirect.md)). PPPP (camera, files)
+runs between ankerctl and the printer over `wlan0`.
 
 ## Configuration at startup
 

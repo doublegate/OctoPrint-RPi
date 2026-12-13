@@ -117,6 +117,19 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ### Changed
 
+- **Docs follow the local broker's switch-over on the reference Pi** (2026-12-12): the Pi host
+  page lists the interfaces (`eth0` uplink, `wlan0` printer AP) and the broker's units; the
+  network page, the architecture pages (a cloud-versus-local MQTT path diagram, new components,
+  the AP trust boundary) and the deployment diagram show the printer on the Pi's AP; the local
+  broker runbook drops the hand-run IP script for ankerctl 1.18's LAN search and Setup IP field,
+  adds the key-backup refresh command and a power-cycle and reboot section, and lists what is
+  still open; troubleshooting covers the MQTT key rotation after app onboarding, the printer
+  offline before it joins the AP, the LAN search on the AP, the watchdog lines and the two
+  provisioning fixes (#38, #43); the endpoints reference adds the broker's ports,
+  `POST /api/printers/ip` and the health details' `mqtt_broker` and `online`; the backup pages
+  say to export again after a key rotation; T-08.3-03 records its progress (not ticked); the
+  security model and the cloud-independence design no longer describe v1.12.0 and sprint 8.1 as
+  future.
 - The site's home page status table is current again: the security fixes and releases v1.11.2 to
   v1.17.0 are shown as released, the local broker and the OctoPrint API as in development (new
   `status--progress` badge), and the later releases with their new version numbers.
