@@ -63,37 +63,52 @@ its own Blueprint).
 
 ## Sprint 9.2: read endpoints
 
-- [ ] **T-09.2-01** `/api/server`, `/api/connection`, `/api/printer` (temperatures, state,
+- [x] **T-09.2-01** `/api/server`, `/api/connection`, `/api/printer` (temperatures, state,
       flags), `/api/job` (progress, times), `/api/files` (list, metadata).
-- [ ] **T-09.2-02** `/webcam/?action=stream|snapshot` on the shared MJPEG broadcaster
+      Done 2026-12-13 in [#114](https://github.com/doublegate/ankermake-m5-protocol/pull/114) (`c1ccf59`) on `dev/v1.19`: the read endpoints, the archive
+      as OctoPrint's `local` storage.
+- [x] **T-09.2-02** `/webcam/?action=stream|snapshot` on the shared MJPEG broadcaster
       (T-05.4-02).
-- [ ] **T-09.2-03** Contract tests against recorded responses from a real OctoPrint for each
+      Done 2026-12-13 in [#114](https://github.com/doublegate/ankermake-m5-protocol/pull/114) (`c1ccf59`): `/webcam/` stream and snapshot on the shared
+      broadcaster, authenticated by the per-key webcam token.
+- [x] **T-09.2-03** Contract tests against recorded responses from a real OctoPrint for each
       endpoint: OctoPrint 2.0.3 with its virtual printer, no `X-OctoPrint-Api-Version` header,
       fixtures sanitised; compare key sets, types and status codes (ADR 0013), plus the checks
       each client makes (OrcaSlicer/PrusaSlicer `/api/version`, Home Assistant's 204/201 and
       `upnpUuid`, Cura's 409).
-- [ ] **T-09.2-04** FEAT-04: the `octoprint` Blueprint (`web/routes/octoprint.py`, builders in
+      Done 2026-12-13 in [#115](https://github.com/doublegate/ankermake-m5-protocol/pull/115) (`65e38ec`): 30 contract tests on 37 responses recorded from a
+      real OctoPrint 2.0.3; differences in the
+      [ADR 0013 implementation notes](../../docs/design/adr/0013-octoprint-compatible-api.md#implementation-notes-2026-12-13-sprint-92).
+- [x] **T-09.2-04** FEAT-04: the `octoprint` Blueprint (`web/routes/octoprint.py`, builders in
       `web/octoprint.py`): move `/api/version`, `/api/printer`, `/api/job` and
       `/api/files/local` into it; JSON errors (403, 409, 400, 404, 415, 501, 503) per ADR 0013;
       the new version banner; a test that `X-OctoPrint-Api-Version` is ignored; route inventory
       and auth-coverage tests updated.
-- [ ] **T-09.2-05** Application keys (ADR 0014): a 0600 store of keyed hashes with name, scopes,
+      Done 2026-12-13 in [#111](https://github.com/doublegate/ankermake-m5-protocol/pull/111) (`6e29d2e`): the Blueprint, JSON errors and the version banner.
+- [x] **T-09.2-05** Application keys (ADR 0014): a 0600 store of keyed hashes with name, scopes,
       created, last use; scopes `read`, `files`, `control`; `X-Api-Key` and
       `Authorization: Bearer` (both must match when both are sent), `?apikey=` only on GET/HEAD,
       Basic ignored; 403 on the compatibility layer; failures count toward the lockout; Settings
       section to create (shown once), list and revoke; audit log lines; redaction of the new
       tokens; the store covered by the state transplant and backups (this repository's
       `deploy/pi_state_transplant.py` allowlist).
-- [ ] **T-09.2-06** The app-key flow (ADR 0014): pairing window (5 minutes, one key) opened from
+      Done 2026-12-13 in [#112](https://github.com/doublegate/ankermake-m5-protocol/pull/112) (`8b85f7d`): key store, scopes, Settings section; the state
+      transplant carries the store, its secret and the UPnP UUID since
+      [OctoPrint-RPi #53](https://github.com/doublegate/OctoPrint-RPi/pull/53).
+- [x] **T-09.2-06** The app-key flow (ADR 0014): pairing window (5 minutes, one key) opened from
       Settings; `probe` 204 inside it and 404 outside; `request` 201 with `app_token`,
       `auth_dialog`, `Location`; poll 202/200/404 with the 5 s poll timeout; decision only from a
       signed-in, same-origin session, never with a key header; at most 3 pending, one request per
       address per 10 s, 4 KB bodies; tests that no key is ever issued without that decision.
-- [ ] **T-09.2-07** FEAT-04: remaining read endpoints of ADR 0013: `/api/server`, `/api/connection`,
+      Done 2026-12-13 in [#112](https://github.com/doublegate/ankermake-m5-protocol/pull/112) (`8b85f7d`): pairing window, app-key flow and Setup "OctoPrint
+      apps".
+- [x] **T-09.2-07** FEAT-04: remaining read endpoints of ADR 0013: `/api/server`, `/api/connection`,
       `/api/settings` subset (`plugins.discovery.upnpUuid` stored once; webcam URLs with the
       per-key webcam token), `/api/printerprofiles`, `/api/currentuser`, passive `/api/login`
       (`apikey: null`), `/api/logout`, `GET /api/system/commands` (empty lists),
       `/downloads/camera/current`.
+      Done 2026-12-13 in [#114](https://github.com/doublegate/ankermake-m5-protocol/pull/114) (`c1ccf59`), with `/downloads/files/local/<path>` added so
+      `refs.download` works.
 
 ## Sprint 9.3: write endpoints
 
@@ -114,8 +129,9 @@ its own Blueprint).
       redaction, rendered only for ankerctl v1.19.0 or later; a test that renders the Caddyfile
       and checks every ADR 0013 route; `docs/operations/caddy-and-slicer-access.md` updated.
       Done 2026-12-13 ([#52](https://github.com/doublegate/OctoPrint-RPi/pull/52)): rendered for
-      ankerctl 1.19+ only (golden Caddyfiles keep 1.18 byte-identical); `caddy adapt` still to run
-      on the Pi before the v1.19.0 deployment.
+      ankerctl 1.19+ only (golden Caddyfiles keep 1.18 byte-identical); both rendered v1.19
+      Caddyfiles (pairing off and on) parsed with Caddy 2.11.9 (`caddy adapt`, 2026-12-13, 0
+      warnings); live path matching to be checked at the v1.19 staging install.
 - [x] **T-09.3-05** Operations docs: application keys and pairing in
       `docs/operations/authentication-and-sessions.md`, with the recommendation to give each
       slicer and app its own key instead of the admin key.
@@ -132,5 +148,10 @@ T-09.5-01 to T-09.5-04) are part B and ship in their own release: see
 - [ ] Release ceremony from [`../README.md`](../README.md#release-ceremony-every-release-sprint).
 - [ ] Update the Caddyfile template and provisioning script for the new exempt paths of
       ADR 0015 (T-09.3-04).
+- [ ] Staging on the Pi uses a release candidate: tag `v1.19.0-rc.1` with `pyproject.toml`
+      version `1.19.0rc1` (pre-release, like `v1.14.0-rc.1`), install it, then re-run
+      `--only caddy`. The provisioning script's Caddy gate reads major.minor from the checkout's
+      `pyproject.toml` (`ankerctl_version()`), so development builds that still say 1.17.0 keep
+      OctoPrint clients behind the password; test OctoPrint clients (T-09.3-02) only on the rc.
 - [ ] Part B's release items (the OctoPrint site in Caddy, publishing the connector plugin) are
       in [phase 9b](phase-09b-v1.20.0-octoprint-connector.md)'s release sprint.

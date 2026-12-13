@@ -14,7 +14,9 @@ Items (categories; each can be skipped with --skip):
 
     ankerctl-env     /etc/ankerctl.env (API key, Flask secret, settings)
     ankerctl-data    ~pi/.config/ankerctl: printer keys and cloud token (default.json),
-                     camera token, Flask secret file, print history and filament databases
+                     camera token, Flask secret file, OctoPrint application keys, their
+                     HMAC secret and the UPnP UUID (ankerctl 1.19+; installed 0600, absent
+                     on older versions), print history and filament databases
                      (copied with SQLite's backup API), timelapses and the G-code archive
                      (--no-media leaves those two out)
     caddy            /etc/caddy/Caddyfile (carries the basic-auth password hash; the
@@ -126,6 +128,21 @@ ROOT_OWNED = {"ankerctl-env", "caddy", "ssh-host-keys", "tailscale", "wifi", "br
 SHARED_ROOT_FILES = {
     "/etc/mosquitto/ankerctl/ca.crt": ("root", 0o644),
     "/etc/ankerctl-mqtt.password": (SERVICE_USER, 0o640),
+}
+# ankerctl's own secrets in its configuration directory: always installed 0600 for the service
+# user, whatever mode the archive records (ankerctl writes the UPnP UUID with the process umask).
+# Files an older ankerctl does not have are simply absent from the archive.
+_ANKERCTL_DIR = f"{_HOME}/.config/ankerctl"
+PRIVATE_ANKERCTL_FILES = {
+    f"{_ANKERCTL_DIR}/{name}"
+    for name in (
+        "default.json",
+        "camera_token.key",
+        "flask_secret.key",
+        "octoprint_app_keys.json",
+        "octoprint_app_keys.secret",
+        "octoprint_upnp_uuid",
+    )
 }
 # Directories the import may have to create, and who may enter them. Everything else it
 # creates is 0755: the caddy user, for one, must reach /etc/caddy/Caddyfile.
@@ -649,7 +666,7 @@ def validate_item(raw: dict) -> Item:
         mode = 0o644
     elif category == "broker" and path in SHARED_ROOT_FILES:
         group, mode = SHARED_ROOT_FILES[path]
-    elif category in ROOT_OWNED:
+    elif category in ROOT_OWNED or path in PRIVATE_ANKERCTL_FILES:
         mode = 0o600
     else:
         mode &= 0o755  # no setuid/setgid/sticky, no group/other write

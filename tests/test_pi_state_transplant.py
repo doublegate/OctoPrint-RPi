@@ -44,6 +44,7 @@ SECRETS = {
 MODES = {
     "etc/ankerctl.env": 0o600,
     "home/pi/.config/ankerctl/default.json": 0o600,
+    "home/pi/.config/ankerctl/camera_token.key": 0o600,
     "etc/ssh/ssh_host_ed25519_key": 0o600,
     "etc/ssh/ssh_host_ed25519_key.pub": 0o644,
     "etc/NetworkManager/system-connections/wifi.nmconnection": 0o600,
@@ -894,3 +895,60 @@ def test_broker_password_group_falls_back_to_the_service_users_group(monkeypatch
     monkeypatch.setattr(pst.grp, "getgrnam", no_group)
     # no group named after the service user: its primary group, never root's
     assert pst._uid_gid("root", pst.SERVICE_USER) == (0, 1000)
+
+
+# ankerctl v1.19 (ADR 0013/0014): OctoPrint application keys, their HMAC secret and the
+# installation's UPnP UUID live beside default.json. ankerctl writes the UUID with the
+# process umask, so the archive may say 0644: the import must still install all three 0600.
+APPKEY_FILES = {
+    "home/pi/.config/ankerctl/octoprint_app_keys.json": ('[{"hash": "SECRET-APPKEY-HASH"}]', 0o600),
+    "home/pi/.config/ankerctl/octoprint_app_keys.secret": ("SECRET-APPKEY-HMAC", 0o600),
+    "home/pi/.config/ankerctl/octoprint_upnp_uuid": ("00000000-0000-4000-8000-000000000000\n", 0o644),
+}  # fmt: skip
+
+
+def test_octoprint_app_key_files_round_trip_as_0600(
+    capsys, old_root, passfile, tmp_path
+):
+    for rel, (content, mode) in APPKEY_FILES.items():
+        p = old_root / rel
+        p.write_text(content)
+        os.chmod(p, mode)
+    code, listed = _run(capsys, "export", "--root", str(old_root), "--list")
+    assert code == 0
+    for rel in APPKEY_FILES:
+        assert Path(rel).name in listed
+    assert "SECRET-APPKEY" not in listed
+    archive, out = _export(capsys, old_root, passfile, tmp_path)
+    assert b"SECRET-APPKEY" not in archive.read_bytes()
+    new_root = tmp_path / "new"
+    new_root.mkdir()
+    code, out = _run(
+        capsys,
+        "import",
+        str(archive),
+        "--root",
+        str(new_root),
+        "--passphrase-file",
+        str(passfile),
+    )
+    assert code == 0 and "SECRET-APPKEY" not in out
+    for rel, (content, _mode) in APPKEY_FILES.items():
+        restored = new_root / rel
+        assert restored.read_text() == content, rel
+        assert stat.S_IMODE(restored.stat().st_mode) == 0o600, rel
+
+
+@pytest.mark.parametrize("rel", sorted(APPKEY_FILES))
+def test_octoprint_app_key_files_are_private_whatever_the_archive_says(rel):
+    item = pst.validate_item(
+        _item(category="ankerctl-data", path="/" + rel, owner="root", mode=0o755)
+    )
+    assert (item.owner, item.group, item.mode) == ("pi", "pi", 0o600)
+
+
+def test_older_ankerctl_without_app_key_files_exports_silently(capsys, old_root):
+    code, out = _run(capsys, "export", "--root", str(old_root), "--list")
+    assert code == 0
+    assert "octoprint_" not in out
+    assert "warning" not in out.lower()

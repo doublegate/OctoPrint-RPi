@@ -131,6 +131,25 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ### Changed
 
+- **State transplant: ankerctl 1.19's OctoPrint files** (T-09.2-05, #53):
+  `deploy/pi_state_transplant.py` names `octoprint_app_keys.json` (the hashed application keys),
+  `octoprint_app_keys.secret` (their HMAC secret) and `octoprint_upnp_uuid` (Home Assistant's
+  unique ID) among ankerctl's secret files, so a new card keeps paired apps and the Home
+  Assistant device. They, `default.json`, `camera_token.key` and `flask_secret.key` are installed
+  `0600` for `pi` whatever mode the archive records; older ankerctl without them is unaffected.
+  [Moving to a new SD card](docs/operations/state-transplant.md) and
+  [Files on the Pi](docs/reference/files.md) list the new files.
+- **Sprint 9.2 done** (T-09.2-01 to T-09.2-07): ticked with the fork PRs #111, #112, #114 and #115
+  on `dev/v1.19`; [ADR 0013](docs/design/adr/0013-octoprint-compatible-api.md) gains dated
+  implementation notes where the code follows a real OctoPrint 2.0.3 over the ADR's wording
+  (`Offline` connection state, `api.allowCrossOrigin`, `plugin` system commands,
+  `/downloads/files/local/<path>`, 403 on the compatibility paths, three keys the contract tests
+  found missing), and the three table cells that were plainly wrong are footnoted.
+- **v1.19.0 staging on a release candidate**: sprint 9.6 installs `v1.19.0-rc.1` (`1.19.0rc1`)
+  on the Pi before testing OctoPrint clients, because the Caddy gate reads the checkout's version
+  and development builds still carry an older one; [Caddy and slicer
+  access](docs/operations/caddy-and-slicer-access.md#octoprint-apps-ankerctl-119-and-later) says so.
+
 - Release ceremony (`to-dos/README.md`): a documentation-currency gate for both repositories,
   run before every GitHub release and every install on the Pi, staged development builds included.
 
