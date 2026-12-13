@@ -117,6 +117,9 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ### Changed
 
+- Release ceremony (`to-dos/README.md`): a documentation-currency gate for both repositories,
+  run before every GitHub release and every install on the Pi, staged development builds included.
+
 - Docs: OctoPrint is not installed on the reference Pi's current trixie card (only the rollback
   bookworm card has 2.0.2), so v1.20.0 installs 2.0.3 or newer fresh (T-09.5-04 reworded). The Pi
   host table now shows measured trixie values (2026-12-13).
