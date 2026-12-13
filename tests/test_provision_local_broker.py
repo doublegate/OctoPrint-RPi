@@ -733,6 +733,22 @@ def test_lan_renewal_removal_keeps_the_script_the_broker_timer_needs(
     assert not prov.LAN_RENEW_SCRIPT.exists()
 
 
+def _is_ufw_delete(call):
+    return call[:2] == ["ufw", "delete"] or call[:3] == ["ufw", "route", "delete"]
+
+
+def test_route_rules_are_deleted_with_ufw_route_delete(prov):
+    """ufw rejects `ufw delete route ...` ("Invalid syntax"); a route rule is removed with
+    `ufw route delete ...` (found on the Pi in the sprint 8.1 teardown)."""
+    rules = prov.printer_ap_ufw_rules(_state(prov), 32768, 60999)
+    route = [r for r in rules if r[0] == "route"]
+    assert route  # the AP's two "no routing" denials
+    for rule in route:
+        assert prov.ufw_delete_command(rule) == ["ufw", "route", "delete", *rule[1:]]
+    for rule in (r for r in rules if r[0] != "route"):
+        assert prov.ufw_delete_command(rule) == ["ufw", "delete", *rule]
+
+
 def test_cloud_broker_stops_everything_and_removes_the_rules(
     prov, monkeypatch, tmp_path, capsys
 ):
@@ -746,10 +762,12 @@ def test_cloud_broker_stops_everything_and_removes_the_rules(
     for unit in ("mosquitto.service", "ankerctl-printer-dns.service"):
         assert f"systemctl disable --now {unit}" in joined
     assert f"nmcli connection down {prov.NM_AP_NAME}" in joined
-    deletes = [c for c in calls if c[:2] == ["ufw", "delete"]]
-    assert [c[2:] for c in deletes] == prov.printer_ap_ufw_rules(
-        _state(prov), *prov.ephemeral_port_range()
-    )
+    deletes = [c for c in calls if _is_ufw_delete(c)]
+    assert deletes == [
+        prov.ufw_delete_command(r)
+        for r in prov.printer_ap_ufw_rules(_state(prov), *prov.ephemeral_port_range())
+    ]
+    assert not [c for c in calls if c[:3] == ["ufw", "delete", "route"]]
     assert "test-passphrase-1" not in capsys.readouterr().out
 
 
@@ -1362,12 +1380,13 @@ def test_a_changed_ap_interface_removes_the_old_rules_first(
     new = _state(prov, interface="wlan1")
     prov.t_printer_firewall(prov.Context(assume_yes=True, broker=new))
     low, high = prov.ephemeral_port_range()
-    deletes = [c[2:] for c in calls if c[:2] == ["ufw", "delete"]]
-    assert deletes == prov.printer_ap_ufw_rules(
-        _state(prov, interface="wlan0"), low, high
-    )
+    deletes = [c for c in calls if _is_ufw_delete(c)]
+    assert deletes == [
+        prov.ufw_delete_command(r)
+        for r in prov.printer_ap_ufw_rules(_state(prov, interface="wlan0"), low, high)
+    ]
     first_add = next(i for i, c in enumerate(calls) if "wlan1" in c)
-    assert all(i < first_add for i, c in enumerate(calls) if c[:2] == ["ufw", "delete"])
+    assert all(i < first_add for i, c in enumerate(calls) if _is_ufw_delete(c))
     assert "AP_INTERFACE=wlan1" in files[state][0]  # recorded at once
 
 

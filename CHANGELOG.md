@@ -76,6 +76,14 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
   verify; the next `mosquitto` run rewrites the file once at 1000 with new salts, after which it
   is left alone.
 
+### Fixed
+
+- `--cloud-broker` (and an AP interface or subnet change in `printer-firewall`) left the AP's
+  two "no routing" denials in ufw: it ran `ufw delete route deny ...`, which ufw rejects as
+  invalid syntax. Route rules are now removed with `ufw route delete ...`. Found in the sprint 8.1
+  teardown on the reference Pi. To clean a host that already ran it:
+  `sudo ufw route delete deny in on wlan0` and `sudo ufw route delete deny out on wlan0`.
+
 ## [1.17.0] - 2026-12-12
 
 Paired with [ankerctl 1.17.0](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.17.0), the operations release (phase 7): a production web server
