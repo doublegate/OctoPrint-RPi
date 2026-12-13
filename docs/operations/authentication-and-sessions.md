@@ -119,7 +119,7 @@ working when the key is revoked.
 
 ### Managing keys
 
-Everything is in ankerctl's web UI under **Setup → OctoPrint apps**, signed in with the admin
+Everything is in ankerctl's web UI under **Setup → OctoPrint Apps**, signed in with the admin
 key:
 
 - **Create an application key** (name, scopes) for clients that take a pasted key: OrcaSlicer,
@@ -149,7 +149,7 @@ and a key's first use from a new address, with the key's ID and name, never the 
 
 ### If a key leaks
 
-- **An application key:** revoke it in Setup → OctoPrint apps (its webcam token dies with it),
+- **An application key:** revoke it in Setup → OctoPrint Apps (its webcam token dies with it),
   check the list's last-use address for use you do not recognise, and create or pair a new key
   for that client.
 - **The admin key:** change `ANKERCTL_API_KEY` in `/etc/ankerctl.env` and restart ankerctl. That
