@@ -44,19 +44,19 @@ its own Blueprint).
       `/api/server`, `/api/connection`, `/api/printer` with sub-resources, `/api/job`,
       `/api/files`, `/api/settings` subset, `/api/currentuser`, `/api/login`, `/webcam/`),
       the mapping of each to ankerctl and MQTT state, and what returns `501`.
-      Decided 2026-12-12: [ADR 0013](../../docs/design/adr/0013-octoprint-compatible-api.md),
+      Decided 2026-12-12 ([#45](https://github.com/doublegate/OctoPrint-RPi/pull/45)): [ADR 0013](../../docs/design/adr/0013-octoprint-compatible-api.md),
       OctoPrint 2.0.3's shapes for clients without a version header (`server` reported as 1.11.8),
       an endpoint table with field sources and statuses, 403 for auth failures on this layer.
 - [x] **T-09.1-02** Authentication design: `X-Api-Key` and `Authorization: Bearer`, keys issued
       only from an **authenticated** web-UI page (OctoPrint's app-key flow with approval in the
       UI, never the unauthenticated request endpoint sabrsorensen added), scoped and revocable keys.
-      Decided 2026-12-12: [ADR 0014](../../docs/design/adr/0014-octoprint-api-keys-and-scopes.md),
+      Decided 2026-12-12 ([#45](https://github.com/doublegate/OctoPrint-RPi/pull/45)): [ADR 0014](../../docs/design/adr/0014-octoprint-api-keys-and-scopes.md),
       application keys with scopes `read`, `files`, `control`, stored as keyed hashes, valid only on
       the compatibility layer; the app-key flow answers only inside a pairing window opened by a
       signed-in user, and approval needs a session.
 - [x] **T-09.1-03** Which new paths, if any, Caddy lets past its password prompt, and why each
       is safe (extends the current two-path exemption).
-      Decided 2026-12-12: [ADR 0015](../../docs/design/adr/0015-caddy-paths-for-octoprint-clients.md),
+      Decided 2026-12-12 ([#45](https://github.com/doublegate/OctoPrint-RPi/pull/45)): [ADR 0015](../../docs/design/adr/0015-caddy-paths-for-octoprint-clients.md),
       the compatibility routes only with an `X-Api-Key` or Bearer header, the webcam routes only
       with a token, the pairing endpoints only with the opt-in `--octoprint-pairing`.
 
