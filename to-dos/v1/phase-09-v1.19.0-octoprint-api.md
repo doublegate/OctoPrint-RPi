@@ -129,8 +129,9 @@ its own Blueprint).
       redaction, rendered only for ankerctl v1.19.0 or later; a test that renders the Caddyfile
       and checks every ADR 0013 route; `docs/operations/caddy-and-slicer-access.md` updated.
       Done 2026-12-13 ([#52](https://github.com/doublegate/OctoPrint-RPi/pull/52)): rendered for
-      ankerctl 1.19+ only (golden Caddyfiles keep 1.18 byte-identical); `caddy adapt` still to run
-      on the Pi before the v1.19.0 deployment.
+      ankerctl 1.19+ only (golden Caddyfiles keep 1.18 byte-identical); both rendered v1.19
+      Caddyfiles (pairing off and on) parsed with Caddy 2.11.9 (`caddy adapt`, 2026-12-13, 0
+      warnings); live path matching to be checked at the v1.19 staging install.
 - [x] **T-09.3-05** Operations docs: application keys and pairing in
       `docs/operations/authentication-and-sessions.md`, with the recommendation to give each
       slicer and app its own key instead of the admin key.
