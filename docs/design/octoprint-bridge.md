@@ -1,7 +1,7 @@
 # OctoPrint bridge
 
-**Release:** v1.19.0 (phase 9, part B) ·
-**Plan:** [phase 9, sprints 9.4 and 9.5](https://github.com/doublegate/OctoPrint-RPi/blob/main/to-dos/v1/phase-09-v1.19.0-octoprint-api.md) ·
+**Release:** v1.20.0 (phase 9b: part B of phase 9, its own release since 2026-12-12) ·
+**Plan:** [phase 9b, sprints 9.4 and 9.5](https://github.com/doublegate/OctoPrint-RPi/blob/main/to-dos/v1/phase-09b-v1.20.0-octoprint-connector.md) ·
 **Decision:** [ADR 0006](adr/0006-octoprint-connector-plugin.md)
 
 ## Goal
@@ -69,8 +69,6 @@ stays the single owner of the printer connection.
 
 - Plugin repository and name: `doublegate/OctoPrint-AnkerMake` as its own PyPI package is the
   recommendation (sprint 9.4 ADR).
-- Whether part B outgrows v1.19.0 and needs its own minor release (decided at the end of
-  sprint 9.1).
 - How much of OctoPrint's printer-profile and estimation machinery applies to a printer that
   prints whole files rather than streamed G-code.
 

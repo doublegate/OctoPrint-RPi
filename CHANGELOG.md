@@ -117,6 +117,13 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ### Changed
 
+- **Phase 9 part B gets its own release** (maintainer decision 2026-12-12, as ADR 0013
+  recommended): v1.19.0 ships part A, the OctoPrint-compatible API; the OctoPrint 2.0 connector
+  plugin and OctoPrint on the Pi (sprints 9.4 and 9.5, ticket IDs unchanged) move to **v1.20.0**
+  in the new `to-dos/v1/phase-09b-v1.20.0-octoprint-connector.md`. The desktop apps move to
+  v1.21.0 and the Wi-Fi signal and ranked features to v1.22.0 (phase files renamed); Train 2 is
+  unchanged. `scripts/gen_traceability.py` accepts a letter suffix on phase file names, and the
+  roadmap, design pages, ADR notes and traceability table follow.
 - **Mosquitto hardening** (T-08.2-09): the default log types are written out (a single
   `log_type` line elsewhere no longer hides the connection lines); the password and ACL files
   are `mosquitto:mosquitto` `0600`, also when their content is unchanged (Mosquitto warned that

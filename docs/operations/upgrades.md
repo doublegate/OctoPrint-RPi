@@ -46,7 +46,7 @@ tar -C ~ -czf $B/dot-octoprint.tar.gz .octoprint
 ```
 
 Rollback: reinstall the version from the freeze file and restore the `~/.octoprint` archive.
-OctoPrint stays disabled until the connector plugin exists (phase 9).
+OctoPrint stays disabled until the connector plugin exists (phase 9b, v1.20.0).
 
 ## The OS
 

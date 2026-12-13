@@ -1,25 +1,26 @@
-# Phase 9: v1.19.0, OctoPrint integration in both directions
+# Phase 9: v1.19.0, OctoPrint integration in both directions (part A)
 
-**Release:** v1.19.0 (minor)
-**Goal:** OctoPrint and the M5 work together both ways:
+**Release:** v1.19.0 (minor), part A only
+**Goal:** OctoPrint and the M5 work together both ways, in two releases:
 
-- **A. ankerctl speaks OctoPrint's API.** OctoPrint clients (Cura's OctoPrint plugin, monitoring
-  apps, scripts) drive the printer through ankerctl. This API is also the base the desktop apps
-  in phase 10 are built on.
-- **B. OctoPrint drives the M5 through ankerctl.** An **OctoPrint 2.0 connector plugin** makes the
-  M5 a first-class printer in OctoPrint's own UI, so OctoPrint, its plugins and its apps work with
-  it. The M5 has no USB serial printing, so OctoPrint could never connect to it directly; OctoPrint
-  2.0's connector API (`ConnectedPrinter`) is what makes this possible. Design:
-  [`docs/design/octoprint-bridge.md`](../../docs/design/octoprint-bridge.md).
+- **A. ankerctl speaks OctoPrint's API** (this release). OctoPrint clients (Cura's OctoPrint
+  plugin, monitoring apps, scripts) drive the printer through ankerctl. This API is also the base
+  the desktop apps in phase 10 (v1.21.0) are built on.
+- **B. OctoPrint drives the M5 through ankerctl** (v1.20.0, its own release). An **OctoPrint 2.0
+  connector plugin** makes the M5 a first-class printer in OctoPrint's own UI. The M5 has no USB
+  serial printing, so OctoPrint could never connect to it directly; OctoPrint 2.0's connector API
+  (`ConnectedPrinter`) is what makes this possible. Design:
+  [`docs/design/octoprint-bridge.md`](../../docs/design/octoprint-bridge.md); plan:
+  [phase 9b](phase-09b-v1.20.0-octoprint-connector.md).
 
-If B outgrows this release, it moves to its own minor release inserted after v1.19.0; decide at
-the end of sprint 9.1.
-**Sprint 9.1 recommendation (for the maintainer to confirm):** move B (sprints 9.4 and 9.5) to its
-own minor release directly after v1.19.0, which ships A; reasons in
-[ADR 0013](../../docs/design/adr/0013-octoprint-compatible-api.md)
-(size, B builds on A's scoped keys, OctoPrint's young connector API, memory on the 1 GB Pi, and the
-Pi's OctoPrint 2.0.2 needing 2.0.3's security fixes). Once confirmed, the roadmap renumbers the
-later releases in a follow-up; until then sprints 9.4 and 9.5 stay here.
+**Part B has its own release (confirmed by the maintainer 2026-12-12).** Sprint 9.1 recommended
+moving B (sprints 9.4 and 9.5) to its own minor release directly after v1.19.0, which ships A;
+reasons in [ADR 0013](../../docs/design/adr/0013-octoprint-compatible-api.md) (size, B builds on
+A's scoped keys, OctoPrint's young connector API, memory on the 1 GB Pi, and the Pi's OctoPrint
+2.0.2 needing 2.0.3's security fixes). The maintainer confirmed it on 2026-12-12: sprints 9.4 and
+9.5 moved to [phase 9b, v1.20.0](phase-09b-v1.20.0-octoprint-connector.md) with their ticket IDs
+unchanged, and the later v1 releases moved up one minor version (desktop apps v1.21.0, Wi-Fi and
+features v1.22.0).
 **Entry criteria:** v1.18.0 released; phase 6's web-layer decomposition done (the API lands as
 its own Blueprint).
 
@@ -116,42 +117,16 @@ its own Blueprint).
       `docs/operations/authentication-and-sessions.md`, with the recommendation to give each
       slicer and app its own key instead of the admin key.
 
-## Sprint 9.4: OctoPrint connector plugin (B)
+## Sprints 9.4 and 9.5: moved to v1.20.0
 
-Proposed to move to its own minor release after v1.19.0 (sprint 9.1 recommendation, above).
-
-OctoPrint 2.0.2 is already installed on the Pi (upgraded from 1.11.8 on 2026-11-28; backup in
-`~/octoprint-backup-2026-11-28/`) and stays disabled until this sprint.
-
-- [ ] **T-09.4-01** ADR: plugin repository (`doublegate/OctoPrint-AnkerMake`, its own repo and
-      PyPI-installable package, recommended) and the ankerctl API surface it uses (the phase 9A
-      API where it fits; the existing websocket state stream for live updates).
-- [ ] **T-09.4-02** `ConnectedPrinter` subclass (`connector = "ankermake"`): connection options
-      (ankerctl URL, scoped app key, printer index), state mapping, temperatures, job progress,
-      pause/resume/cancel, G-code commands through ankerctl with the SEC-13 motion guard.
-- [ ] **T-09.4-03** Printer-side storage: list, upload (streamed to ankerctl, which hands it to
-      the printer over PPPP), select and print.
-- [ ] **T-09.4-04** Webcam: OctoPrint's webcam integration on ankerctl's shared MJPEG broadcaster
-      (T-05.4-02).
-- [ ] **T-09.4-05** Tests: unit tests against a fake ankerctl; an integration test that runs
-      OctoPrint 2.0 with the plugin against a recorded ankerctl session.
-
-## Sprint 9.5: OctoPrint on the Pi (B)
-
-- [ ] **T-09.5-01** Provisioning: an `octoprint` task that installs the plugin into
-      `/opt/octopi/oprint`, renders a hardened unit (`MemoryHigh`/`MemoryMax` sized for both
-      services together on 1 GB), and enables it.
-- [ ] **T-09.5-02** Caddy: serve OctoPrint on its own HTTPS port (for example `:8443`) with
-      OctoPrint's own login, behind the tailnet. OctoPrint's legacy global API key is already
-      removed (it was flagged by OctoPrint 2.0's health check); use per-user application keys.
-- [ ] **T-09.5-04** Upgrade the Pi's OctoPrint from 2.0.2 to 2.0.3 or newer (2.0.3 fixes
-      upload-name G-code injection and event-handler command execution) before enabling it.
-- [ ] **T-09.5-03** End-to-end on the real printer: connect, temperatures, upload and print a
-      test model, pause, resume, cancel; one-week soak with both services running.
+The connector plugin (sprint 9.4, T-09.4-01 to T-09.4-05) and OctoPrint on the Pi (sprint 9.5,
+T-09.5-01 to T-09.5-04) are part B and ship in their own release: see
+[phase 9b, v1.20.0](phase-09b-v1.20.0-octoprint-connector.md). The ticket IDs did not change.
 
 ## Sprint 9.6: release v1.19.0
 
 - [ ] Release ceremony from [`../README.md`](../README.md#release-ceremony-every-release-sprint).
-- [ ] Update the Caddyfile template and provisioning script for any new exempt paths and the
-      OctoPrint site.
-- [ ] Publish the connector plugin (GitHub release; OctoPrint plugin repository listing).
+- [ ] Update the Caddyfile template and provisioning script for the new exempt paths of
+      ADR 0015 (T-09.3-04).
+- [ ] Part B's release items (the OctoPrint site in Caddy, publishing the connector plugin) are
+      in [phase 9b](phase-09b-v1.20.0-octoprint-connector.md)'s release sprint.

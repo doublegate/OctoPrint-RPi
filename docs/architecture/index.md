@@ -17,7 +17,7 @@ The system has three layers, each with one job:
 ## Design principles
 
 1. **The Pi is the server; everything else is a client.** Desktop apps, slicers and (after
-   phase 9) OctoPrint talk to the Pi; nothing duplicates its job ([ADR 0001](../design/adr/0001-pi-stays-the-server.md)).
+   phase 9b, v1.20.0) OctoPrint talk to the Pi; nothing duplicates its job ([ADR 0001](../design/adr/0001-pi-stays-the-server.md)).
 2. **Nothing listens on the network that does not have to.** ankerctl binds to loopback; only
    Caddy (HTTPS) and SSH face the tailnet.
 3. **Two locks on the door.** Caddy's password protects the whole site; ankerctl's API key

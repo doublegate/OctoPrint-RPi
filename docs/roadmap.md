@@ -20,9 +20,10 @@ the overview.
 | v1.16.0 | Code quality | break up the 6,000-line web module |
 | v1.17.0 | Operations | production server, quotas |
 | v1.18.0 | Local MQTT broker | full cloud independence |
-| v1.19.0 | OctoPrint integration | complete OctoPrint REST API; OctoPrint 2.0 connector plugin |
-| v1.20.0 | Desktop apps | macOS menu bar, Linux tray |
-| v1.21.0 | Wi-Fi signal and features | last 1.x feature release |
+| v1.19.0 | OctoPrint integration, part A | complete OctoPrint REST API, scoped application keys |
+| v1.20.0 | OctoPrint integration, part B | OctoPrint 2.0 connector plugin, OctoPrint on the Pi |
+| v1.21.0 | Desktop apps | macOS menu bar, Linux tray |
+| v1.22.0 | Wi-Fi signal and features | last 1.x feature release |
 | **v2.0.0** | Breaking changes | migration guide, release, deployment |
 
 ## Train 2: v2.0.0 → v3.0.0 (provisional)

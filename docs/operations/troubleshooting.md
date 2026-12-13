@@ -88,7 +88,7 @@ The kernel memory controller is off. Add `cgroup_enable=memory cgroup_memory=1` 
 ## OctoPrint does not see the printer
 
 Expected: the M5 has no USB serial printing, so OctoPrint cannot connect to it directly. The
-connector plugin in phase 9 is the fix ([OctoPrint bridge](../design/octoprint-bridge.md)).
+connector plugin in phase 9b (v1.20.0) is the fix ([OctoPrint bridge](../design/octoprint-bridge.md)).
 
 ## Uploads or API calls fail with "Too many failed API key attempts"
 

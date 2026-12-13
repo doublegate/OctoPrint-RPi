@@ -3,7 +3,7 @@
 **Release:** v2.0.0 (major), through release candidates `v2.0.0-rc.N`.
 **Goal:** apply the breaking changes saved up during 1.x, give users a tested migration path,
 and ship v2.0.0 to GitHub and to the Pi.
-**Entry criteria:** v1.21.0 released; the breaking-change list frozen (T-11.4).
+**Entry criteria:** v1.22.0 released; the breaking-change list frozen (T-11.4).
 
 ## Sources
 
@@ -43,11 +43,11 @@ and ship v2.0.0 to GitHub and to the Pi.
 
 - [ ] **T-12.3-01** `v2.0.0-rc.1` on the Pi (staging), one-week soak; fix and repeat with
       `rc.N` until a candidate soaks cleanly.
-- [ ] **T-12.3-02** Upgrade test from v1.21.0 on a copy of the Pi's real config and databases.
+- [ ] **T-12.3-02** Upgrade test from v1.22.0 on a copy of the Pi's real config and databases.
 
 ## Sprint 12.4: release v2.0.0
 
 - [ ] Release ceremony from [`../README.md`](../README.md#release-ceremony-every-release-sprint),
       for a major release: headline release notes, upgrade guide linked, assets checksummed.
 - [ ] Final deployment to the Pi, post-release verification, rollback path confirmed (the
-      previous SD-card image or the v1.21.0 install).
+      previous SD-card image or the v1.22.0 install).

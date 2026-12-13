@@ -18,6 +18,6 @@ it and links back.
 | [0010](0010-home-assistant-marketplace-and-apps.md) | Home Assistant after HACS: publish through the Marketplace; bring the app (formerly add-on) in line with the 2026 apps platform | accepted |
 | [0011](0011-printer-access-point-for-the-local-broker.md) | The local broker's DNS redirect lives on a Pi-hosted access point for the printer only | accepted; outbound access amended by 0012 |
 | [0012](0012-printer-ap-internet-and-mqtt-redirect.md) | The printer's access point gives it internet, and its MQTT traffic is redirected by address | accepted |
-| [0013](0013-octoprint-compatible-api.md) | ankerctl serves OctoPrint's REST API as OctoPrint 2.0 serves it to unversioned clients | accepted; part B timing is a recommendation |
+| [0013](0013-octoprint-compatible-api.md) | ankerctl serves OctoPrint's REST API as OctoPrint 2.0 serves it to unversioned clients | accepted; part B's own release (v1.20.0) confirmed by the maintainer 2026-12-12 |
 | [0014](0014-octoprint-api-keys-and-scopes.md) | Scoped, revocable application keys, issued only through approval in ankerctl's authenticated UI | accepted |
 | [0015](0015-caddy-paths-for-octoprint-clients.md) | OctoPrint clients pass Caddy's password only by carrying a credential, and pairing stays opt-in | accepted |

@@ -1,7 +1,7 @@
 # PPPP Wi-Fi signal
 
-**Release:** v1.21.0 ·
-**Plan:** [phase 11](https://github.com/doublegate/OctoPrint-RPi/blob/main/to-dos/v1/phase-11-v1.21.0-wifi-and-features.md)
+**Release:** v1.22.0 ·
+**Plan:** [phase 11](https://github.com/doublegate/OctoPrint-RPi/blob/main/to-dos/v1/phase-11-v1.22.0-wifi-and-features.md)
 
 ## Goal
 

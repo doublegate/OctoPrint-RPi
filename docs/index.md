@@ -83,7 +83,7 @@ talks to the printer directly over **PPPP** on the LAN (video, file transfer) an
 | Authentication fix | <span class="status status--done">shipped</span> fork commits `a8910f2`, `2d176d6`: year-long sessions bound to the API key |
 | Audit of the fork | <span class="status status--done">done</span> 122 findings plus 14 fork adoptions, all mapped to releases ([summary](reviews/agy-audit/index.md)) |
 | Security fixes | <span class="status status--private">in private</span> coordinated disclosure, target v1.12.0 ([policy](https://github.com/doublegate/OctoPrint-RPi/blob/main/SECURITY.md)) |
-| Cloud independence, OctoPrint API, desktop apps | <span class="status status--planned">planned</span> v1.13.0 to v1.20.0 |
+| Cloud independence, OctoPrint API, desktop apps | <span class="status status--planned">planned</span> v1.13.0 to v1.21.0 |
 | UI/UX overhaul | <span class="status status--planned">planned</span> v2.x, default in v3.0.0 |
 
 See the [roadmap](roadmap.md) for the full release train.
