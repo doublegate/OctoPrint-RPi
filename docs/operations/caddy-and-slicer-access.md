@@ -126,6 +126,63 @@ Memory returned to the baseline within seconds; the Pi never had less than 571 M
 printer leg (about 0.5 MiB/s) shared the Pi 3B's single 2.4 GHz radio; with the Pi on Ethernet a
 4.3 MB print upload took 12 s. OrcaSlicer reports the upload finished when the Pi has the file.
 
+## OctoPrint apps (ankerctl 1.19 and later)
+
+ankerctl v1.19.0 (unreleased) serves part of OctoPrint's REST API
+([ADR 0013](../design/adr/0013-octoprint-compatible-api.md)) and issues scoped application keys
+([ADR 0014](../design/adr/0014-octoprint-api-keys-and-scopes.md)). The provisioning script then
+lets a request past Caddy's password only when it carries a credential, which ankerctl checks
+([ADR 0015](../design/adr/0015-caddy-paths-for-octoprint-clients.md)). It reads the version from
+the checkout's `pyproject.toml`; for 1.18 or older, or an unreadable checkout, it renders the
+Caddyfile exactly as before and warns.
+
+| Request | Skips the password when | Body cap |
+|---|---|---|
+| `/api/server`, `/api/connection`, `/api/printer`, `/api/printer/command`, `/api/printer/tool`, `/api/printer/bed`, `/api/printer/printhead`, `/api/job`, `/api/files`, `/api/files/local/*`, `/api/settings`, `/api/printerprofiles`, `/api/currentuser`, `/api/login`, `/api/logout`, `/api/system/commands` | it has an `X-Api-Key` header or `Authorization: Bearer <key>` | 64 KiB |
+| `/api/files/local` (uploads) | the same (before 1.19: `X-Api-Key` only) | 105 MB |
+| `GET /webcam/`, `GET /downloads/camera/current` | it has a `token` query parameter (the webcam token that `/api/settings` puts in the stream and snapshot URLs) | |
+| `GET /plugin/appkeys/probe`, `POST /plugin/appkeys/request`, `GET /plugin/appkeys/request/*` | only with `--octoprint-pairing` (off by default) | 4 KiB on the request |
+| everything else, including ankerctl's own routes that share a prefix (`/api/files/printer`, `/api/printer/gcode`, `/api/settings/camera`), `/api/printer/chamber`, `/api/printer/sd`, `/api/printerprofiles/<id>`, `/downloads/files/local/*` and the approval pages `/plugin/appkeys/auth/*` and `/plugin/appkeys/decision/*` | never | |
+
+Caddy checks only that the header or token is present. ankerctl validates it, answers 403 to a
+wrong or out-of-scope key, and counts failures toward its lockout. Paths are exact; Caddy cleans
+`..` and repeated slashes before matching, so a crafted path cannot reach a native route through
+an exempt one. The access log now also writes `REDACTED` for the `token` query parameter; Caddy
+already redacts `Authorization`.
+
+The rules live in the shared snippets, so the Tailscale site and a LAN site with
+`--lan-auth basic` behave the same. A LAN site with `--lan-auth ankerctl` has no Caddy password
+to skip; it gets the same body caps and log redaction.
+
+### Which client needs what
+
+| Client | What to enter | Needs from Caddy |
+|---|---|---|
+| OrcaSlicer, PrusaSlicer (OctoPrint host type) | an application key with `read` + `files` (+ `control` for Send and Print) | `/api/version` and the upload: nothing new |
+| Cura (OctoPrint Connection plugin) | pair from the plugin (with the Caddy user name and password in its fields, or with `--octoprint-pairing`), or paste an application key | the API paths and the webcam token |
+| Home Assistant (`octoprint` integration) | pairs only; it has no field for a pasted key | the API paths, the webcam token and `--octoprint-pairing` |
+| OctoPod and similar apps | an application key; the reverse-proxy user and password are optional | the API paths (no live push socket: REST snapshots only) |
+
+### Pairing is opt-in
+
+Home Assistant can neither send a password nor take a pasted key, so it needs the pairing
+endpoints without the password. Enable that once:
+
+```sh
+sudo python3 provision_ankerctl_host.py --only caddy --octoprint-pairing
+```
+
+The choice is recorded in the Caddyfile (`# octoprint-pairing: on`) and kept on later runs;
+`--no-octoprint-pairing` removes it. Even with it on, ankerctl answers the pairing endpoints only
+while a signed-in user has opened the pairing window in Setup (5 minutes, one key), and a key is
+issued only after that user approves the request in ankerctl's own page, which always keeps the
+password. Cura and OctoPod can pair without it when their user name and password fields hold the
+Caddy credentials.
+
+**Never give a client the admin key** (`ANKERCTL_API_KEY`) for these routes: create an
+application key per client instead, so one can be revoked without touching the others (see
+[application keys](authentication-and-sessions.md#application-keys-and-pairing-ankerctl-119-and-later)).
+
 ## Why Caddy needs an exemption
 
 Caddy fronts ankerctl with `basic_auth` (user `printer`). OrcaSlicer's OctoPrint client sends

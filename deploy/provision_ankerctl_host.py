@@ -208,6 +208,9 @@ class Context:
                        (ankerctl's own sign-in only) for the LAN site.
         lan_ca:        "caddy" (Caddy's internal CA) or "pi" (this Pi's own CA, name-constrained
                        to the LAN addresses, safe to add to an OS trust store).
+        octoprint_pairing: Let OctoPrint's app-key pairing endpoints past Caddy's basic auth
+                       (ADR 0015, ankerctl 1.19+); recorded in the Caddyfile and kept on
+                       later runs.
         captures_dir:  Where timelapse frames/videos land.  Point this at a NAS
                        mount to keep continuous JPEG writes off the SD card.
         backup_dir:    Destination directory for the nightly config tarball.
@@ -239,6 +242,7 @@ class Context:
     lan_cidr: str | None = None
     lan_auth: str = "basic"
     lan_ca: str = "caddy"
+    octoprint_pairing: bool = False
     captures_dir: Path | None = None
     backup_dir: Path | None = None
     log2ram_size: str = "40M"
@@ -654,6 +658,40 @@ WS_SELF_AUTH_VERSION = (1, 12)
 # ankerctl 1.17 serves with gunicorn (`webserver run --server gunicorn`) and stops cleanly on
 # SIGTERM; older releases have neither, so their unit keeps the development server and SIGINT.
 GUNICORN_VERSION = (1, 17)
+# ankerctl 1.19 serves the OctoPrint-compatible API (ADR 0013) with application keys (ADR 0014);
+# only then does Caddy render the OctoPrint exemptions of ADR 0015.
+OCTOPRINT_API_VERSION = (1, 19)
+#: ADR 0015 item 1: the exact OctoPrint-compatible paths that skip basic auth when the request
+#: carries an X-Api-Key or Bearer key. ankerctl's own routes that share a prefix
+#: (/api/printer/gcode, /api/files/printer, /api/settings/camera, ...) are deliberately absent,
+#: as are /api/printer/chamber and /api/printer/sd (no client needs them).
+OCTOPRINT_KEY_PATHS = (
+    "/api/server",
+    "/api/connection",
+    "/api/printer",
+    "/api/printer/command",
+    "/api/printer/tool",
+    "/api/printer/bed",
+    "/api/printer/printhead",
+    "/api/job",
+    "/api/files",
+    "/api/files/local",
+    "/api/files/local/*",
+    "/api/settings",
+    "/api/printerprofiles",
+    "/api/currentuser",
+    "/api/login",
+    "/api/logout",
+    "/api/system/commands",
+)
+#: ADR 0015 item 3: GET routes a webcam token (?token=) unlocks; players send no headers.
+OCTOPRINT_WEBCAM_PATHS = ("/webcam/", "/downloads/camera/current")
+#: ADR 0015 item 4 (--octoprint-pairing): OctoPrint's app-key flow, without the approval routes.
+OCTOPRINT_PAIRING_GET_PATHS = ("/plugin/appkeys/probe", "/plugin/appkeys/request/*")
+OCTOPRINT_PAIRING_POST_PATH = "/plugin/appkeys/request"
+#: ADR 0015 item 5: body caps (the upload keeps the UPLOAD_MAX_MB_RENDERED cap).
+OCTOPRINT_JSON_MAX_BODY = "64KiB"
+OCTOPRINT_PAIRING_MAX_BODY = "4KiB"
 
 #: Hash-pinned installs (fork 1.17+, as its armv7 CI job): piwheels first for the Pi's armv7
 #: wheels, PyPI for the rest; wheels only, so pip never builds (or runs) package code.
@@ -1345,6 +1383,57 @@ def t_ankerctl_service(ctx: Context) -> None:
 
 
 @task("caddy", "Reverse proxy ankerctl behind TLS and basic auth")
+def octoprint_caddy_rules(pairing: bool) -> tuple[str, str]:
+    """ADR 0015's Caddy rules for ankerctl 1.19+: (@protected exemptions, proxy body caps).
+
+    Every exemption needs a credential the request carries (a key header, a Bearer key or a
+    webcam token), which ankerctl validates; only the opt-in pairing endpoints need none, and
+    ankerctl answers those only inside a pairing window a signed-in user opened. The text uses
+    the template's four-space indentation (t_caddy converts it to tabs).
+    """
+
+    def block(*matchers: str) -> str:
+        inner = "".join(f"\n            {m}" for m in matchers)
+        return f"\n        not {{{inner}\n        }}"
+
+    paths = [f"path {p}" for p in OCTOPRINT_KEY_PATHS]
+    auth = (
+        "\n        # OctoPrint clients (ADR 0015): these exact paths of ankerctl's OctoPrint-"
+        "compatible\n        # API skip it when the request carries X-Api-Key or a Bearer key, "
+        "which ankerctl then\n        # validates. ankerctl's own routes that share a prefix "
+        "(/api/files/printer,\n        # /api/printer/gcode, /api/settings/camera, ...) are not "
+        "listed and keep the password."
+        + block(*paths, "header X-Api-Key *")
+        + block(
+            *paths, 'header Authorization "Bearer *"', 'header Authorization "bearer *"'
+        )
+        + "\n        # Webcam URLs carry the per-key webcam token instead (players send no headers)."
+        + block(
+            "method GET", f"path {' '.join(OCTOPRINT_WEBCAM_PATHS)}", "query token=*"
+        )
+    )
+    if pairing:
+        auth += (
+            "\n        # --octoprint-pairing: OctoPrint's app-key flow (Home Assistant). ankerctl "
+            "answers only\n        # while a signed-in user has opened the pairing window; "
+            "approving keeps the password."
+            + block("method GET", f"path {' '.join(OCTOPRINT_PAIRING_GET_PATHS)}")
+            + block("method POST", f"path {OCTOPRINT_PAIRING_POST_PATH}")
+        )
+    json_paths = " ".join(p for p in OCTOPRINT_KEY_PATHS if p != "/api/files/local")
+    proxy = f"""
+
+    # OctoPrint-compatible JSON routes and the pairing request take small bodies (ADR 0015).
+    @octoprint_json path {json_paths}
+    request_body @octoprint_json {{
+        max_size {OCTOPRINT_JSON_MAX_BODY}
+    }}
+    request_body {OCTOPRINT_PAIRING_POST_PATH} {{
+        max_size {OCTOPRINT_PAIRING_MAX_BODY}
+    }}"""
+    return auth, proxy
+
+
 def t_caddy(ctx: Context) -> None:
     """Front the unauthenticated Flask server with Caddy.
 
@@ -1407,6 +1496,34 @@ def t_caddy(ctx: Context) -> None:
             f"ankerctl at {ctx.ankerctl_dir} is {found}, older than 1.12 or unreadable: keeping "
             "/ws/* behind basic auth. Upgrade ankerctl, then re-run --only caddy."
         )
+
+    # ADR 0015: the OctoPrint-compatible API exists only from ankerctl 1.19; before that the
+    # Caddyfile stays exactly as it was (ADR 0008's exemptions).
+    upload_exemption = """
+        not {
+            path /api/files/local
+            header X-Api-Key *
+        }"""
+    octoprint_body_caps = ""
+    octoprint_log_redaction = ""
+    octoprint = version is not None and version >= OCTOPRINT_API_VERSION
+    if octoprint:
+        upload_exemption, octoprint_body_caps = octoprint_caddy_rules(
+            ctx.octoprint_pairing
+        )
+        octoprint_log_redaction = "\n                replace token REDACTED"
+    else:
+        found = ".".join(map(str, version)) if version else "unknown"
+        warn(
+            f"ankerctl at {ctx.ankerctl_dir} is {found}, older than 1.19 or unreadable: the "
+            "OctoPrint-compatible paths stay behind basic auth (ADR 0015)"
+            + (
+                "; --octoprint-pairing is recorded but not applied"
+                if ctx.octoprint_pairing
+                else ""
+            )
+        )
+    pairing_marker = "\n# octoprint-pairing: on" if ctx.octoprint_pairing else ""
 
     # *.ts.net names get a publicly trusted certificate from Tailscale
     # automatically; any other name falls back to Caddy's internal CA.
@@ -1477,7 +1594,7 @@ def t_caddy(ctx: Context) -> None:
 # /etc/caddy/Caddyfile -- managed by provision_ankerctl_host.py
 #
 # Serves the ankerctl UI over HTTPS with basic auth.  The upstream listens on
-# loopback only, so this proxy is the sole path in.{lan_marker}
+# loopback only, so this proxy is the sole path in.{lan_marker}{pairing_marker}
 {{
     servers {{
         # A slow client must not hold a connection (and the backend thread behind it) open.
@@ -1497,11 +1614,7 @@ def t_caddy(ctx: Context) -> None:
     # Browsers do not answer basic auth on a WebSocket handshake, so /ws/* is left to
     # ankerctl, which refuses cross-origin and unauthenticated handshakes before the upgrade.
     @protected {{
-        not path /api/version{ws_exemption}
-        not {{
-            path /api/files/local
-            header X-Api-Key *
-        }}
+        not path /api/version{ws_exemption}{upload_exemption}
     }}
 
     basic_auth @protected {{
@@ -1514,7 +1627,7 @@ def t_caddy(ctx: Context) -> None:
     # Cap upload bodies at the proxy, slightly above UPLOAD_MAX_MB for multipart framing.
     request_body /api/files/local {{
         max_size {UPLOAD_MAX_MB_RENDERED + 5}MB
-    }}
+    }}{octoprint_body_caps}
 
     # Generous timeouts: gcode uploads to the printer are slow, and the camera
     # websocket is long-lived.
@@ -1531,7 +1644,7 @@ def t_caddy(ctx: Context) -> None:
         format filter {{
             wrap json
             request>uri query {{
-                replace apikey REDACTED
+                replace apikey REDACTED{octoprint_log_redaction}
             }}
             request>headers>X-Api-Key replace REDACTED
         }}
@@ -2423,6 +2536,7 @@ LAN_LEAF_DAYS = 397  # within every client's limit for a server certificate
 LAN_CA_DAYS = 3650
 LAN_RENEW_SECONDS = 30 * 86400
 
+_PAIRING_MARKER = re.compile(r"^# octoprint-pairing: on$", re.MULTILINE)
 _LAN_MARKER = re.compile(
     r"^# lan-site: (\S+) from (\S+)(?: auth=(basic|ankerctl))?(?: ca=(caddy|pi))?$",
     re.MULTILINE,
@@ -2763,6 +2877,14 @@ def default_lan_options(caddyfile: Path) -> tuple[str | None, str | None]:
     except (FileNotFoundError, PermissionError, UnicodeDecodeError):
         return None, None
     return (m.group(3), m.group(4)) if m else (None, None)
+
+
+def default_octoprint_pairing(caddyfile: Path) -> bool:
+    """Whether the managed Caddyfile records --octoprint-pairing (False when unreadable)."""
+    try:
+        return _PAIRING_MARKER.search(caddyfile.read_text()) is not None
+    except (FileNotFoundError, PermissionError, UnicodeDecodeError):
+        return False
 
 
 def default_lan_site(caddyfile: Path) -> tuple[tuple[str, ...], str | None]:
@@ -5063,6 +5185,23 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         "name-constrained to the LAN addresses and safe to add to an OS trust store (pi). "
         "Default: the recorded choice, else caddy",
     )
+    pairing = p.add_mutually_exclusive_group()
+    pairing.add_argument(
+        "--octoprint-pairing",
+        dest="octoprint_pairing",
+        action="store_true",
+        default=None,
+        help="let OctoPrint's app-key pairing endpoints (/plugin/appkeys/probe and request) "
+        "past Caddy's basic auth, for Home Assistant (ADR 0015; needs ankerctl 1.19+; ankerctl "
+        "answers only while a signed-in user has opened its pairing window). Recorded in the "
+        "Caddyfile and kept on later runs",
+    )
+    pairing.add_argument(
+        "--no-octoprint-pairing",
+        dest="octoprint_pairing",
+        action="store_false",
+        help="keep the pairing endpoints behind basic auth again (the default)",
+    )
     p.add_argument(
         "--renew-lan-cert",
         action="store_true",
@@ -5379,6 +5518,11 @@ def main(argv: list[str] | None = None) -> int:
     recorded_auth, recorded_ca = default_lan_options(CADDYFILE)
     lan_auth = args.lan_auth or recorded_auth or "basic"
     lan_ca = args.lan_ca or recorded_ca or "caddy"
+    octoprint_pairing = (
+        args.octoprint_pairing
+        if args.octoprint_pairing is not None
+        else default_octoprint_pairing(CADDYFILE)
+    )
     try:
         disk_quotas = disk_quotas_from_args(args)
     except ValueError as exc:
@@ -5395,6 +5539,7 @@ def main(argv: list[str] | None = None) -> int:
         lan_cidr=lan_cidr,
         lan_auth=lan_auth,
         lan_ca=lan_ca,
+        octoprint_pairing=octoprint_pairing,
         captures_dir=args.captures_dir,
         backup_dir=args.backup_dir,
         log2ram_size=args.log2ram_size,

@@ -92,6 +92,83 @@ _connect()`), which fixes the SQLite race in the shared print-history connection
   restart. A copy of the pre-fix `web/__init__.py` is at
   `/home/pi/ankerctl-web-__init__.py.bak-2026-11-28`.
 
+## Application keys and pairing (ankerctl 1.19 and later)
+
+These apply from ankerctl v1.19.0, which is not released yet. Until then every client uses the
+admin key (`ANKERCTL_API_KEY`) as above. The design is in
+[ADR 0014](../design/adr/0014-octoprint-api-keys-and-scopes.md); ankerctl's own reference is
+`documentation/octoprint-api.md` in the fork
+([on the `dev/v1.19` branch](https://github.com/doublegate/ankermake-m5-protocol/blob/dev/v1.19/documentation/octoprint-api.md)
+until the release).
+
+An **application key** works only on the OctoPrint-compatible routes
+([ADR 0013](../design/adr/0013-octoprint-compatible-api.md)), within the scopes it was given. It
+never signs in to the web UI, never creates a session and never works on ankerctl's own routes
+or `/ws/*`. ankerctl stores only a keyed hash of it; the key is shown once.
+
+| Scope | Allows |
+|---|---|
+| `read` (always included) | every read: version, status, job, files, the settings subset, printer profiles, webcam |
+| `files` | upload without printing, select, unselect, delete an archived file |
+| `control` | start, pause, resume, cancel; print on upload or select; temperatures; home and jog; G-code (with the motion guard while printing) |
+
+Each key also has a **webcam token**, derived from the key's record: `/api/settings` puts it in
+the stream and snapshot URLs (`/webcam/?action=stream&token=...`), because video players send no
+headers. It is valid only for `GET /webcam/` and `GET /downloads/camera/current`, and it stops
+working when the key is revoked.
+
+### Managing keys
+
+Everything is in ankerctl's web UI under **Setup → OctoPrint apps**, signed in with the admin
+key:
+
+- **Create an application key** (name, scopes) for clients that take a pasted key: OrcaSlicer,
+  PrusaSlicer, scripts. Copy it when it is shown; it is not shown again.
+- **Pair an OctoPrint app** for clients that ask for a key themselves (Cura, Home Assistant,
+  OctoPod): click **Open pairing**, start the request in the client within 5 minutes, then
+  **Approve** it with the scopes it needs, or **Deny** it. The window closes after 5 minutes or
+  after one key is issued. Nothing is ever approved automatically.
+- **Application keys** lists each key's name, scopes, creation, last use and last address, with
+  **Revoke**. A revoked key gets 403 on its next request.
+
+At most 32 keys exist at a time. ankerctl logs pairing, approvals, denials, new and revoked keys
+and a key's first use from a new address, with the key's ID and name, never the key.
+
+### Recommendations
+
+- **Give each slicer and app its own key, never the admin key.** The admin key can do
+  everything, including sign in to the web UI; an application key can do only what its scopes
+  allow and can be revoked alone. Existing slicer profiles with the admin key keep working, but
+  move them to application keys.
+- Give each client the least it needs: `read` + `files` for a slicer that only uploads (the
+  default), `control` only where it starts prints or moves the printer, `read` alone for
+  dashboards.
+- Keep pairing closed when you are not pairing. Home Assistant needs the pairing endpoints
+  past Caddy's password, which the provisioning script allows only with `--octoprint-pairing`
+  ([details](caddy-and-slicer-access.md#pairing-is-opt-in)).
+
+### If a key leaks
+
+- **An application key:** revoke it in Setup → OctoPrint apps (its webcam token dies with it),
+  check the list's last-use address for use you do not recognise, and create or pair a new key
+  for that client.
+- **The admin key:** change `ANKERCTL_API_KEY` in `/etc/ankerctl.env` and restart ankerctl. That
+  also signs out every browser; update the clients that still use it, and move them to
+  application keys.
+
+Keys should not be in the logs to begin with: ankerctl never logs a key (ADR 0014), and the
+Caddyfile rendered for 1.19 writes `REDACTED` for the `X-Api-Key` header and the `apikey` and
+`token` query parameters (Caddy redacts `Authorization` itself).
+
+### Client setup
+
+| Client | Setup |
+|---|---|
+| OrcaSlicer, PrusaSlicer | host type OctoPrint, the Pi's URL, an application key with `read` + `files` (+ `control` for Send and Print) in **API Key**; see [slicer access](caddy-and-slicer-access.md#connection-settings) |
+| Cura (OctoPrint Connection plugin) | add the printer by URL, then **Request** a key: open pairing in ankerctl first and approve. With Caddy's password in the plugin's user name and password fields this works as is; without them, the Pi needs `--octoprint-pairing` |
+| Home Assistant (`octoprint` integration) | run the provisioning script once with `--octoprint-pairing`, open pairing in ankerctl, add the integration (host, port 443, SSL on) and approve the request; `read` is enough for monitoring, `control` for its print buttons |
+| OctoPod and similar apps | pair or paste an application key; live state needs OctoPrint's push socket, which ankerctl does not provide, so they show REST snapshots |
+
 ## Still open
 
 - `static/ankersrv.js` shows `HTTP Error ${status}: ${statusText}`. `statusText` is always
