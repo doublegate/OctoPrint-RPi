@@ -131,6 +131,10 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ### Changed
 
+- Sprint 9.3 (v1.19.0): T-09.3-01 (job and printer control) and T-09.3-03 (uploads, files, backups)
+  ticked with the fork's #117 to #119; ADR 0013 notes where the write side deliberately differs from
+  OctoPrint 2.0.3.
+
 - Caddy (ankerctl 1.19+): `/downloads/files/local/*`, the download links in OctoPrint file
   entries, now skips the password when the request carries an application key, like the other
   OctoPrint paths; ankerctl checks the key's `read` scope. ADR 0015 amended (maintainer decision).

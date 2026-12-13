@@ -112,16 +112,18 @@ its own Blueprint).
 
 ## Sprint 9.3: write endpoints
 
-- [ ] **T-09.3-01** Job control (start, pause, resume, cancel), file upload and select
+- [x] **T-09.3-01** Job control (start, pause, resume, cancel), file upload and select
       (`print` defaults to **false**), temperature and fan commands, with the phase 2 motion
       guard (SEC-13) applied to `/api/printer/command`.
+      Done (2026-12-13): fork [#117](https://github.com/doublegate/ankermake-m5-protocol/pull/117) (`fd4d448`): `POST /api/job` (pause, resume, toggle, cancel, start; `restart` 501), `POST /api/connection` connect (204 online / 409), tool and bed targets clamped (260/300 °C, bed 100 °C; `tool0` only), printhead home/jog (409 while printing), `/api/printer/command` through the G-code console path with the shared SEC-13 `motion_blocked()` guard; fans via `M106`/`M107` on `/api/printer/command`; scope `control`; write responses contract-tested against a recorded OctoPrint 2.0.3.
 - [ ] **T-09.3-02** Test with Cura's OctoPrint plugin, OrcaSlicer, PrusaSlicer and one
       monitoring app; record results in `docs/operations/octoprint-clients.md`.
-- [ ] **T-09.3-03** FEAT-04: uploads and files (ADR 0013): `POST /api/files/local` answers 201 with
+- [x] **T-09.3-03** FEAT-04: uploads and files (ADR 0013): `POST /api/files/local` answers 201 with
       `Location`, `files.local`, `done`, `effectiveSelect` and `effectivePrint` (existing keys
       kept); every upload archived within the archive quota; `select` without `print` selects for
       `POST /api/job start`; `path`/`filename` with control characters, `..` or absolute paths
       rejected; `GET`/`DELETE`/`POST` (`select`, `unselect`) on `/api/files/local/<path>`.
+      Done (2026-12-13): fork [#118](https://github.com/doublegate/ankermake-m5-protocol/pull/118) (`cc404e3`): every upload archived (`archived_uploads`, within quota, retention and entry limits; quota-full uploads without `print` answer 507), 201 reply with `Location`, `files.local`, `done`, `effectiveSelect`, `effectivePrint` (existing keys kept), `select` for `POST /api/job start`, bad names 400, per-file `select`/`unselect`/`DELETE`; and [#119](https://github.com/doublegate/ankermake-m5-protocol/pull/119) (`53ccbca`): backups carry the OctoPrint state (app keys only in encrypted archives, records validated, store reloaded on import, restored keys listed for review).
 - [x] **T-09.3-04** Caddy (this repository, ADR 0015): header-gated exemption for the listed
       compatibility paths (`X-Api-Key` or Bearer), Bearer accepted on the upload exemption,
       token-gated `/webcam/` and `/downloads/camera/current`, opt-in `--octoprint-pairing`

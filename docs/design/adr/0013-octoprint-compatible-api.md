@@ -219,6 +219,23 @@ Table cells changed to match are marked with a footnote.
 [^impl]: Changed 2026-12-13 to match the implementation; see
     [Implementation notes](#implementation-notes-2026-12-13-sprint-92).
 
+## Implementation notes (2026-12-13, sprint 9.3)
+
+Where the write side deliberately differs from what a recorded OctoPrint 2.0.3 answers, it follows
+this ADR's rules, and a test pins each case:
+
+- **Bad upload names** (control characters, `..`, absolute paths) answer **400**. OctoPrint 2.0.3
+  strips them instead and answers 201 (`../outside` becomes the folder `outside`).
+- **`POST /api/job` `start` with nothing selected** answers **409**, and a **target for an unknown
+  tool** answers **400**; OctoPrint 2.0.3 answers 204 to both.
+- **Archive quota full** (not in the table above): an upload without `print` answers **507** before
+  anything is sent to the printer; an upload with `print=true` still prints but is not archived.
+  The newest print request per printer is protected from pruning for up to an hour, until the
+  printer reports the start.
+- **`POST /api/job` `start`** answers only after the file has been sent to the printer again (as
+  Reprint does), so it can take as long as an upload.
+- **Fans** have no OctoPrint endpoint; clients send `M106`/`M107` through `/api/printer/command`.
+
 ## Sources
 
 Accessed 2026-12-12.
