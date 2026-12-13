@@ -29,6 +29,7 @@ SCRIPT = ROOT / "deploy" / "provision_ankerctl_host.py"
 GOLDEN = Path(__file__).resolve().parent / "golden"
 BROKER_TASK_NAMES = [
     "printer-firewall",
+    "printer-nat",
     "printer-ap",
     "printer-dns",
     "printer-time",
