@@ -271,7 +271,8 @@ Moonraker natively and relies on its companion plugin. Out of scope for the emul
 - ankerctl's native routes share prefixes with OctoPrint's: `/api/files/printer` (native list; also
   OctoPrint 2.0's storage name), native `/api/printer/*` subpaths, and native `/api/settings/*` subpaths
   (OctoPrint uses the exact `/api/settings`).
-- The Pi's OctoPrint 2.0.2 is affected by 2.0.3's security fixes: upgrade before enabling it.
+- OctoPrint 2.0.2 is affected by 2.0.3's security fixes. The reference Pi's current trixie card has no
+  OctoPrint (only the rollback bookworm card has 2.0.2), so v1.20.0 installs 2.0.3 or newer fresh.
 - Cura sends a Basic `Authorization` header when a user and password are set; the compatibility layer
   must ignore it rather than treat it as a failed login.
 

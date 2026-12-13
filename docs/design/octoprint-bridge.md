@@ -57,8 +57,9 @@ stays the single owner of the printer connection.
 
 ## Deployment on the Pi
 
-- OctoPrint **2.0.2** is installed in `/opt/octopi/oprint` (upgraded from 1.11.8 on 2026-11-28,
-  backup kept) and stays **disabled** until the plugin works.
+- OctoPrint is **not installed** on the current trixie card (since 2026-12-06). The bookworm card,
+  kept as rollback, has 2.0.2 in `/opt/octopi/oprint` (upgraded from 1.11.8 on 2026-11-28), disabled.
+  v1.20.0 installs 2.0.3 or newer fresh, in its own virtualenv.
 - The provisioning script gains an `octoprint` task: install the plugin, render a hardened unit
   with memory limits sized for both services on 1 GB, enable it.
 - Caddy serves OctoPrint on its own HTTPS port (for example `:8443`) with OctoPrint's own login.

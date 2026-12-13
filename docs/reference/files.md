@@ -17,8 +17,8 @@
 | `/boot/firmware/cmdline.txt` | `root` | kernel command line, incl. `cgroup_enable=memory` | no (documented) |
 | `/etc/systemd/journald.conf.d/`, `/etc/systemd/system.conf.d/` | `root` | volatile journal; watchdog | no (rendered) |
 | `/home/pi/provision_ankerctl_host.py` | `pi` | the provisioning script (copy of `deploy/` in this repository) | no |
-| `/home/pi/.octoprint/` | `pi` | OctoPrint 2.0 config and data | yes |
-| `/opt/octopi/oprint/` | `pi` | OctoPrint's virtualenv | no (reinstall) |
+| `/home/pi/.octoprint/` | `pi` | OctoPrint 2.0 config and data (bookworm card only; not on the trixie card until v1.20.0) | yes |
+| `/opt/octopi/oprint/` | `pi` | OctoPrint's virtualenv (bookworm card only) | no (reinstall) |
 
 Backups the provisioning script and upgrades leave behind are timestamped next to the original
 (`*.bak.<timestamp>`, `*.bak-<date>`), and the OctoPrint upgrade backup is in
