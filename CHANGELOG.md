@@ -10,6 +10,17 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ### Added
 
+- **OctoPrint-compatible API design** (sprint 9.1: T-09.1-01, T-09.1-02, T-09.1-03): three decision
+  records for v1.19.0. [ADR 0013](docs/design/adr/0013-octoprint-compatible-api.md) maps every
+  OctoPrint endpoint ankerctl will serve (OctoPrint 2.0.3's shapes for unversioned clients) to its
+  MQTT and archive state, with error semantics, upload behaviour, contract tests and a
+  recommendation to move the connector plugin (part B) to its own minor release.
+  [ADR 0014](docs/design/adr/0014-octoprint-api-keys-and-scopes.md) adds scoped, revocable
+  application keys stored hashed, `Authorization: Bearer`, and OctoPrint's app-key flow with
+  approval only in ankerctl's signed-in UI during a pairing window.
+  [ADR 0015](docs/design/adr/0015-caddy-paths-for-octoprint-clients.md) lets the new routes past
+  Caddy's password only with a key header or webcam token, and the pairing endpoints only on
+  opt-in. Phase 9's sprint 9.2 and 9.3 tickets are refined to match.
 - **Printer AP internet and MQTT redirect** (T-08.2-06, T-08.2-07;
   [ADR 0012](docs/design/adr/0012-printer-ap-internet-and-mqtt-redirect.md)): with
   `--local-broker` the AP now gives the printer internet through the Pi by default
