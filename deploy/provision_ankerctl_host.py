@@ -420,6 +420,20 @@ def write_file(
     return True
 
 
+def ensure_owner(ctx: Context, path: Path, owner: str, mode: int) -> None:
+    """Reconcile the owner ("user:group") and mode of an existing file; nothing in a dry run,
+    and no chown unless root."""
+    if ctx.dry_run or not path.exists():
+        return
+    if (path.stat().st_mode & 0o777) != mode:
+        path.chmod(mode)
+    if os.geteuid() == 0:
+        user, _, group = owner.partition(":")
+        uid = pwd.getpwnam(user).pw_uid
+        gid = grp.getgrnam(group).gr_gid if group else pwd.getpwnam(user).pw_gid
+        os.chown(path, uid, gid)
+
+
 def apt_install(ctx: Context, packages: list[str], *, required: bool = True) -> None:
     """Install packages non-interactively, reporting those already present.
 
@@ -2910,6 +2924,11 @@ AP_BLOCKED_RANGES = (
 )
 #: At most this many on-link networks of the uplink are denied (a sanity bound).
 UPLINK_NETS_MAX = 16
+#: Mosquitto 2.x warns (and "future versions will refuse") unless the password and ACL files
+#: are owned by the user and group it runs as and are not world readable; no group access
+#: either, as no other user needs them.
+BROKER_AUTH_FILE_OWNER = "mosquitto:mosquitto"
+BROKER_AUTH_FILE_MODE = 0o600
 
 #: Anker's MQTT/TLS port, which the printer firmware dials; the local broker listens on it too.
 BROKER_PORT = 8789
@@ -3062,6 +3081,7 @@ def validate_mqtt_credentials(text: str) -> tuple[str, str]:
         raise ValueError("the printer's MQTT user name has an unsupported character")
     if not password.isprintable():
         raise ValueError("the printer's MQTT password has an unprintable character")
+    printer_serial(user)
     return user, password
 
 
@@ -3074,6 +3094,23 @@ def validate_uplink_net(value: str) -> str:
     if net.prefixlen == 0:
         raise ValueError("the default route is not an on-link network")
     return str(net)
+
+
+#: The printer logs in as eufy_fdm_<serial> (sprint 8.1); the serial scopes its topic ACL, so
+#: it may hold nothing an ACL line or topic could misread (no '/', '+', '#', spaces).
+PRINTER_USER_PREFIX = "eufy_fdm_"
+_SERIAL_RE = re.compile(r"[A-Za-z0-9]{4,32}")
+
+
+def printer_serial(user: str) -> str:
+    """The printer serial in its MQTT user name eufy_fdm_<serial> (ValueError otherwise)."""
+    serial = user[len(PRINTER_USER_PREFIX) :]
+    if not user.startswith(PRINTER_USER_PREFIX) or not _SERIAL_RE.fullmatch(serial):
+        raise ValueError(
+            f"the printer's MQTT user name must be {PRINTER_USER_PREFIX}<serial> "
+            "(4 to 32 letters and digits)"
+        )
+    return serial
 
 
 def validate_dns_upstream(value: str) -> tuple[str, ...]:
@@ -3100,6 +3137,13 @@ def validate_dns_upstream(value: str) -> tuple[str, ...]:
     if not 1 <= len(out) <= 4:
         raise ValueError("--printer-ap-dns-upstream takes 1 to 4 addresses")
     return tuple(out)
+
+
+def validate_connection_name(value: str) -> str:
+    """A NetworkManager connection name as recorded for the wlan0 handover (one state line)."""
+    if not value or len(value) > 255 or not value.isprintable():
+        raise ValueError("unsupported NetworkManager connection name")
+    return value
 
 
 def generate_psk(length: int = 20) -> str:
@@ -3134,6 +3178,8 @@ class BrokerState:
     #: The uplink's own on-link networks outside AP_BLOCKED_RANGES (a LAN with public
     #: addressing), denied too; captured when provisioning runs (recorded for the undo).
     uplink_nets: tuple[str, ...] = ()
+    #: The station connection taken off wlan0 for the AP; --cloud-broker brings it back.
+    handover: str | None = None
 
     @property
     def ap_ip(self) -> str:
@@ -3173,6 +3219,7 @@ def render_broker_state(st: BrokerState) -> str:
         f"AP_DNS_UPSTREAM={','.join(st.dns_upstream)}",
         f"AP_UPLINK={st.uplink or ''}",
         f"AP_UPLINK_NETS={','.join(st.uplink_nets)}",
+        f"AP_HANDOVER_CONNECTION={st.handover or ''}",
     ]
     return "\n".join(lines) + "\n"
 
@@ -3262,6 +3309,8 @@ def resolve_broker_state(
         st.uplink_nets = tuple(
             validate_uplink_net(net) for net in recorded["AP_UPLINK_NETS"].split(",")
         )
+    if recorded.get("AP_HANDOVER_CONNECTION"):
+        st.handover = validate_connection_name(recorded["AP_HANDOVER_CONNECTION"])
     return st
 
 
@@ -3435,6 +3484,12 @@ def mosquitto_conf(st: BrokerState, *, port: int = BROKER_PORT) -> str:
     head = [
         "# Managed by provision_ankerctl_host.py (--local-broker). OPS-19: TLS only,",
         "# authenticated clients, topic ACLs. Listens on loopback and the printer AP only.",
+        "# Mosquitto's default log types, spelled out: one log_type line anywhere replaces",
+        "# the defaults, and the connection lines are what show the printer logging in.",
+        "log_type error",
+        "log_type warning",
+        "log_type notice",
+        "log_type information",
         "connection_messages true",
     ]
     if st.printer_auth == "anonymous":
@@ -3467,28 +3522,51 @@ def mosquitto_conf(st: BrokerState, *, port: int = BROKER_PORT) -> str:
     return "\n".join(head + [""] + body) + "\n"
 
 
-def broker_acl() -> str:
-    """Every client (named or, with the fallback, anonymous) may use the printer topic tree only.
+#: The printer's topic trees (sprint 8.1 on the M5: it publishes /phone/maker/<sn>/notice and
+#: subscribes to the command and query topics of the other three; the fork's
+#: offline/mosquitto/config/acl names the same four).
+PRINTER_TOPIC_TREES = ("/phone/maker", "/device/maker", "/smart/maker", "/server/maker")
 
-    Topic names come from the fork's protocol code and bigminer's capture (/device, /phone,
-    /smart and /server under maker/<sn>); sprint 8.1 confirms them on the M5 before any
-    narrowing per direction.
+
+def broker_acl(st: BrokerState) -> str:
+    """T-08.2-09: each login may use its own printer's topic trees only.
+
+    The printer (eufy_fdm_<serial>) gets the four trees of its serial; ankerctl those of every
+    printer this broker knows. Mosquitto's %u cannot strip the eufy_fdm_ prefix, so the blocks
+    are rendered per user.
+
+    The --broker-printer-auth anonymous fallback (AP listener only) keeps the ACL it had: the
+    whole printer trees for anonymous clients (topic) and for every client (pattern). The AP
+    listener admits a printer that keeps sending a login the broker does not know, and
+    Mosquitto checks the ACL under that user name, which no user block names.
     """
-    return """\
-# Managed by provision_ankerctl_host.py (--local-broker).
-# Anonymous clients (only with --broker-printer-auth anonymous, AP listener only):
-topic readwrite /phone/maker/#
-topic readwrite /device/maker/#
-topic readwrite /smart/maker/#
-topic readwrite /server/maker/#
-# Every authenticated client (the trees of the fork's offline/mosquitto/config/acl):
-#   /phone/maker/<sn>/...   printer -> ankerctl;  /device/maker/<sn>/...  ankerctl -> printer
-#   /smart/maker/<sn>/...   /server/maker/<sn>/...  further command trees the printer subscribes to
-pattern readwrite /phone/maker/#
-pattern readwrite /device/maker/#
-pattern readwrite /smart/maker/#
-pattern readwrite /server/maker/#
-"""
+    serials = [printer_serial(st.printer_user)] if st.printer_user else []
+
+    def trees(serial: str | None) -> list[str]:
+        sub = f"/{serial}/#" if serial else "/#"
+        return [f"topic readwrite {tree}{sub}" for tree in PRINTER_TOPIC_TREES]
+
+    lines = ["# Managed by provision_ankerctl_host.py (--local-broker)."]
+    if st.printer_auth == "anonymous":
+        lines += [
+            "# Anonymous clients (--broker-printer-auth anonymous, AP listener only):",
+            *trees(None),
+            "# Every client, including a login the AP listener admits without knowing it:",
+            *[f"pattern readwrite {tree}/#" for tree in PRINTER_TOPIC_TREES],
+        ]
+    if st.printer_user:
+        lines += [
+            "# The printer: its own serial only.",
+            f"user {st.printer_user}",
+            *trees(serials[0]),
+        ]
+    lines += [
+        "# ankerctl: every printer this broker knows.",
+        f"user {ANKERCTL_BROKER_USER}",
+    ]
+    for serial in serials or [None]:
+        lines += trees(serial)
+    return "\n".join(lines) + "\n"
 
 
 def mosquitto_password_line(user: str, password: str, salt: bytes | None = None) -> str:
@@ -3849,6 +3927,46 @@ def default_route_interfaces() -> set[str]:
     return {iface for iface, _ in default_routes()}
 
 
+def _nmcli_fields(line: str) -> list[str]:
+    """Split one `nmcli -t` line on unescaped colons (nmcli escapes ':' and '\\' with '\\')."""
+    fields, cur, i = [], [], 0
+    while i < len(line):
+        ch = line[i]
+        if ch == "\\" and i + 1 < len(line):
+            cur.append(line[i + 1])
+            i += 2
+            continue
+        if ch == ":":
+            fields.append("".join(cur))
+            cur = []
+        else:
+            cur.append(ch)
+        i += 1
+    fields.append("".join(cur))
+    return fields
+
+
+def station_connection(iface: str) -> tuple[str, str] | None:
+    """(name, mode) of the active Wi-Fi client connection on `iface`, or None. Read-only, so
+    a dry run applies the same checks. The printer AP itself never counts."""
+    out = probe(
+        ["nmcli", "-t", "-f", "NAME,TYPE,DEVICE", "connection", "show", "--active"]
+    )
+    for line in (out or "").splitlines():
+        fields = _nmcli_fields(line)
+        if len(fields) != 3:
+            continue
+        name, kind, device = fields
+        if device != iface or kind != "802-11-wireless" or name == NM_AP_NAME:
+            continue
+        mode = probe(
+            ["nmcli", "-g", "802-11-wireless.mode", "connection", "show", "id", name]
+        ).strip()
+        if mode in ("", "infrastructure"):
+            return name, mode or "infrastructure"
+    return None
+
+
 def addresses_elsewhere(iface: str) -> list[ipaddress.IPv4Interface]:
     """IPv4 addresses on every interface except `iface` (to refuse an overlapping AP subnet)."""
     out = probe(["ip", "-4", "-o", "addr", "show"])
@@ -3878,12 +3996,23 @@ def broker_task(name: str, summary: str):
 def check_ap_interface(st: BrokerState) -> None:
     """Refuse an AP interface that carries the Pi's default route, or an AP subnet that
     overlaps a network the Pi is on. Runs before any AP change, the firewall rules included,
-    and also in a dry run (read-only probes)."""
-    if st.interface in default_route_interfaces():
-        raise TaskError(
-            f"{st.interface} carries this Pi's default route; turning it into an access point "
-            "would cut the Pi off (put the Pi on Ethernet first)"
-        )
+    and also in a dry run (read-only probes).
+
+    A secondary default route on the AP interface is accepted when it belongs to a
+    NetworkManager Wi-Fi client connection: the printer-ap task hands that over (T-08.2-08).
+    """
+    routes = default_routes()
+    if st.interface in {iface for iface, _ in routes}:
+        if routes[0][0] == st.interface:
+            raise TaskError(
+                f"{st.interface} carries this Pi's primary default route; turning it into an "
+                "access point would cut the Pi off (put the Pi on Ethernet first)"
+            )
+        if station_connection(st.interface) is None:
+            raise TaskError(
+                f"{st.interface} carries a default route that is not a NetworkManager Wi-Fi "
+                "connection this script can hand over; take it down first"
+            )
     for other in addresses_elsewhere(st.interface):
         if other.network.overlaps(st.network):
             raise TaskError(
@@ -4168,6 +4297,22 @@ def t_printer_ap(ctx: Context) -> None:
         raise TaskError(
             "NetworkManager (nmcli) is required for the printer access point"
         )
+    station = station_connection(st.interface)
+    if station:
+        # T-08.2-08: another interface keeps the Pi online (check_ap_interface). Recorded
+        # before it goes down, so --cloud-broker can always bring it back.
+        st.handover = validate_connection_name(station[0])
+        save_broker_state(ctx, st)
+        info(
+            f"handing {st.interface} over from its Wi-Fi connection '{st.handover}' to the "
+            "printer AP (autoconnect off; --cloud-broker brings it back)"
+        )
+        nm_id = ["id", st.handover]
+        run(
+            ctx,
+            ["nmcli", "connection", "modify", *nm_id, "connection.autoconnect", "no"],
+        )
+        run(ctx, ["nmcli", "connection", "down", *nm_id])
     save_broker_state(ctx, st)
     changed = write_file(
         ctx, NM_AP_KEYFILE, nm_ap_keyfile(st), mode=0o600, owner="root:root"
@@ -4175,9 +4320,7 @@ def t_printer_ap(ctx: Context) -> None:
     if changed:
         run(ctx, ["nmcli", "connection", "reload"])
     if changed or not _nm_connection_active(ctx, NM_AP_NAME):
-        info(
-            f"bringing up {NM_AP_NAME} on {st.interface} (its other Wi-Fi connection drops)"
-        )
+        info(f"bringing up {NM_AP_NAME} on {st.interface}")
         run(ctx, ["nmcli", "connection", "up", NM_AP_NAME])
     ok(
         f"printer AP '{st.ssid}' on {st.interface}, {st.address.with_prefixlen}; read its "
@@ -4477,18 +4620,39 @@ def t_mosquitto(ctx: Context) -> None:
     # Rewritten (new salts) whenever a user or a password differs, a rotation included, or
     # an entry uses another iteration count (one-time migration to 1000; Mosquitto restarts
     # below on every run anyway). Each stored hash is checked, nothing is printed.
+    try:
+        acl = broker_acl(st)
+    except ValueError as exc:
+        raise TaskError(str(exc)) from None
+    if not st.printer_user:
+        warn(
+            "no printer login known: ankerctl's broker account keeps every printer's topics"
+        )
     if ctx.dry_run or not passwd_is_current(_read_text(BROKER_PASSWD), entries):
         changed = (
             write_file(
                 ctx,
                 BROKER_PASSWD,
                 broker_passwd(entries),
-                mode=0o640,
-                owner="root:mosquitto",
+                mode=BROKER_AUTH_FILE_MODE,
+                owner=BROKER_AUTH_FILE_OWNER,
             )
             or changed
         )
-    changed = write_file(ctx, BROKER_ACL, broker_acl(), mode=0o644) or changed
+    changed = (
+        write_file(
+            ctx,
+            BROKER_ACL,
+            acl,
+            mode=BROKER_AUTH_FILE_MODE,
+            owner=BROKER_AUTH_FILE_OWNER,
+        )
+        or changed
+    )
+    # T-08.2-09: also when the content was current (write_file then fixes only the mode),
+    # e.g. files written root-owned by an earlier version.
+    for path in (BROKER_PASSWD, BROKER_ACL):
+        ensure_owner(ctx, path, BROKER_AUTH_FILE_OWNER, BROKER_AUTH_FILE_MODE)
     changed = write_file(ctx, MOSQUITTO_CONF, mosquitto_conf(st), mode=0o644) or changed
     drop_in_changed = write_file(ctx, MOSQUITTO_DROP_IN, mosquitto_drop_in())
     if drop_in_changed:
@@ -4671,12 +4835,34 @@ def renew_broker_cert(ctx: Context) -> int:
     return 0
 
 
+def restore_handover(ctx: Context, st: BrokerState) -> None:
+    """T-08.2-08 undo: autoconnect back on and the Wi-Fi connection up again; the record is
+    cleared only once it is up (else the next --cloud-broker tries again)."""
+    nm_id = ["id", st.handover]
+    run(
+        ctx,
+        ["nmcli", "connection", "modify", *nm_id, "connection.autoconnect", "yes"],
+        check=False,
+    )
+    try:
+        run(ctx, ["nmcli", "connection", "up", *nm_id])
+    except TaskError:
+        warn(
+            f"'{st.handover}' did not come back up; try it yourself: "
+            f"nmcli connection up id {shlex.quote(st.handover)}"
+        )
+        return
+    ok(f"{st.interface} is back on its Wi-Fi connection '{st.handover}'")
+    save_broker_state(ctx, replace(st, handover=None))
+
+
 def t_cloud_broker(ctx: Context) -> None:
     """--cloud-broker: stop and disable the local broker stack; keep its files and state so
     --local-broker can bring it back. ankerctl-env and ankerctl-service then run for cloud.
 
     ADR 0012: the NAT/redirect table goes (its unit stopped and disabled), the forwarding
-    drop-in is removed and the route rules recorded for the AP are deleted."""
+    drop-in is removed, the route rules recorded for the AP are deleted, and the Wi-Fi
+    connection the AP took wlan0 from is brought back."""
     for unit in (
         "mosquitto.service",
         DNSMASQ_UNIT.name,
@@ -4707,7 +4893,7 @@ def t_cloud_broker(ctx: Context) -> None:
             check=False,
         )
         run(ctx, ["nmcli", "connection", "down", NM_AP_NAME], check=False)
-        info(f"{NM_AP_NAME} is down: wlan0 may rejoin its previous Wi-Fi network")
+        info(f"{NM_AP_NAME} is down")
     if ctx.dry_run or CHRONY_DROP_IN.exists():
         if not ctx.dry_run:
             CHRONY_DROP_IN.unlink(missing_ok=True)
@@ -4733,6 +4919,8 @@ def t_cloud_broker(ctx: Context) -> None:
             rules = printer_ap_ufw_rules(replace(st, internet=False), low, high)
         for rule in rules:
             run(ctx, ufw_delete_command(rule), check=False)
+    if st and st.handover:
+        restore_handover(ctx, st)
     warn(
         "the printer must rejoin your home Wi-Fi now (printer screen or the Anker app); "
         "until it does, neither the cloud nor ankerctl reaches it"
@@ -4927,7 +5115,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         "--cloud-broker",
         action="store_true",
         help="switch back in one step: stop and disable the local broker stack, the printer "
-        "AP and its NAT/redirect, and re-render and restart ankerctl for Anker's cloud broker",
+        "AP and its NAT/redirect, bring wlan0's Wi-Fi connection back, and re-render and "
+        "restart ankerctl for Anker's cloud broker",
     )
     broker.add_argument(
         "--renew-broker-cert",

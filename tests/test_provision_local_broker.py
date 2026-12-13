@@ -340,7 +340,7 @@ def test_resolution_prefers_flags_then_recorded_then_defaults(prov, tmp_path):
                 ssid="recorded-ssid",
                 channel=11,
                 psk="recorded-passphrase",
-                printer_user="printer-user",
+                printer_user="eufy_fdm_SN0000",
                 printer_password="printer:pass",
             )
         )
@@ -349,7 +349,7 @@ def test_resolution_prefers_flags_then_recorded_then_defaults(prov, tmp_path):
         _args(prov, ["--local-broker", "--printer-ap-ssid", "flag-ssid"]), recorded
     )
     assert (st.ssid, st.channel, st.psk) == ("flag-ssid", 11, "recorded-passphrase")
-    assert (st.printer_user, st.printer_password) == ("printer-user", "printer:pass")
+    assert (st.printer_user, st.printer_password) == ("eufy_fdm_SN0000", "printer:pass")
     fresh = prov.resolve_broker_state(_args(prov, ["--local-broker"]), {})
     assert fresh.ssid == prov.DEFAULT_AP_SSID and fresh.interface == "wlan0"
     assert str(fresh.address) == prov.DEFAULT_AP_ADDRESS
@@ -360,7 +360,7 @@ def test_passphrase_and_credentials_come_from_files(prov, tmp_path):
     psk = tmp_path / "psk"
     psk.write_text("from-a-file-123\n")
     creds = tmp_path / "creds"
-    creds.write_text("eufy_printer:s3cret\n")
+    creds.write_text("eufy_fdm_SN0000:s3cret\n")
     st = prov.resolve_broker_state(
         _args(
             prov,
@@ -375,7 +375,7 @@ def test_passphrase_and_credentials_come_from_files(prov, tmp_path):
         {},
     )
     assert st.psk == "from-a-file-123"
-    assert (st.printer_user, st.printer_password) == ("eufy_printer", "s3cret")
+    assert (st.printer_user, st.printer_password) == ("eufy_fdm_SN0000", "s3cret")
 
 
 def test_the_state_file_round_trips(prov):
@@ -383,7 +383,7 @@ def test_the_state_file_round_trips(prov):
         prov,
         printer_mac="02:00:00:00:00:01",
         printer_auth="anonymous",
-        printer_user="u",
+        printer_user="eufy_fdm_SN0000",
         printer_password="p=w",
     )
     again = prov.resolve_broker_state(
@@ -517,16 +517,20 @@ def test_the_anonymous_fallback_is_limited_to_the_ap_listener(prov):
     assert "allow_anonymous true" not in lines[:ap]
 
 
-def test_the_acl_names_no_user(prov):
-    text = prov.broker_acl()
-    assert "user " not in text and "eufy" not in text
-    # the fork's offline/mosquitto/config/acl: the four printer topic trees, nothing else
-    trees = ("/phone/maker/#", "/device/maker/#", "/smart/maker/#", "/server/maker/#")
-    patterns = [line for line in text.splitlines() if line.startswith("pattern")]
-    assert patterns == [f"pattern readwrite {tree}" for tree in trees]
-    anonymous = [line for line in text.splitlines() if line.startswith("topic")]
-    assert anonymous == [f"topic readwrite {tree}" for tree in trees]
-    assert "/+/" not in text
+def test_the_acl_has_no_pattern_for_every_client(prov):
+    """T-08.2-09 replaced the global `pattern` lines with per-login blocks (see
+    test_provision_printer_ap_internet.py); the four printer trees stay the only topics."""
+    st = _state(prov, printer_user="eufy_fdm_SN0000", printer_password="pw")
+    text = prov.broker_acl(st)
+    assert "pattern" not in text and "/+/" not in text
+    trees = ("/phone/maker/", "/device/maker/", "/smart/maker/", "/server/maker/")
+    topics = [line for line in text.splitlines() if line.startswith("topic")]
+    assert topics and all(line.split()[2].startswith(trees) for line in topics)
+    anonymous = prov.broker_acl(_state(prov, printer_auth="anonymous"))
+    first_user = anonymous.index("user ")
+    assert [
+        line for line in anonymous[:first_user].splitlines() if line.startswith("topic")
+    ] == [f"topic readwrite {tree}#" for tree in trees]
 
 
 def test_password_lines_use_mosquittos_pbkdf2_format(prov):
@@ -672,16 +676,16 @@ def test_the_mosquitto_task_writes_hashes_never_passwords(
         lambda ctx: ("ankerctl", "acct-broker-password"),
     )
     monkeypatch.setattr(prov, "BROKER_PASSWD", Path("/nonexistent/passwd"))
-    st = _state(prov, printer_user="eufy_printer", printer_password="printer-secret")
+    st = _state(prov, printer_user="eufy_fdm_SN0000", printer_password="printer-secret")
     prov.t_mosquitto(prov.Context(assume_yes=True, broker=st))
     out = capsys.readouterr()
     for secret in ("acct-broker-password", "printer-secret"):
         assert secret not in out.out + out.err
     passwd, mode = files[Path("/nonexistent/passwd")]
-    assert mode == 0o640
+    assert mode == 0o600  # T-08.2-09: no group access either
     assert [line.split(":", 1)[0] for line in passwd.splitlines()] == [
         "ankerctl",
-        "eufy_printer",
+        "eufy_fdm_SN0000",
     ]
     assert "printer-secret" not in passwd and "acct-broker-password" not in passwd
 
@@ -889,10 +893,10 @@ def broker(prov, tls, monkeypatch, tmp_path):
         issue(st)
         (tls_dir / "passwd").write_text(
             prov.broker_passwd(
-                [("ankerctl", "acct-broker-password"), ("printer", "pw2")]
+                [("ankerctl", "acct-broker-password"), ("eufy_fdm_SN0000", "pw2")]
             )
         )
-        (tls_dir / "acl").write_text(prov.broker_acl())
+        (tls_dir / "acl").write_text(prov.broker_acl(st))
         port = _free_port()
         conf = tmp_path / "mosquitto.conf"
         # The 'AP' here is 127.0.0.2, not an address of an interface of its own, so its
@@ -926,7 +930,7 @@ def broker(prov, tls, monkeypatch, tmp_path):
         proc.wait(timeout=10)
 
 
-def _pub(tls_dir, host, port, *auth, topic="/phone/maker/SN0/notice"):
+def _pub(tls_dir, host, port, *auth, topic="/phone/maker/SN0000/notice"):
     cmd = [
         "mosquitto_pub",
         "-h",
@@ -951,11 +955,16 @@ def _pub(tls_dir, host, port, *auth, topic="/phone/maker/SN0/notice"):
 
 def test_a_real_mosquitto_accepts_only_tls_and_known_logins(prov, broker):
     start, tls_dir = broker
-    st = _state(prov, address=ipaddress.IPv4Interface("127.0.0.2/24"))
+    st = _state(
+        prov,
+        address=ipaddress.IPv4Interface("127.0.0.2/24"),
+        printer_user="eufy_fdm_SN0000",
+        printer_password="pw2",
+    )
     port = start(st)
     assert _pub(tls_dir, "localhost", port, "ankerctl", "acct-broker-password") == 0
-    assert _pub(tls_dir, "127.0.0.2", port, "printer", "pw2") == 0
-    assert _pub(tls_dir, "localhost", port, "printer", "wrong") != 0
+    assert _pub(tls_dir, "127.0.0.2", port, "eufy_fdm_SN0000", "pw2") == 0
+    assert _pub(tls_dir, "localhost", port, "eufy_fdm_SN0000", "wrong") != 0
     assert _pub(tls_dir, "localhost", port) != 0  # anonymous
     assert _pub(tls_dir, "127.0.0.2", port) != 0  # anonymous on the AP listener too
     plain = subprocess.run(
@@ -1009,12 +1018,14 @@ def test_a_rotated_printer_password_rewrites_the_passwd_file(
     monkeypatch.setattr(prov, "install_broker_renewal", lambda ctx: None)
     monkeypatch.setattr(prov, "ankerctl_broker_account", lambda ctx: None)
     passwd = tmp_path / "passwd"
-    passwd.write_text(prov.broker_passwd([("printer", "old-password")]))
+    passwd.write_text(prov.broker_passwd([("eufy_fdm_SN0000", "old-password")]))
     monkeypatch.setattr(prov, "BROKER_PASSWD", passwd)
-    st = _state(prov, printer_user="printer", printer_password="new-password")
+    st = _state(prov, printer_user="eufy_fdm_SN0000", printer_password="new-password")
     prov.t_mosquitto(prov.Context(assume_yes=True, broker=st))
     assert passwd in files
-    assert prov.passwd_is_current(files[passwd][0], [("printer", "new-password")])
+    assert prov.passwd_is_current(
+        files[passwd][0], [("eufy_fdm_SN0000", "new-password")]
+    )
     out = capsys.readouterr().out
     assert "new-password" not in out and "$7$" not in out
 
@@ -1025,9 +1036,9 @@ def test_an_unchanged_passwd_file_is_left_alone(prov, monkeypatch, files, tmp_pa
     monkeypatch.setattr(prov, "install_broker_renewal", lambda ctx: None)
     monkeypatch.setattr(prov, "ankerctl_broker_account", lambda ctx: None)
     passwd = tmp_path / "passwd"
-    passwd.write_text(prov.broker_passwd([("printer", "same")]))
+    passwd.write_text(prov.broker_passwd([("eufy_fdm_SN0000", "same")]))
     monkeypatch.setattr(prov, "BROKER_PASSWD", passwd)
-    st = _state(prov, printer_user="printer", printer_password="same")
+    st = _state(prov, printer_user="eufy_fdm_SN0000", printer_password="same")
     prov.t_mosquitto(prov.Context(assume_yes=True, broker=st))
     assert passwd not in files
 
@@ -1099,9 +1110,9 @@ def test_an_old_passwd_file_is_migrated_once_then_left_alone(
     monkeypatch.setattr(prov, "install_broker_renewal", lambda ctx: None)
     monkeypatch.setattr(prov, "ankerctl_broker_account", lambda ctx: None)
     passwd = tmp_path / "passwd"
-    passwd.write_text(_legacy_line("printer", "same") + "\n")
+    passwd.write_text(_legacy_line("eufy_fdm_SN0000", "same") + "\n")
     monkeypatch.setattr(prov, "BROKER_PASSWD", passwd)
-    st = _state(prov, printer_user="printer", printer_password="same")
+    st = _state(prov, printer_user="eufy_fdm_SN0000", printer_password="same")
     prov.t_mosquitto(prov.Context(assume_yes=True, broker=st))
     assert passwd in files
     migrated = files[passwd][0]

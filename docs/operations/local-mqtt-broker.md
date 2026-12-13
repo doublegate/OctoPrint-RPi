@@ -10,7 +10,7 @@ broker, and one command switches back.
     The printer-on session of sprint 8.1 (2026-12-12) confirmed that the M5 accepts the local
     broker once it has internet through the Pi and its MQTT traffic is redirected
     ([ADR 0012](../design/adr/0012-printer-ap-internet-and-mqtt-redirect.md)). The provisioning
-    that automates those steps (internet, redirect) is tested in CI only until
+    that automates those steps (internet, redirect, `wlan0` handover) is tested in CI only until
     the next printer session repeats the switch-over with it.
 
 ## How it fits together
@@ -53,11 +53,11 @@ flowchart LR
 
 | Piece | Where | What it does |
 |---|---|---|
-| Access point | NetworkManager profile `ankerctl-printer-ap` on `wlan0` | WPA2-PSK (CCMP), 2.4 GHz, Pi at `10.207.0.1/24` (`--printer-ap-address`), IPv6 off |
+| Access point | NetworkManager profile `ankerctl-printer-ap` on `wlan0` | WPA2-PSK (CCMP), 2.4 GHz, Pi at `10.207.0.1/24` (`--printer-ap-address`), IPv6 off; takes `wlan0` over from its Wi-Fi connection (see below) |
 | DHCP and DNS | `ankerctl-printer-dns.service` (`dnsmasq`) | leases on the AP only, the Pi as the router; `make-mqtt.ankermake.com`, `make-mqtt-eu.ankermake.com` and the printer's NTP names resolve to the Pi; every other name is forwarded to the Pi's own resolvers (`--printer-ap-dns-upstream` to choose others). With `--printer-ap-internet off`: no router option, every other name NXDOMAIN |
 | MQTT redirect, NAT | `ankerctl-printer-nat.service` loads the nftables table `ankerctl_printer` (`/etc/ankerctl-broker/printer-nat.nft`); forwarding drop-in `/etc/sysctl.d/91-ankerctl-printer-ap.conf` | TCP 8789 from the AP subnet to any other address goes to the Pi's broker (always); the AP subnet is masqueraded out of the uplink (the interface of the primary default route) and may be forwarded there only, never to private, link-local or CGNAT ranges (internet on) |
 | Time | `chrony`, `/etc/chrony/conf.d/ankerctl-printer-ap.conf` | serves the Pi's clock on `wlan0` to the AP subnet only |
-| Broker | Mosquitto, `/etc/mosquitto/conf.d/ankerctl-local-broker.conf` | TLS only on `127.0.0.1:8789` and `10.207.0.1:8789`; no anonymous clients; password logins; ACL limits clients to the printer topics (`/phone`, `/device`, `/smart` and `/server` under `maker/#`, as the fork's offline stack) |
+| Broker | Mosquitto, `/etc/mosquitto/conf.d/ankerctl-local-broker.conf` | TLS only on `127.0.0.1:8789` and `10.207.0.1:8789`; no anonymous clients; password logins; per-printer ACL (below); default log types spelled out, connections logged; password and ACL files `mosquitto:mosquitto` `0600` |
 | Certificates | CA key `/etc/ankerctl-broker/ca.key` (root only), certs in `/etc/mosquitto/ankerctl/` | local CA (RSA, 10 years); broker certificate (397 days) for Anker's two MQTT names, `localhost`, `127.0.0.1` and the AP address; renewed weekly by `ankerctl-broker-cert.timer` within 30 days of expiry |
 | Firewall | ufw, comment `ankerctl printer-ap` | DHCP, DNS, NTP, MQTT, PPPP from the AP subnet on `wlan0`; SSH and everything else on `wlan0` denied, ahead of the global SSH/HTTPS allows; routed traffic from the AP to `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10` and `169.254.0.0/16` denied, then allowed out of the uplink only (internet on); any other routing in and out of `wlan0` denied |
 | ankerctl | `/etc/ankerctl.env` | `ANKERCTL_MQTT_BROKER=local`, `ANKERCTL_MQTT_LOCAL_HOST=127.0.0.1`, `ANKERCTL_MQTT_LOCAL_PORT=8789`, `ANKERCTL_MQTT_LOCAL_CA_CERT=/etc/mosquitto/ankerctl/ca.crt`, `ANKERCTL_MQTT_LOCAL_USERNAME=ankerctl`, `ANKERCTL_MQTT_LOCAL_PASSWORD_FILE=/etc/ankerctl-mqtt.password` |
@@ -76,6 +76,16 @@ documented fallback, not the default. It also needs ufw **active** with the AP r
 (`printer-firewall`, `--enable-firewall`): the `mosquitto` task refuses it otherwise, and
 `printer-firewall` fails instead of skipping when ufw is missing. Each listener is bound to its
 interface as well (`bind_interface`), so the AP listener never answers on `eth0` or the tailnet.
+
+**Topic ACL.** The printer logs in as `eufy_fdm_<serial>`; the provisioning script takes the
+serial from that name (letters and digits only, otherwise it refuses the login) and gives the
+printer its own four trees only: `/phone/maker/<serial>/#` (it publishes its status there) and
+`/device`, `/smart` and `/server` under `maker/<serial>/#` (its commands and queries). ankerctl's
+account gets the same trees of every printer the broker knows. Mosquitto's `%u` pattern cannot
+strip the `eufy_fdm_` prefix, so the ACL holds one block per login. The anonymous fallback keeps
+the ACL it had: the four trees of every serial for anonymous clients and for any login, because
+its AP listener admits a printer that keeps sending a login the broker does not know, and
+Mosquitto then checks the ACL under that name. Per-printer scoping needs the printer's login.
 
 **Rotating a login.** Give the new printer login with `--broker-printer-credentials` (or log
 ankerctl in again) and re-run the `mosquitto` task: the password file is rewritten whenever a
@@ -136,10 +146,20 @@ other name, no NAT, forwarding drop-in removed; the redirect stays). **The print
 finish onboarding** or reach Anker's other services there; use it only for a printer that has
 already joined. The choice is recorded: a later run keeps it.
 
+## Taking over `wlan0`
+
+If `wlan0` still holds the Pi's home Wi-Fi connection while Ethernet carries the primary
+default route, `printer-ap` takes it over: it records the connection's name, turns its
+autoconnect off and takes it down, then brings the AP up. `--cloud-broker` turns its autoconnect
+back on and brings it up again. The task still refuses when `wlan0` carries the only or the
+primary default route (that would cut the Pi off), or a route that is not a NetworkManager Wi-Fi
+connection. Run the provisioning over Ethernet or the tailnet, not over `wlan0`'s own address.
+A dry run shows the handover without making it.
+
 ## Before you start
 
-- The Pi is on **Ethernet**. The AP takes `wlan0`; the tasks refuse to run if `wlan0` carries
-  a default route (take its Wi-Fi connection down first).
+- The Pi is on **Ethernet**. The AP takes `wlan0` (see above); the tasks refuse to run if
+  `wlan0` carries the primary or only default route.
 - **Back up** while the cloud works ([The AnkerMake cloud is gone](cloud-gone.md)): the printer
   keys cannot be fetched again later.
 - ankerctl with the fork's broker setting (1.18, T-08.3-01). Older releases ignore the
@@ -157,8 +177,8 @@ already joined. The choice is recorded: a later run keeps it.
 
 ## Switch over
 
-1. Preview, then provision (the AP comes up at the end of `printer-ap`; `wlan0` leaves the home
-   Wi-Fi):
+1. Preview, then provision (the AP comes up at the end of `printer-ap`; `wlan0` is handed over
+   from the home Wi-Fi automatically, no need to take it down by hand):
 
     ```sh
     python3 provision_ankerctl_host.py --list --local-broker
@@ -181,10 +201,15 @@ already joined. The choice is recorded: a later run keeps it.
     journalctl -u mosquitto -f                  # "New client connected from 10.207.0.11 ..."
     ```
 
-3. **Point ankerctl at the printer's AP address** (Setup tab, printer IP), `10.207.0.11` with a
+3. **Fetch ankerctl's printer configuration again** (Setup tab, with your Anker account), right
+   away while the AP has internet: joining through the Anker app re-binds the printer and
+   rotates its MQTT key, and until the config is fetched ankerctl logs "Failed to decode mqtt
+   message" / "Padding is incorrect". Refresh the key backup of
+   [The AnkerMake cloud is gone](cloud-gone.md) afterwards too.
+4. **Point ankerctl at the printer's AP address** (Setup tab, printer IP), `10.207.0.11` with a
    reserved lease (the first address of the range). Then re-run the `firewall` task if you use
    its per-printer PPPP rule (the AP rule already allows PPPP from the AP subnet).
-4. Check: the Home tab shows live temperatures; a control (light, home) answers; the camera
+5. Check: the Home tab shows live temperatures; a control (light, home) answers; the camera
    streams; an upload with print starts.
 
 ## Switch back (one step)
@@ -196,7 +221,8 @@ sudo python3 provision_ankerctl_host.py --yes --cloud-broker
 This stops and disables Mosquitto, the AP's DHCP/DNS, the certificate timer and the NAT unit
 (the `ankerctl_printer` table goes with it), removes the forwarding drop-in (forwarding goes off
 unless another sysctl file, such as Tailscale's, turns it on), takes the AP down (autoconnect
-off, so `wlan0` can rejoin its previous network), removes the chrony drop-in and the `ankerctl printer-ap` ufw rules recorded for the AP, drops the `ANKERCTL_MQTT_BROKER`/`ANKERCTL_MQTT_LOCAL_*` lines from `/etc/ankerctl.env`, and
+off), brings `wlan0`'s recorded Wi-Fi connection back (autoconnect on, connection up), removes
+the chrony drop-in and the `ankerctl printer-ap` ufw rules recorded for the AP, drops the `ANKERCTL_MQTT_BROKER`/`ANKERCTL_MQTT_LOCAL_*` lines from `/etc/ankerctl.env`, and
 restarts ankerctl on Anker's cloud broker. Then **rejoin the printer to the home Wi-Fi** (printer
 screen or the Anker app) and set its LAN address in ankerctl again. Files, the CA and the
 recorded settings stay, so `--local-broker` brings the same AP and certificates back. `chrony`
@@ -213,16 +239,19 @@ stays installed as the Pi's time client.
 | The broker certificate verifies against the CA, carries the expected names, keys `0600`/`0640` | The time source the M5 uses, and whether it needs it before TLS |
 | `systemd-analyze verify` on the DNS unit; the AP profile is WPA2/CCMP, manual IPv4, no NAT | That the M5 joins a WPA2 AP from the Pi 3B (`brcmfmac`), channel and PMF settings |
 | ufw rule set, removal on switch-back, no secret printed | PPPP LAN search on the AP subnet; camera and file transfer over `wlan0` |
-| `nft` loads the `ankerctl_printer` table twice in a private network namespace; ufw route order (private denials before the internet allow) | The table and the forwarding drop-in on the Pi with ufw active, across a reboot (ADR 0012) |
+| `nft` loads the `ankerctl_printer` table twice in a private network namespace; ufw route order (private denials before the internet allow); a real Mosquitto loads the `0600` password and ACL files without warnings and keeps the printer to its own serial's topics | The table, the forwarding drop-in and the `wlan0` handover on the Pi with ufw active, across a reboot (ADR 0012) |
 
 ## Troubleshooting
 
 | Symptom | Check |
 |---|---|
-| `printer-ap` refuses: "carries this Pi's default route" | the Pi is not on Ethernet; fix the uplink first |
+| `printer-ap` refuses: "carries this Pi's primary default route" | the Pi is not on Ethernet, or Wi-Fi has the lower route metric; fix the uplink first |
+| `printer-ap` refuses: "not a NetworkManager Wi-Fi connection" | `wlan0` has a default route from outside NetworkManager; take it down yourself |
 | `printer-firewall`/`printer-nat` refuse: "needs another uplink" | no default route besides `wlan0`; connect Ethernet, or `--printer-ap-internet off` |
 | `printer-dns` fails: "no upstream DNS server" | `/etc/resolv.conf` lists only loopback (and no systemd-resolved list): pass `--printer-ap-dns-upstream` |
 | The printer joins but has no internet (setup does not finish) | `systemctl status ankerctl-printer-nat`; `sudo nft list table ip ankerctl_printer`; `sysctl net.ipv4.ip_forward`; `sudo ufw status \| grep printer-ap` (the "no lan" denials, then the "internet" allow) |
+| ankerctl: "Failed to decode mqtt message" / "Padding is incorrect" | the printer's MQTT key rotated when it joined through the app: fetch the config again in the Setup tab |
+| After `--cloud-broker`, `wlan0` stays off the home Wi-Fi | the connection did not come back: `nmcli connection up id <name>` (the warning names it) |
 | `printer-ap` refuses: "overlaps a network" | choose another `--printer-ap-address` |
 | The AP does not come up | `nmcli connection up ankerctl-printer-ap`; `journalctl -u NetworkManager -b \| grep -i ap`; `iw dev` (only one AP plus one station on one channel) |
 | The printer does not see the SSID | 2.4 GHz channel 1 to 11 only; try `--printer-ap-channel 1` or `11` |
