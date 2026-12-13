@@ -34,8 +34,10 @@ release's notes name any configuration migration and how to reverse it.
 
 ## OctoPrint
 
-OctoPrint lives in its own virtualenv (`/opt/octopi/oprint`, owned by `pi`). It was upgraded from
-1.11.8 to **2.0.2** on 2026-11-28 after backing up `~/.octoprint` and the package list:
+OctoPrint is **not installed** on the current trixie card; v1.20.0 installs it fresh with the
+connector plugin. On the bookworm card (kept as rollback) it lives in `/opt/octopi/oprint`, owned
+by `pi`, and was upgraded from 1.11.8 to **2.0.2** on 2026-11-28 after backing up `~/.octoprint`
+and the package list. An upgrade there goes like this:
 
 ```sh
 B=~/octoprint-backup-$(date +%F); mkdir -p $B

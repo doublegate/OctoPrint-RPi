@@ -17,7 +17,7 @@ IDs are stable once minted; only the release changed.
 
 - v1.19.0 released (phase 9 part A: the OctoPrint-compatible API and its scoped application keys,
   which the plugin uses).
-- The Pi's OctoPrint upgraded to 2.0.3 or newer (T-09.5-04) before it is enabled.
+- OctoPrint 2.0.3 or newer installed on the Pi (T-09.5-04) before it is enabled.
 - Memory measured with both services running (ankerctl and OctoPrint on the 1 GB Pi), which sizes
   the units' `MemoryHigh`/`MemoryMax` (T-09.5-01) and gates the soak (T-09.5-03).
 
@@ -37,8 +37,9 @@ IDs are stable once minted; only the release changed.
 
 ## Sprint 9.4: OctoPrint connector plugin (B)
 
-OctoPrint 2.0.2 is already installed on the Pi (upgraded from 1.11.8 on 2026-11-28; backup in
-`~/octoprint-backup-2026-11-28/`) and stays disabled until sprint 9.5.
+OctoPrint is not installed on the current trixie card (checked 2026-12-13). The 2.0.2 install
+(upgraded from 1.11.8 on 2026-11-28) is on the bookworm card kept as rollback; sprint 9.5 installs
+2.0.3 or newer fresh.
 
 - [ ] **T-09.4-01** ADR: plugin repository (`doublegate/OctoPrint-AnkerMake`, its own repo and
       PyPI-installable package, recommended) and the ankerctl API surface it uses (the phase 9 part A
@@ -56,13 +57,13 @@ OctoPrint 2.0.2 is already installed on the Pi (upgraded from 1.11.8 on 2026-11-
 ## Sprint 9.5: OctoPrint on the Pi (B)
 
 - [ ] **T-09.5-01** Provisioning: an `octoprint` task that installs the plugin into
-      `/opt/octopi/oprint`, renders a hardened unit (`MemoryHigh`/`MemoryMax` sized for both
+      its own virtualenv (fresh install; the trixie card has no OctoPrint), renders a hardened unit (`MemoryHigh`/`MemoryMax` sized for both
       services together on 1 GB), and enables it.
 - [ ] **T-09.5-02** Caddy: serve OctoPrint on its own HTTPS port (for example `:8443`) with
       OctoPrint's own login, behind the tailnet. OctoPrint's legacy global API key is already
       removed (it was flagged by OctoPrint 2.0's health check); use per-user application keys.
-- [ ] **T-09.5-04** Upgrade the Pi's OctoPrint from 2.0.2 to 2.0.3 or newer (2.0.3 fixes
-      upload-name G-code injection and event-handler command execution) before enabling it.
+- [ ] **T-09.5-04** Install OctoPrint 2.0.3 or newer on the Pi (2.0.3 fixes upload-name G-code
+      injection and event-handler command execution; the bookworm card's 2.0.2 is not carried over).
 - [ ] **T-09.5-03** End-to-end on the real printer: connect, temperatures, upload and print a
       test model, pause, resume, cancel; one-week soak with both services running.
 

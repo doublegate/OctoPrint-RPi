@@ -2,22 +2,24 @@
 
 ## Reference hardware and OS
 
-| | Value (measured 2026-11-28) |
+| | Value (measured 2026-12-13) |
 |---|---|
-| Board | Raspberry Pi 3 Model B Rev 1.2, armv7l |
-| Memory | 869 MB usable; about 650 MB available with everything running |
-| Storage | 32 GB microSD, root about 16% used |
-| OS | Raspbian GNU/Linux 12 (bookworm), kernel 6.12 (rpt-rpi-v7) |
-| Python | 3.11.2 (system) |
+| Board | Raspberry Pi 3 Model B Rev 1.2, `armhf` (32-bit) |
+| Memory | 920 MiB total; about 690 MiB available with everything running (ankerctl on the local broker) |
+| Storage | 32 GB microSD, root 13% used |
+| OS | Raspberry Pi OS Lite trixie (Debian 13), kernel 6.18 (rpt-rpi-v7) |
+| Python | 3.13.5 (system) |
 | Caddy | 2.11.9 |
-| Tailscale | 1.104.7 |
-| OctoPrint | 2.0.2 (installed, disabled) |
-| ffmpeg | 5.1 (camera snapshots, timelapse assembly) |
+| Tailscale | 1.106.5 |
+| Mosquitto, dnsmasq, chrony | 2.0.21, 2.91, 4.6.1 (the local broker stack) |
+| ffmpeg | 7.1 (camera snapshots, timelapse assembly) |
+| ustreamer | 5.4 |
+| OctoPrint | not installed (installed fresh with the connector plugin, v1.20.0) |
 
-The table shows the original bookworm card. Since 2026-12-06 the reference Pi runs
-**Raspberry Pi OS Lite trixie** (Debian 13, 32-bit `armhf`, Python 3.13) on a fresh SD card
-built with the provisioning script, which v1.14.0's Python 3.13 floor requires; the bookworm card
-is kept as rollback ([ADR 0003](../design/adr/0003-rebuild-pi-on-trixie.md),
+The Pi has run **Raspberry Pi OS Lite trixie** since 2026-12-06, on a fresh SD card built with the
+provisioning script, which v1.14.0's Python 3.13 floor requires. The original bookworm card
+(Python 3.11, kernel 6.12, OctoPrint 2.0.2 installed but disabled) is kept as the rollback
+([ADR 0003](../design/adr/0003-rebuild-pi-on-trixie.md),
 [ADR 0007](../design/adr/0007-python-313-and-trixie-in-v1.14.md),
 [Rebuilding the Pi on trixie](../operations/rebuild-on-trixie.md)).
 

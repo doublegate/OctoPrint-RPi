@@ -117,6 +117,10 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ### Changed
 
+- Docs: OctoPrint is not installed on the reference Pi's current trixie card (only the rollback
+  bookworm card has 2.0.2), so v1.20.0 installs 2.0.3 or newer fresh (T-09.5-04 reworded). The Pi
+  host table now shows measured trixie values (2026-12-13).
+
 - **Docs follow the local broker's switch-over on the reference Pi** (2026-12-12): the Pi host
   page lists the interfaces (`eth0` uplink, `wlan0` printer AP) and the broker's units; the
   network page, the architecture pages (a cloud-versus-local MQTT path diagram, new components,

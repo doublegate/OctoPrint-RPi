@@ -169,7 +169,8 @@ minor release directly after v1.19.0.** v1.19.0 ships part A. Reasons:
   71–99 MB RSS on print day (2026-12-11). The pair fits in 1 GB, but the unit limits for both
   services must be measured with OctoPrint actually connected, which is part B's own soak.
 - **Security.** The Pi's OctoPrint 2.0.2 is affected by 2.0.3's fixes and must be upgraded before
-  it is enabled.
+  it is enabled. *(Note 2026-12-13: the current trixie card has no OctoPrint; the 2.0.2 install is on
+  the rollback bookworm card. v1.20.0 installs 2.0.3 or newer fresh, T-09.5-04.)*
 
 If confirmed, the roadmap renumbers the releases after v1.19.0 in a follow-up (the desktop apps,
 which build on part A, may come before or after the bridge). Until then sprints 9.4 and 9.5 stay

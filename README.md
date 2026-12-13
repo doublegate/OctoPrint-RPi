@@ -91,7 +91,7 @@ flowchart LR
 | Authentication fix | shipped in the fork (`a8910f2`, `2d176d6`) |
 | Audit of the fork | done and published with v1.12.0: [summary](docs/reviews/agy-audit/index.md), [full report](docs/reviews/agy-audit/report.md), [traceability](to-dos/traceability.md) |
 | Security fixes | released in ankerctl 1.12.0 (2026-12-08), coordinated with upstream, which shipped them on 2026-12-07 ([policy](SECURITY.md)) |
-| OctoPrint | 2.0.2 installed on the Pi, disabled until the connector plugin (v1.20.0) |
+| OctoPrint | not on the current Pi card; installed fresh (2.0.3 or newer) with the connector plugin (v1.20.0) |
 | Cloud safety net (v1.13.0) | released 2026-12-08: backup, restore and setup without a cloud account ([runbook](https://doublegate.github.io/OctoPrint-RPi/operations/cloud-gone.html)); patch releases 1.13.1 to 1.13.3 from the Pi's console with the printer off |
 | Local MQTT broker (v1.18.0) | in development, opt-in: the printer runs on the Pi's broker on the reference Pi since 2026-12-12 ([ADR 0011](docs/design/adr/0011-printer-access-point-for-the-local-broker.md), [ADR 0012](docs/design/adr/0012-printer-ap-internet-and-mqtt-redirect.md), [runbook](https://doublegate.github.io/OctoPrint-RPi/operations/local-mqtt-broker.html)); release after a print with the cloud blocked and a one-week soak |
 | OctoPrint API, desktop apps, UI overhaul | planned (v1.19.0 → v3.0.0) |
