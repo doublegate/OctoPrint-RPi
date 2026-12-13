@@ -82,8 +82,11 @@ talks to the printer directly over **PPPP** on the LAN (video, file transfer) an
 | Slicer uploads (OrcaSlicer) | <span class="status status--done">working</span> through Caddy with an API key; uploads stream since 1.11.2, cap 100 MB |
 | Authentication fix | <span class="status status--done">shipped</span> fork commits `a8910f2`, `2d176d6`: year-long sessions bound to the API key |
 | Audit of the fork | <span class="status status--done">done</span> 122 findings plus 14 fork adoptions, all mapped to releases ([summary](reviews/agy-audit/index.md)) |
-| Security fixes | <span class="status status--private">in private</span> coordinated disclosure, target v1.12.0 ([policy](https://github.com/doublegate/OctoPrint-RPi/blob/main/SECURITY.md)) |
-| Cloud independence, OctoPrint API, desktop apps | <span class="status status--planned">planned</span> v1.13.0 to v1.21.0 |
+| Security fixes | <span class="status status--done">released</span> v1.12.0 (2026-12-08), coordinated with upstream, which shipped them on 2026-12-07 ([policy](https://github.com/doublegate/OctoPrint-RPi/blob/main/SECURITY.md)) |
+| Releases v1.11.2 to v1.17.0 | <span class="status status--done">released</span> fixes, security, cloud safety net, modernization, performance, code quality, operations |
+| Local MQTT broker (v1.18.0) | <span class="status status--progress">in development</span> opt-in; the printer runs on the Pi's broker on the reference Pi since 2026-12-12 ([ADR 0011](design/adr/0011-printer-access-point-for-the-local-broker.md), [ADR 0012](design/adr/0012-printer-ap-internet-and-mqtt-redirect.md)); release after a print and a one-week soak |
+| OctoPrint-compatible API (v1.19.0) | <span class="status status--progress">in development</span> design decided ([ADR 0013](design/adr/0013-octoprint-compatible-api.md) to [0015](design/adr/0015-caddy-paths-for-octoprint-clients.md)) |
+| OctoPrint connector plugin, desktop apps, Wi-Fi and features | <span class="status status--planned">planned</span> v1.20.0 to v1.22.0 |
 | UI/UX overhaul | <span class="status status--planned">planned</span> v2.x, default in v3.0.0 |
 
 See the [roadmap](roadmap.md) for the full release train.
