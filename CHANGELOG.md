@@ -117,6 +117,10 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ### Changed
 
+- The site's home page status table is current again: the security fixes and releases v1.11.2 to
+  v1.17.0 are shown as released, the local broker and the OctoPrint API as in development (new
+  `status--progress` badge), and the later releases with their new version numbers.
+
 - **Phase 9 part B gets its own release** (maintainer decision 2026-12-12, as ADR 0013
   recommended): v1.19.0 ships part A, the OctoPrint-compatible API; the OctoPrint 2.0 connector
   plugin and OctoPrint on the Pi (sprints 9.4 and 9.5, ticket IDs unchanged) move to **v1.20.0**
