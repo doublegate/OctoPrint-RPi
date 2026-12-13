@@ -94,7 +94,7 @@ its own Blueprint).
       `deploy/pi_state_transplant.py` allowlist).
       Done 2026-12-13 in [#112](https://github.com/doublegate/ankermake-m5-protocol/pull/112) (`8b85f7d`): key store, scopes, Settings section; the state
       transplant carries the store, its secret and the UPnP UUID since
-      [OctoPrint-RPi #PRNUM](https://github.com/doublegate/OctoPrint-RPi/pull/PRNUM).
+      [OctoPrint-RPi #53](https://github.com/doublegate/OctoPrint-RPi/pull/53).
 - [x] **T-09.2-06** The app-key flow (ADR 0014): pairing window (5 minutes, one key) opened from
       Settings; `probe` 204 inside it and 404 outside; `request` 201 with `app_token`,
       `auth_dialog`, `Location`; poll 202/200/404 with the 5 s poll timeout; decision only from a

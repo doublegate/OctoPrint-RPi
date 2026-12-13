@@ -131,7 +131,7 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ### Changed
 
-- **State transplant: ankerctl 1.19's OctoPrint files** (T-09.2-05):
+- **State transplant: ankerctl 1.19's OctoPrint files** (T-09.2-05, #53):
   `deploy/pi_state_transplant.py` names `octoprint_app_keys.json` (the hashed application keys),
   `octoprint_app_keys.secret` (their HMAC secret) and `octoprint_upnp_uuid` (Home Assistant's
   unique ID) among ankerctl's secret files, so a new card keeps paired apps and the Home
