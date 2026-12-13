@@ -25,6 +25,12 @@ PRIVATE = (
     "192.168.0.0/16",
     "100.64.0.0/10",
     "169.254.0.0/16",
+    # special-use ranges (security review of #40)
+    "0.0.0.0/8",
+    "192.0.0.0/24",
+    "198.18.0.0/15",
+    "224.0.0.0/4",
+    "240.0.0.0/4",
 )
 ROUTES = "default via 192.0.2.1 dev eth0 proto dhcp src 192.0.2.10 metric 100\n"
 
@@ -395,26 +401,112 @@ DNAT = (
 
 
 def test_the_ruleset_redirects_mqtt_and_masquerades_with_internet(prov):
-    text = prov.printer_nat_ruleset(_online(prov))
+    text = prov.printer_nat_ruleset(_online(prov, uplink_nets=("203.0.113.0/24",)))
     lines = [line.strip() for line in text.splitlines()]
     assert DNAT in lines
     assert 'oifname "eth0" ip saddr 10.207.0.0/24 masquerade' in lines
     assert "table ip ankerctl_printer" in lines
     assert "delete table ip ankerctl_printer" in lines  # atomic replace on reload
-    allow = next(x for x in lines if x.startswith('iifname "wlan0" oifname "eth0"'))
-    for rng in PRIVATE:
-        assert rng in allow
-    assert 'iifname "wlan0" drop' in lines
-    assert 'oifname "wlan0" ct state established,related accept' in lines
-    assert 'oifname "wlan0" drop' in lines
+
+
+def _forward(text):
+    lines = [line.strip() for line in text.splitlines()]
+    start = lines.index("chain forward {")
+    return lines[start + 2 : lines.index("}", start)]
+
+
+def test_the_forward_filter_isolates_the_ap_without_ufw(prov):
+    """Security review of #40: the isolation must not depend on ufw being active. Drop rules
+    only (a drop in any table is final), policy accept so other forwarding on the host, such
+    as Tailscale or containers, is untouched."""
+    text = prov.printer_nat_ruleset(_online(prov, uplink_nets=("203.0.113.0/24",)))
+    assert "type filter hook forward priority filter; policy accept;" in text
+    rules = _forward(text)
+    assert all(rule.endswith(" drop") for rule in rules), rules
+    assert 'iifname "wlan0" ip saddr != 10.207.0.0/24 drop' in rules
+    assert 'iifname "wlan0" oifname != "eth0" drop' in rules
+    assert 'oifname "wlan0" ct state != { established, related } drop' in rules
+    blocked = next(r for r in rules if r.startswith('iifname "wlan0" ip daddr {'))
+    for rng in (*PRIVATE, "203.0.113.0/24"):
+        assert rng in blocked
 
 
 def test_the_ruleset_without_internet_still_redirects_mqtt(prov):
-    lines = [x.strip() for x in prov.printer_nat_ruleset(_state(prov)).splitlines()]
+    text = prov.printer_nat_ruleset(_state(prov))
+    lines = [x.strip() for x in text.splitlines()]
     assert DNAT in lines  # T-08.2-07: harmless without a route, kept for a later switch
     assert not [x for x in lines if "masquerade" in x]
-    assert 'iifname "wlan0" drop' in lines and 'oifname "wlan0" drop' in lines
-    assert not [x for x in lines if x.endswith("accept") and "iifname" in x]
+    assert _forward(text) == ['iifname "wlan0" drop', 'oifname "wlan0" drop']
+
+
+def test_ufw_also_denies_the_uplinks_own_networks(prov):
+    st = _online(prov, uplink_nets=("203.0.113.0/24",))
+    route = _route_rules(prov.printer_ap_ufw_rules(st, 32768, 60999))
+    deny = (
+        "route deny in on wlan0 from 10.207.0.0/24 to 203.0.113.0/24 "
+        "comment ankerctl printer-ap no lan"
+    )
+    allow = next(r for r in route if r.startswith("route allow"))
+    assert route.index(deny) < route.index(allow)
+
+
+ADDRS = (
+    "2: eth0    inet 203.0.113.10/24 brd 203.0.113.255 scope global dynamic eth0\n"
+    "2: eth0    inet 192.168.77.5/24 scope global secondary eth0\n"
+)
+LINK_ROUTES = (
+    "203.0.113.0/24 proto kernel scope link src 203.0.113.10\n"
+    "198.51.100.0/25 proto static scope link\n"
+    "198.51.100.129 proto static scope link\n"
+    "garbage line\n"
+    "300.1.2.0/24 scope link\n"
+    "0.0.0.0/0 scope link\n"
+)
+
+
+def test_the_uplinks_networks_are_discovered_and_validated(prov, monkeypatch):
+    """A LAN with public addressing on the uplink stays unreachable: its on-link networks
+    join the denials. Covered ones (192.168/16) are not repeated; junk is ignored."""
+    _record(
+        prov,
+        monkeypatch,
+        {
+            "ip -4 -o addr show dev eth0": ADDRS,
+            "ip -4 route show dev eth0": LINK_ROUTES,
+        },
+    )
+    assert prov.uplink_networks("eth0") == (
+        "203.0.113.0/24",
+        "198.51.100.0/25",
+        "198.51.100.129/32",
+    )
+
+
+def test_the_uplink_networks_are_recorded_for_the_undo(prov, monkeypatch):
+    _record(
+        prov,
+        monkeypatch,
+        {
+            "ip -4 route show default": ROUTES,
+            "ip -4 -o addr show dev eth0": ADDRS,
+            "ip -4 route show dev eth0": "",
+        },
+    )
+    st = _online(prov, uplink=None)
+    prov.resolve_uplink(prov.Context(), st)
+    assert (st.uplink, st.uplink_nets) == ("eth0", ("203.0.113.0/24",))
+    text = prov.render_broker_state(st)
+    assert "AP_UPLINK_NETS=203.0.113.0/24" in text.splitlines()
+    again = prov.recorded_broker_state(prov.parse_broker_state(text))
+    assert again.uplink_nets == ("203.0.113.0/24",)
+
+
+@pytest.mark.parametrize("bad", ["203.0.113.5/24", "nope", "0.0.0.0/0", "10.0.0.0/33"])
+def test_recorded_uplink_networks_are_validated(prov, bad):
+    text = prov.render_broker_state(_online(prov))
+    text = text.replace("AP_UPLINK_NETS=", f"AP_UPLINK_NETS={bad}")
+    with pytest.raises(ValueError):
+        prov.recorded_broker_state(prov.parse_broker_state(text))
 
 
 def _netns_nft():
@@ -434,7 +526,7 @@ def test_nft_loads_the_ruleset_twice_in_a_private_namespace(prov, tmp_path, onli
     """The real nft: the file loads, loads again over itself (the unit's restart), and lists
     the DNAT rule. In a throwaway user and network namespace, never the host's."""
     sh, nft = _netns_nft()
-    st = _online(prov) if online else _state(prov)
+    st = _online(prov, uplink_nets=("203.0.113.0/24",)) if online else _state(prov)
     path = tmp_path / "printer-nat.nft"
     path.write_text(prov.printer_nat_ruleset(st))
     proc = subprocess.run(

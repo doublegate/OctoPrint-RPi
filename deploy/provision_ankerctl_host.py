@@ -2892,15 +2892,24 @@ SYSCTL_FILES = (Path("/etc/sysctl.conf"), Path("/etc/ufw/sysctl.conf"))
 #: Where the AP's DNS forwarding finds the Pi's own resolvers (systemd-resolved keeps the real
 #: list in the second file when the first holds only its loopback stub).
 RESOLV_CONFS = (Path("/etc/resolv.conf"), Path("/run/systemd/resolve/resolv.conf"))
-#: Routed AP traffic may reach the internet only: never the home LAN, link-local or the
-#: tailnet (CGNAT range). Denied in ufw ahead of the route allow, and in the nftables table.
+#: Routed AP traffic may reach the internet only: never the home LAN, link-local, the
+#: tailnet (CGNAT range) or a special-use range (this network, IETF protocol assignments,
+#: benchmarking, multicast, reserved). Denied in ufw ahead of the route allow, and in the
+#: nftables table; the uplink's own on-link networks are added at provisioning time.
 AP_BLOCKED_RANGES = (
     "10.0.0.0/8",
     "172.16.0.0/12",
     "192.168.0.0/16",
     "100.64.0.0/10",
     "169.254.0.0/16",
+    "0.0.0.0/8",
+    "192.0.0.0/24",
+    "198.18.0.0/15",
+    "224.0.0.0/4",
+    "240.0.0.0/4",
 )
+#: At most this many on-link networks of the uplink are denied (a sanity bound).
+UPLINK_NETS_MAX = 16
 
 #: Anker's MQTT/TLS port, which the printer firmware dials; the local broker listens on it too.
 BROKER_PORT = 8789
@@ -3056,6 +3065,17 @@ def validate_mqtt_credentials(text: str) -> tuple[str, str]:
     return user, password
 
 
+def validate_uplink_net(value: str) -> str:
+    """One IPv4 network in canonical CIDR form, host bits clear, not the default route."""
+    try:
+        net = ipaddress.IPv4Network(value.strip(), strict=True)
+    except ValueError:
+        raise ValueError(f"not an IPv4 network: {value.strip()[:40]!r}") from None
+    if net.prefixlen == 0:
+        raise ValueError("the default route is not an on-link network")
+    return str(net)
+
+
 def validate_dns_upstream(value: str) -> tuple[str, ...]:
     """--printer-ap-dns-upstream IP[,IP]: 1 to 4 unicast addresses, not loopback/link-local."""
     out = []
@@ -3111,6 +3131,9 @@ class BrokerState:
     dns_upstream: tuple[str, ...] = ()
     #: The interface the AP subnet is masqueraded out of (recorded so the undo matches).
     uplink: str | None = None
+    #: The uplink's own on-link networks outside AP_BLOCKED_RANGES (a LAN with public
+    #: addressing), denied too; captured when provisioning runs (recorded for the undo).
+    uplink_nets: tuple[str, ...] = ()
 
     @property
     def ap_ip(self) -> str:
@@ -3149,6 +3172,7 @@ def render_broker_state(st: BrokerState) -> str:
         f"AP_INTERNET={'on' if st.internet else 'off'}",
         f"AP_DNS_UPSTREAM={','.join(st.dns_upstream)}",
         f"AP_UPLINK={st.uplink or ''}",
+        f"AP_UPLINK_NETS={','.join(st.uplink_nets)}",
     ]
     return "\n".join(lines) + "\n"
 
@@ -3234,6 +3258,10 @@ def resolve_broker_state(
         )
     if recorded.get("AP_UPLINK"):
         st.uplink = validate_iface(recorded["AP_UPLINK"])
+    if recorded.get("AP_UPLINK_NETS"):
+        st.uplink_nets = tuple(
+            validate_uplink_net(net) for net in recorded["AP_UPLINK_NETS"].split(",")
+        )
     return st
 
 
@@ -3641,7 +3669,7 @@ def printer_ap_ufw_rules(st: BrokerState, low: int, high: int) -> list[list[str]
                 "comment",
                 "ankerctl printer-ap no lan",
             ]
-            for blocked in AP_BLOCKED_RANGES
+            for blocked in ap_blocked_ranges(st)
         ]
         rules.append(
             [
@@ -3899,10 +3927,49 @@ def ap_uplink(st: BrokerState) -> str:
     return validate_iface(routes[0][0])
 
 
+def uplink_networks(uplink: str) -> tuple[str, ...]:
+    """The uplink's directly connected IPv4 networks (its addresses' networks and its
+    scope-link routes) that AP_BLOCKED_RANGES do not already cover. Each candidate is parsed
+    with the ipaddress module; anything else in the output is ignored."""
+    blocked = [ipaddress.IPv4Network(r) for r in AP_BLOCKED_RANGES]
+    candidates = []
+    addrs = probe(["ip", "-4", "-o", "addr", "show", "dev", uplink])
+    for m in re.finditer(r"\binet\s+(\S+)", addrs or ""):
+        try:
+            candidates.append(ipaddress.IPv4Interface(m.group(1)).network)
+        except ValueError:
+            continue
+    routes = probe(["ip", "-4", "route", "show", "dev", uplink, "scope", "link"])
+    for line in (routes or "").splitlines():  # the query itself selects scope link
+        words = line.split()
+        if not words:
+            continue
+        try:
+            candidates.append(ipaddress.IPv4Network(words[0], strict=True))
+        except ValueError:
+            continue
+    found: list[str] = []
+    for net in candidates:
+        if net.prefixlen == 0 or any(net.subnet_of(b) for b in blocked):
+            continue
+        if str(net) not in found:
+            found.append(str(net))
+    return tuple(found[:UPLINK_NETS_MAX])
+
+
+def ap_blocked_ranges(st: BrokerState) -> list[str]:
+    """Every destination the AP's routed traffic is denied."""
+    return list(AP_BLOCKED_RANGES) + [
+        n for n in st.uplink_nets if n not in AP_BLOCKED_RANGES
+    ]
+
+
 def resolve_uplink(ctx: Context, st: BrokerState) -> None:
-    """Record the uplink with internet on (the undo rebuilds the rules from it)."""
+    """Record the uplink and its on-link networks with internet on (the undo rebuilds the
+    rules from them). Captured now: re-run provisioning after the uplink's network changes."""
     if st.internet:
         st.uplink = ap_uplink(st)
+        st.uplink_nets = uplink_networks(st.uplink)
 
 
 def printer_nat_ruleset(st: BrokerState) -> str:
@@ -3912,21 +3979,22 @@ def printer_nat_ruleset(st: BrokerState) -> str:
       rewritten to the Pi's broker. The printer falls back to Anker's broker by IP when the
       name override alone fails; without internet it is harmless and kept for a later switch.
     - postrouting (internet only): the AP subnet is masqueraded out of the uplink.
-    - forward: a filter of its own that holds without ufw: from the AP only to the uplink and
-      never to private, link-local or CGNAT ranges; towards the AP only replies. Every hook's
-      chains must accept, so with ufw active its route rules apply as well.
+    - forward: drop rules of its own, so the isolation holds whether or not ufw is active (a
+      drop in any table is final): from the AP only out of the uplink and never to a blocked
+      range or the uplink's own networks; towards the AP only replies. Policy accept, so other
+      forwarding on the host (Tailscale, containers) is untouched; with ufw active its route
+      rules apply as well.
     """
     iface, net, ap = st.interface, st.network, st.ap_ip
     pre = (
         f'\t\tiifname "{iface}" ip saddr {net} ip daddr != {ap} tcp dport {BROKER_PORT} '
         f"dnat to {ap}:{BROKER_PORT}"
     )
-    forward = []
     post = []
     if st.internet:
         if not st.uplink:
             raise ValueError("internet for the printer AP needs the uplink interface")
-        blocked = ", ".join(AP_BLOCKED_RANGES)
+        blocked = ", ".join(ap_blocked_ranges(st))
         post = [
             "",
             "\tchain postrouting {",
@@ -3934,15 +4002,16 @@ def printer_nat_ruleset(st: BrokerState) -> str:
             f'\t\toifname "{st.uplink}" ip saddr {net} masquerade',
             "\t}",
         ]
-        forward.append(
-            f'\t\tiifname "{iface}" oifname "{st.uplink}" ip saddr {net} '
-            f"ip daddr != {{ {blocked} }} accept"
-        )
-    forward += [
-        f'\t\tiifname "{iface}" drop',
-        f'\t\toifname "{iface}" ct state established,related accept',
-        f'\t\toifname "{iface}" drop',
-    ]
+        forward = [
+            f'\t\tiifname "{iface}" ip saddr != {net} drop',
+            f'\t\tiifname "{iface}" oifname != "{st.uplink}" drop',
+            f'\t\tiifname "{iface}" ip daddr {{ {blocked} }} drop',
+            # Nothing is initiated into the printer subnet through the Pi (the MQTT
+            # redirect is local input, not forwarded).
+            f'\t\toifname "{iface}" ct state != {{ established, related }} drop',
+        ]
+    else:
+        forward = [f'\t\tiifname "{iface}" drop', f'\t\toifname "{iface}" drop']
     t = PRINTER_NAT_TABLE
     lines = [
         "# Managed by provision_ankerctl_host.py (--local-broker; ADR 0012).",
@@ -4073,7 +4142,8 @@ def t_printer_nat(ctx: Context) -> None:
         if not ctx.dry_run and not (have_cmd("ufw") and ufw_active(ctx)):
             warn(
                 "ufw is not active: the printer AP is still limited to the internet by the "
-                f"{PRINTER_NAT_TABLE} table, but other forwarding on this Pi is unfiltered"
+                f"{PRINTER_NAT_TABLE} table's drop rules, but other forwarding on this Pi is "
+                "unfiltered; enable ufw (--enable-firewall)"
             )
         ctx.note(
             f"printer AP {st.network}: internet through {st.uplink} (NAT), "

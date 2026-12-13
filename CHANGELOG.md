@@ -21,7 +21,10 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
   uplink (the interface of the primary default route) and filters forwarding to the internet
   only, plus a forwarding drop-in `/etc/sysctl.d/91-ankerctl-printer-ap.conf`. ufw denies routed
   AP traffic to `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10` and
-  `169.254.0.0/16` ahead of a route allow out of the uplink. TCP 8789 from the AP subnet to any
+  `169.254.0.0/16`, the special-use ranges and the uplink's own on-link networks (captured at
+  provisioning time) ahead of a route allow out of the uplink; the table's forward chain drops
+  the same on its own (policy accept, drop rules only), so the AP stays isolated while ufw is
+  inactive (automated security review of the PR). TCP 8789 from the AP subnet to any
   other address is redirected to the Pi's broker (DNAT), with or without internet.
   `--printer-ap-internet off` keeps ADR 0011's isolated AP.
 - **Local MQTT broker, opt-in** (phase 8; T-08.1-02, T-08.2-01, T-08.2-04, T-08.3-02): the

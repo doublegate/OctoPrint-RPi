@@ -111,9 +111,18 @@ Anker's app service and the firmware checks its connectivity first. So by defaul
   task fails if it finds none).
 - The AP subnet is masqueraded out of the uplink, the interface of the Pi's primary default
   route (Ethernet), and IPv4 forwarding is switched on by its own drop-in.
-- Routed traffic from the printer may reach the internet only: ufw denies the private,
-  link-local and CGNAT ranges (the home LAN, the tailnet) ahead of the allow, and the nftables
-  table filters the same way even while ufw is inactive.
+- Routed traffic from the printer may reach the internet only. Denied: the private,
+  link-local and CGNAT ranges (the home LAN, the tailnet), the special-use ranges
+  (`0.0.0.0/8`, `192.0.0.0/24`, `198.18.0.0/15`, `224.0.0.0/4`, `240.0.0.0/4`) and the
+  uplink's own directly connected networks, so a LAN with public addressing stays unreachable
+  too. ufw denies them ahead of its route allow; the nftables table drops them (and anything
+  from the AP that is not leaving through the uplink, and anything towards the printer that is
+  not a reply) on its own, so the isolation holds even while ufw is inactive. Its forward chain
+  keeps policy accept, so other forwarding on the Pi (Tailscale, containers) is untouched.
+- The uplink's networks are captured when the provisioning runs, from its addresses and
+  scope-link routes. **Re-run the provisioning (`--local-broker`) after the uplink moves to
+  another network**: it updates the table and replaces the ufw rules. (They are not
+  rediscovered at boot, because the ufw rules, which must match, are static.)
 
 The printer's MQTT traffic is redirected by **address** as well as by name: it may fall back to
 Anker's broker by IP when the name it was given does not answer, so TCP 8789 from the AP subnet
