@@ -6,7 +6,7 @@ Run from the repository root:
     python3 scripts/gen_traceability.py [--check]
 
 Every finding ID in findings.tsv must appear in at least one ticket of a phase file
-(to-dos/v*/phase-*.md). A ticket is a list item that starts with **T-<phase>.<sprint>-<nn>**
+(to-dos/v*/phase-<nn>[letter]-<version>-*.md). A ticket is a list item that starts with **T-<phase>.<sprint>-<nn>**
 (Train 1) or **<phase>.<sprint>** (Train 2); IDs anywhere in its wrapped lines count.
 With --check the script writes nothing and exits 1 if the table is stale or an ID is
 unassigned, which is how CI uses it.
@@ -25,7 +25,9 @@ OUTPUT = ROOT / "to-dos" / "traceability.md"
 
 ID_RE = re.compile(r"\b(ARCH|BUG|SEC|PERF|QUAL|OPS|FEAT|FORK)-(\d+)\b")
 TICKET_RE = re.compile(r"^- \[(.)\] \*\*(?:(T-\d+\.\d+-\d+)\*\*|(\d+\.\d+)[ :])")
-PHASE_RE = re.compile(r"phase-(\d+)-(v[\d.]+)")
+# An optional letter suffix (phase-09b-...) marks a phase split out of another one; it keeps
+# the parent phase's ticket IDs and sorts right after it.
+PHASE_RE = re.compile(r"phase-(\d+[a-z]?)-(v[\d.]+)")
 
 VIEWPOINT = {
     "ARCH": "architecture",

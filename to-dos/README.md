@@ -37,9 +37,10 @@ ships when its phase's exit criteria are met, not on a date.
 | 6 | v1.16.0 | Code quality and structure | [phase-06](v1/phase-06-v1.16.0-code-quality.md) |
 | 7 | v1.17.0 | Operations and deployment | [phase-07](v1/phase-07-v1.17.0-operations.md) |
 | 8 | v1.18.0 | Local MQTT broker (full cloud independence) | [phase-08](v1/phase-08-v1.18.0-local-mqtt-broker.md) |
-| 9 | v1.19.0 | OctoPrint integration: ankerctl's OctoPrint API, and an OctoPrint 2.0 connector plugin for the M5 | [phase-09](v1/phase-09-v1.19.0-octoprint-api.md) |
-| 10 | v1.20.0 | Desktop apps (macOS menu bar, Linux tray) | [phase-10](v1/phase-10-v1.20.0-desktop-apps.md) |
-| 11 | v1.21.0 | PPPP Wi-Fi signal and ranked features | [phase-11](v1/phase-11-v1.21.0-wifi-and-features.md) |
+| 9 | v1.19.0 | OctoPrint integration, part A: ankerctl's OctoPrint-compatible API | [phase-09](v1/phase-09-v1.19.0-octoprint-api.md) |
+| 9b | v1.20.0 | OctoPrint integration, part B: an OctoPrint 2.0 connector plugin for the M5 | [phase-09b](v1/phase-09b-v1.20.0-octoprint-connector.md) |
+| 10 | v1.21.0 | Desktop apps (macOS menu bar, Linux tray) | [phase-10](v1/phase-10-v1.21.0-desktop-apps.md) |
+| 11 | v1.22.0 | PPPP Wi-Fi signal and ranked features | [phase-11](v1/phase-11-v1.22.0-wifi-and-features.md) |
 | 12 | v2.0.0 | Breaking changes, migration, release and deployment | [phase-12](v1/phase-12-v2.0.0-release.md) |
 
 ### Train 2: v2.0.0 → v3.0.0
@@ -87,6 +88,9 @@ sub-reports carry the reproduction steps and the recommended fix.
 
 - **Phases and sprints.** A phase is one release. Sprints are the units of work inside it, named
   `<phase>.<sprint>` (for example `2.3`). The last sprint of every phase is its release sprint.
+  A phase split out of another one after its tickets were minted gets a letter suffix and its own
+  file (phase 9b, `phase-09b-v1.20.0-...`, split from phase 9 on 2026-12-12); its sprints and
+  tickets keep the parent phase's numbers, and later releases move up one minor version.
 - **Tickets.** `T-<phase>.<sprint>-<nn>` (for example `T-02.3-04`). Cite the ticket ID in branch
   names, commit bodies and pull requests. A ticket lists the finding IDs it closes.
 - **Branches.** `<type>/<ticket>-<short-desc>` off `main` (for example

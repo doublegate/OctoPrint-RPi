@@ -1,9 +1,10 @@
-# Phase 11: v1.21.0, PPPP Wi-Fi signal strength and ranked features
+# Phase 11: v1.22.0, PPPP Wi-Fi signal strength and ranked features
 
-**Release:** v1.21.0 (minor; the last feature release of the 1.x line)
+**Release:** v1.22.0 (minor; the last feature release of the 1.x line; was v1.21.0 until part B of
+phase 9 got its own release, 2026-12-12)
 **Goal:** the Wi-Fi signal-strength readout, plus the remaining ranked feature proposals from
 both reviews.
-**Entry criteria:** v1.20.0 released.
+**Entry criteria:** v1.21.0 released.
 
 ## Sources
 
@@ -40,7 +41,7 @@ both reviews.
 - [ ] **T-11.3-02** FEAT-14: PWA manifest, touch polish, and an explicit session-expiry
       re-authentication flow. Keep it modest: the new UI in phase 20 supersedes it.
 
-## Sprint 11.4: release v1.21.0
+## Sprint 11.4: release v1.22.0
 
 - [ ] Release ceremony from [`../README.md`](../README.md#release-ceremony-every-release-sprint).
 - [ ] Freeze the list of breaking changes for v2.0.0 (phase 12).

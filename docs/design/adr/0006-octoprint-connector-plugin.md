@@ -2,6 +2,10 @@
 
 **Status:** accepted · **Date:** 2026-11-28
 
+**Note (2026-12-12):** the plugin no longer lands with the OctoPrint-compatible API in v1.19.0;
+it has its own release, v1.20.0 ([ADR 0013](0013-octoprint-compatible-api.md), part B timing,
+confirmed by the maintainer). The decision below is unchanged.
+
 ## Context
 
 The maintainer wants OctoPrint to work with the M5. OctoPrint was installed on the Pi (OctoPi) but

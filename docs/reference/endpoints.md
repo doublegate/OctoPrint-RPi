@@ -8,7 +8,7 @@
 | 80 | Caddy | all interfaces | redirects to HTTPS |
 | 443 | Caddy | all interfaces | the tailnet (HTTPS for `<pi-host>.<tailnet>.ts.net`) |
 | 4470 | ankerctl | `127.0.0.1` | Caddy only |
-| 5000 | OctoPrint | `127.0.0.1` | nothing while disabled; Caddy on its own HTTPS port after phase 9 |
+| 5000 | OctoPrint | `127.0.0.1` | nothing while disabled; Caddy on its own HTTPS port after phase 9b (v1.20.0) |
 | 2019 | Caddy admin API | `127.0.0.1` | local only |
 | UDP, OS-assigned per session (1.11.2+) | ankerctl PPPP, to the printer's UDP 32108 | LAN | the printer |
 

@@ -29,7 +29,7 @@ fresh SD card with the provisioning script and keeping the bookworm card as roll
 | `tailscaled.service` | enabled, active | tailnet access and certificates |
 | `log2ram.service`, `log2ram-daily.timer` | enabled, active | `/var/log` in RAM, flushed daily |
 | `ufw.service` | enabled, active | host firewall |
-| `octoprint.service` | disabled | until the connector plugin (phase 9) |
+| `octoprint.service` | disabled | until the connector plugin (phase 9b, v1.20.0) |
 | `ankerctl-backup.timer` | not installed | the script's `backup` task needs a `--backup-dir`; phase 3 replaces it with the export/restore design |
 
 ## Resource limits on `ankerctl.service`

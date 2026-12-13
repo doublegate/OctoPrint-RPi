@@ -1,10 +1,12 @@
-# Phase 10: v1.20.0, desktop apps (macOS menu bar and Linux tray)
+# Phase 10: v1.21.0, desktop apps (macOS menu bar and Linux tray)
 
-**Release:** v1.20.0 (minor). The apps are new release artifacts, versioned with the release.
+**Release:** v1.21.0 (minor; was v1.20.0 until part B of phase 9 got its own release,
+2026-12-12). The apps are new release artifacts, versioned with the release.
 **Goal:** watch and control the printer from the desktop. The apps are **thin clients of the
 Pi**: they never run the ankerctl server themselves.
-**Entry criteria:** v1.19.0 released (the apps speak the OctoPrint-compatible API, so they also
-work against a real OctoPrint).
+**Entry criteria:** v1.20.0 released. The apps depend only on v1.19.0's OctoPrint-compatible API
+(phase 9 part A), not on the connector plugin of v1.20.0; they speak that API, so they also work
+against a real OctoPrint.
 
 ## Sources
 
@@ -15,7 +17,7 @@ work against a real OctoPrint).
 - [`viewpoints/features.md`](../../docs/reviews/agy-audit/viewpoints/features.md): FEAT-14 (session-expiry
   re-authentication behavior, relevant to the apps' login handling).
 
-## Scope for v1.20.0
+## Scope for v1.21.0
 
 Status at a glance (state, progress, time left, temperatures), camera snapshot, notifications
 for print finished, failed or paused, pause/resume/cancel with confirmation, "open web UI", and
@@ -48,7 +50,7 @@ views wait for phase 17 (v2.5.0).
 - [ ] **T-10.3-02** Packaging, Developer ID signing and notarization pipeline (maintainer
       credentials in CI secrets only).
 
-## Sprint 10.4: release v1.20.0
+## Sprint 10.4: release v1.21.0
 
 - [ ] Release ceremony from [`../README.md`](../README.md#release-ceremony-every-release-sprint),
       with the app artifacts attached and checksummed.

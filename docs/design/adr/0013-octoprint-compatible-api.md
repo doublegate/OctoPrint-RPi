@@ -1,7 +1,7 @@
 # ADR 0013: ankerctl serves OctoPrint's REST API as OctoPrint 2.0 serves it to unversioned clients
 
 **Status:** accepted · **Date:** 2026-12-12 · **Tickets:** T-09.1-01, FEAT-04 (phase 9, v1.19.0);
-part B timing for the end of sprint 9.1
+part B timing for the end of sprint 9.1 (confirmed by the maintainer 2026-12-12: part B is v1.20.0)
 
 ## Context
 
@@ -145,6 +145,11 @@ On every route of this layer:
   rule, Home Assistant's exact 204/201 app-key statuses and its `upnpUuid`, Cura's 409 reading.
 
 ### Part B timing (end of sprint 9.1): recommendation, for the maintainer to confirm
+
+**Status: confirmed by the maintainer 2026-12-12.** Part B is v1.20.0, planned in
+`to-dos/v1/phase-09b-v1.20.0-octoprint-connector.md` with its ticket IDs unchanged; the desktop
+apps follow in v1.21.0 and the Wi-Fi signal and ranked features in v1.22.0. The recommendation
+below is kept as written.
 
 **Move part B (the connector plugin and OctoPrint on the Pi, sprints 9.4 and 9.5) to its own
 minor release directly after v1.19.0.** v1.19.0 ships part A. Reasons:

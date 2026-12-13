@@ -7,7 +7,7 @@
 | **ankerctl** | Python/Flask web UI and APIs, plus the `libflagship` protocol library (MQTT, PPPP, cloud HTTP API) | `127.0.0.1:4470` | `ankerctl.service` (user `pi`) | `/etc/ankerctl.env`, `~/.config/ankerctl/default.json` |
 | **Caddy** | HTTPS reverse proxy: TLS, basic auth, access-log redaction | `:443`, `:80` (redirect) | `caddy.service` | `/etc/caddy/Caddyfile` |
 | **tailscaled** | WireGuard mesh networking; issues the HTTPS certificate for the `ts.net` name | tailnet interface | `tailscaled.service` | `tailscale up` state |
-| **OctoPrint** | installed (2.0.2), **disabled** until the connector plugin exists (phase 9) | `127.0.0.1:5000` when run | `octoprint.service` | `~/.octoprint/config.yaml` |
+| **OctoPrint** | installed (2.0.2), **disabled** until the connector plugin exists (phase 9b, v1.20.0) | `127.0.0.1:5000` when run | `octoprint.service` | `~/.octoprint/config.yaml` |
 | **log2ram** | buffers `/var/log` in RAM, flushes daily | n/a | `log2ram.service`, `log2ram-daily.timer` | `/etc/log2ram.conf` |
 | **journald** | system journal, kept in RAM (`Storage=volatile`, 32 MB cap) | n/a | systemd | `/etc/systemd/journald.conf.d/` |
 | **watchdog** | systemd hardware watchdog: 15 s runtime, 2 min reboot | n/a | systemd | `/etc/systemd/system.conf.d/` |

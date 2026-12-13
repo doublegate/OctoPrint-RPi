@@ -129,7 +129,7 @@ The old card was built from an OctoPi image. These parts of it are left behind o
 
 - OctoPrint and its helpers (`octoprint`, `webcamd`, `ffmpeg_hls`, `gencert`, the network check
   timer, HAProxy and nginx): ankerctl and Caddy replace them. OctoPrint returns only as the
-  optional bridge in phase 9.
+  optional bridge in phase 9b (v1.20.0).
 - The swap file: trixie uses compressed RAM swap (zram) by default, which suits a 1 GB board
   without wearing the card.
 - `/etc/rc.local` and anything else not listed in [the transplant's categories](state-transplant.md#what-it-carries):

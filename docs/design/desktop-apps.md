@@ -2,8 +2,8 @@
 
 ![Laptop and monitor status panels connected through the Pi to the printer](../assets/illustrations/desktop-control.webp){ .diagram }
 
-**Releases:** v1.20.0 (thin clients), v2.5.0 (full apps) ·
-**Plans:** [phase 10](https://github.com/doublegate/OctoPrint-RPi/blob/main/to-dos/v1/phase-10-v1.20.0-desktop-apps.md),
+**Releases:** v1.21.0 (thin clients), v2.5.0 (full apps) ·
+**Plans:** [phase 10](https://github.com/doublegate/OctoPrint-RPi/blob/main/to-dos/v1/phase-10-v1.21.0-desktop-apps.md),
 [phase 17](https://github.com/doublegate/OctoPrint-RPi/blob/main/to-dos/v2/phase-17-v2.5.0-native-desktop-apps.md)
 
 ## Goal
@@ -11,7 +11,7 @@
 Watch and control the printer from macOS and Linux desktops without opening a browser, while the
 Pi stays the only server ([ADR 0001](adr/0001-pi-stays-the-server.md)).
 
-## v1.20.0: thin clients
+## v1.21.0: thin clients
 
 | Feature | macOS menu bar | Linux tray |
 |---|---|---|
@@ -22,8 +22,8 @@ Pi stays the only server ([ADR 0001](adr/0001-pi-stays-the-server.md)).
 | Open the web UI | ✓ | ✓ |
 | Settings: Pi URL, API key in the OS keychain | ✓ | ✓ |
 
-Both apps speak the **OctoPrint-compatible API** (v1.19.0), so they also work with a real
-OctoPrint server.
+Both apps speak the **OctoPrint-compatible API** (v1.19.0, phase 9 part A), so they also work
+with a real OctoPrint server; they do not need the connector plugin of v1.20.0.
 
 ## Design decisions to make (sprint 10.1)
 

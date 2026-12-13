@@ -8,7 +8,7 @@ point: where each release stands. Each release is a matched pair of an
 OctoPrint-RPi release with the same number ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md),
 [ADR 0009](docs/design/adr/0009-fork-versions-contain-upstream.md)).
 
-Updated 2026-12-08.
+Updated 2026-12-12.
 
 ## Train 1: v1.11.1 to v2.0.0
 
@@ -22,9 +22,10 @@ Updated 2026-12-08.
 | 6 | v1.16.0 | Code quality and structure | [Released 2026-12-12](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.16.0) and running on the Pi: 36 PRs; web split into blueprints and ES modules, lint 589 → 0, coverage 81% → 85%, mypy; follow-ups in sprint 7.6 |
 | 7 | v1.17.0 | Operations and deployment | [Released 2026-12-12](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.17.0) and running on the Pi: gunicorn with clean `SIGTERM` shutdown, unit limits, disk quotas, health and metrics endpoints, hash-verified installs, non-root container, HA app least privilege, release gate. Open: the one-week soak T-07.4-04 (maintainer schedules it) |
 | 8 | v1.18.0 | Local MQTT broker (full cloud independence) | In progress, opt-in. The printer joins a Pi-hosted access point (ADR 0011); provisioning tasks, runbooks and the switch-back are built, and the state transplant carries the broker's CA and settings. Sprint 8.1 (2026-12-12) is a **go**: the M5 accepts the Pi's broker, but needs internet on the AP and falls back to Anker's broker by IP, so the AP gets NAT and an MQTT redirect by address (ADR 0012); those follow-ups and the broker hardening are built (T-08.2-06 to T-08.2-09, T-08.3-05). Next: the end-to-end run on the Pi and the soak (T-08.3-03) |
-| 9 | v1.19.0 | OctoPrint integration: OctoPrint API, OctoPrint 2.0 connector plugin | Planned |
-| 10 | v1.20.0 | Desktop apps (macOS menu bar, Linux tray) | Planned |
-| 11 | v1.21.0 | PPPP Wi-Fi signal and ranked features | Planned |
+| 9 | v1.19.0 | OctoPrint integration, part A: ankerctl's OctoPrint-compatible API, scoped application keys | Planned. Sprint 9.1 (design) done 2026-12-12: ADRs 0013 to 0015. Part B moved to its own release, v1.20.0 (maintainer decision 2026-12-12) |
+| 9b | v1.20.0 | OctoPrint integration, part B: OctoPrint 2.0 connector plugin, OctoPrint on the Pi | Planned; sprints 9.4 and 9.5 keep phase 9's ticket IDs |
+| 10 | v1.21.0 | Desktop apps (macOS menu bar, Linux tray), on v1.19.0's API | Planned |
+| 11 | v1.22.0 | PPPP Wi-Fi signal and ranked features | Planned |
 | 12 | v2.0.0 | Breaking changes, migration, release and deployment | Planned |
 
 ## Train 2: v2.0.0 to v3.0.0
