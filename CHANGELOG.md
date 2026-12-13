@@ -67,6 +67,16 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
   the current CA did not sign (`openssl verify`), so a CA restored onto a card that already had a
   broker never leaves the old certificate in service.
 
+- **Sprint 8.1 results** (T-08.1-01, T-08.1-03: **go**): on 2026-12-12 the M5 (firmware V8111)
+  accepted the Pi's broker. [ADR 0012](docs/design/adr/0012-printer-ap-internet-and-mqtt-redirect.md)
+  records what changes because of it: the printer finishes Wi-Fi setup only on an access point
+  with internet, and after the name override it falls back to Anker's broker by IP, so the AP
+  gets NAT out of the uplink (private ranges denied) and a destination-NAT redirect of TCP 8789
+  to the Pi. New tickets T-08.2-06 to T-08.2-09 and T-08.3-05; the fork's #102 and #103 tick
+  T-08.2-02, T-08.2-03, T-08.3-01 and T-08.3-04.
+- Performance reference: ankerctl v1.17.0 under gunicorn on the Pi (idle, one viewer, a 50 MiB
+  upload through Caddy) and the corrected web-server benchmark, gunicorn against werkzeug.
+
 ### Changed
 
 - The LAN certificate timer's removal keeps the shared root-owned script copy while the broker

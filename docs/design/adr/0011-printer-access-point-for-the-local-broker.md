@@ -1,6 +1,6 @@
 # ADR 0011: The local broker's DNS redirect lives on a Pi-hosted access point for the printer
 
-**Status:** accepted · **Date:** 2026-12-12 · **Ticket:** T-08.1-02 (phase 8, v1.18.0)
+**Status:** accepted; outbound access amended by [ADR 0012](0012-printer-ap-internet-and-mqtt-redirect.md) · **Date:** 2026-12-12 · **Ticket:** T-08.1-02 (phase 8, v1.18.0)
 
 ## Context
 

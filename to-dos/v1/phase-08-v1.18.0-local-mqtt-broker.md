@@ -21,21 +21,30 @@ cloud in the path.
 
 ## Sprint 8.1: feasibility spike (live printer, maintainer present)
 
-- [ ] **T-08.1-01** Establish what the M5 needs to accept a local broker: the hostname it
+- [x] **T-08.1-01** Establish what the M5 needs to accept a local broker: the hostname it
       resolves, whether it verifies the broker's TLS certificate (and against what), the time
       source it needs, and which topics it publishes and subscribes to. Start from bigminer's
       findings; confirm on the real printer with a capture on the Pi.
       Prepared: the session runbook (maintainer-only kit, `private/sprint-8.1/`) with the capture,
       `openssl s_client` and Mosquitto checks, the printer-login probe and the go/no-go table;
       the provisioning tasks bring the AP up for the session and `--cloud-broker` tears it down.
+      Done 2026-12-12 on firmware V8111 (results in the maintainer-only kit; summary in
+      [ADR 0012](../../docs/design/adr/0012-printer-ap-internet-and-mqtt-redirect.md)): the printer
+      uses the DHCP DNS but falls back to Anker's broker **by IP**; it accepts the local CA's
+      certificate (it checks the host name); login stable (`eufy_fdm_<serial>`); topics inside the
+      four `/maker/` trees; it finishes Wi-Fi setup only on an AP with internet. Not tested: PPPP and
+      LAN search over the AP (moved to T-08.3-03).
 - [x] **T-08.1-02** **Decision (ADR):** where the DNS redirect lives, on the home router or on
       the Pi (`dnsmasq`). Record the trade-offs (household-wide effect, failure modes, how to undo).
       Decided 2026-12-12: [ADR 0011](../../docs/design/adr/0011-printer-access-point-for-the-local-broker.md),
       a Pi-hosted access point for the printer only (dnsmasq on `wlan0`, no route off the AP
       subnet); [#36](https://github.com/doublegate/OctoPrint-RPi/pull/36).
-- [ ] **T-08.1-03** Go/no-go: if the printer cannot be redirected without firmware changes,
+- [x] **T-08.1-03** Go/no-go: if the printer cannot be redirected without firmware changes,
       document why, keep phase 3's safety net as the fallback, and move this phase's remaining
       sprints to "blocked".
+      **GO** (2026-12-12), with the design changes of
+      [ADR 0012](../../docs/design/adr/0012-printer-ap-internet-and-mqtt-redirect.md) (T-08.2-06 to
+      T-08.2-08) and the broker hardening of T-08.2-09.
 
 ## Sprint 8.2: broker on the Pi
 
@@ -46,9 +55,12 @@ cloud in the path.
       and the AP address, no anonymous clients, PBKDF2 password file and ACL, local CA (10 years)
       and broker certificate (397 days) renewed weekly within 30 days of expiry. Checked against
       a real Mosquitto in CI.
-- [ ] **T-08.2-02** FORK-03: correct TLS health check, pinned broker hosts.
-- [ ] **T-08.2-03** OPS-22: ankerctl trusts the local CA through configuration, not a bundled
+- [x] **T-08.2-02** FORK-03: correct TLS health check, pinned broker hosts.
+      Done: fork [#102](https://github.com/doublegate/ankermake-m5-protocol/pull/102) (`bbf0d7c`).
+- [x] **T-08.2-03** OPS-22: ankerctl trusts the local CA through configuration, not a bundled
       100-year certificate.
+      Done: fork [#102](https://github.com/doublegate/ankermake-m5-protocol/pull/102) (`ANKERCTL_MQTT_LOCAL_CA_CERT`; the offline stack's CA is 10 years,
+      the broker certificate 825 days).
 - [x] **T-08.2-04** DNS and time services as decided in T-08.1-02.
       Done: [#36](https://github.com/doublegate/OctoPrint-RPi/pull/36); `printer-ap` (NetworkManager AP, WPA2/CCMP, manual IPv4, no NAT),
       `printer-dns` (dnsmasq on `wlan0`: DHCP without a router, Anker's MQTT and the printer's NTP
@@ -60,20 +72,48 @@ cloud in the path.
       iterations (101-iteration entries still verify and are rewritten once); the state
       transplant's `broker` category carries `state.env`, the CA key and certificate and
       ankerctl's broker password, and `--local-broker` renders the rest again.
+- [x] **T-08.2-10** `--cloud-broker` removes the AP's route rules with `ufw route delete` (ufw
+      rejected `ufw delete route ...`; found in the sprint 8.1 teardown).
+      Done: [#38](https://github.com/doublegate/OctoPrint-RPi/pull/38).
+
+Follow-ups from sprint 8.1 ([ADR 0012](../../docs/design/adr/0012-printer-ap-internet-and-mqtt-redirect.md)):
+
+- [ ] **T-08.2-06** The AP gives the printer internet: NAT out of the uplink, forwarding for the
+      AP subnet, DHCP router option, `dnsmasq` forwarding upstream except the overridden names;
+      routed traffic denied to private, link-local and CGNAT ranges; `--printer-ap-internet off`
+      keeps ADR 0011's isolated AP.
+- [ ] **T-08.2-07** Destination NAT of TCP 8789 from the AP subnet to the Pi's broker, so the
+      firmware's fallback to Anker's broker by IP lands on the Pi too; persistent across reboots,
+      removed by `--cloud-broker`.
+- [ ] **T-08.2-08** `wlan0` handover: a secondary station connection on the AP interface is
+      deactivated and recorded (autoconnect off), and restored by `--cloud-broker`; refuse only
+      when it is the Pi's only uplink.
+- [ ] **T-08.2-09** Broker hardening (OPS-19), provisioning and the fork's offline stack:
+      explicit Mosquitto `log_type`; password file and ACL owned by `mosquitto`, no group or other
+      access; ACL scoped per printer (each printer account to its own serial's topic trees,
+      ankerctl to the known printers').
 
 ## Sprint 8.3: switch-over and fallback
 
-- [ ] **T-08.3-01** ankerctl `mqtt.broker = local | cloud` setting; Setup-tab status shows which
+- [x] **T-08.3-01** ankerctl `mqtt.broker = local | cloud` setting; Setup-tab status shows which
       broker is in use and whether the printer is connected to it.
+      Done: fork [#102](https://github.com/doublegate/ankermake-m5-protocol/pull/102): `ANKERCTL_MQTT_BROKER=cloud|local` with the `ANKERCTL_MQTT_LOCAL_*`
+      settings, the Setup tab's "Printer MQTT Broker" card, `mqtt_broker` and per-printer `online`
+      in `/api/health/details`.
 - [x] **T-08.3-02** Switch-over and switch-back runbooks in `docs/operations/local-mqtt-broker.md`;
       the switch-back restores cloud operation in one step.
       Done: [#36](https://github.com/doublegate/OctoPrint-RPi/pull/36); [Local MQTT broker](../../docs/operations/local-mqtt-broker.md), and
       `--cloud-broker` stops the stack, removes the AP rules and re-renders ankerctl for the cloud
       (the printer's rejoin to the home Wi-Fi stays manual).
 - [ ] **T-08.3-03** End-to-end test with the cloud blocked at the firewall: print from
-      OrcaSlicer, camera, status, controls, Home Assistant. One-week soak.
-- [ ] **T-08.3-04** Home tab Live Console starts collapsed (maintainer request, 2026-12-12; fork
+      OrcaSlicer, camera, status, controls, Home Assistant. One-week soak. Includes sprint 8.1's
+      untested question: PPPP (camera, upload) and LAN search over the AP subnet.
+- [x] **T-08.3-04** Home tab Live Console starts collapsed (maintainer request, 2026-12-12; fork
       side, done by the fork's phase 8 work).
+      Done: fork [#103](https://github.com/doublegate/ankermake-m5-protocol/pull/103) (`3975865`); polling and the status text are unchanged.
+- [ ] **T-08.3-05** Runbook: joining the printer through the Anker app rotates its MQTT key, so
+      ankerctl's configuration is fetched again (Setup tab) right after, and the key backup is
+      refreshed.
 
 ## Sprint 8.4: release v1.18.0
 
