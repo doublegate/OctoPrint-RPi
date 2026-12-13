@@ -1,0 +1,79 @@
+# /etc/caddy/Caddyfile -- managed by provision_ankerctl_host.py
+#
+# Serves the ankerctl UI over HTTPS with basic auth.  The upstream listens on
+# loopback only, so this proxy is the sole path in.
+{
+	servers {
+		# A slow client must not hold a connection (and the backend thread behind it) open.
+		timeouts {
+			read_header 10s
+			idle 2m
+		}
+	}
+}
+
+# Caddy's basic auth for the UI, with the slicer and WebSocket exemptions.
+(ankerctl_auth) {
+	# Slicers (OrcaSlicer, PrusaSlicer: OctoPrint host type) send only X-Api-Key and
+	# cannot answer basic auth.  /api/version (a version banner) skips it; uploads to
+	# /api/files/local skip it only when they carry an X-Api-Key header, which ankerctl then
+	# validates.  Anonymous requests get basic auth here and never reach ankerctl.
+	# Browsers do not answer basic auth on a WebSocket handshake, so /ws/* is left to
+	# ankerctl, which refuses cross-origin and unauthenticated handshakes before the upgrade.
+	@protected {
+		not path /api/version
+		not path /ws/*
+		not {
+			path /api/files/local
+			header X-Api-Key *
+		}
+	}
+
+	basic_auth @protected {
+		printer <bcrypt-hash>
+	}
+}
+
+# The proxy itself: the upload cap, ankerctl behind it, compression and log redaction.
+(ankerctl_proxy) {
+	# Cap upload bodies at the proxy, slightly above UPLOAD_MAX_MB for multipart framing.
+	request_body /api/files/local {
+		max_size 105MB
+	}
+
+	# Generous timeouts: gcode uploads to the printer are slow, and the camera
+	# websocket is long-lived.
+	reverse_proxy 127.0.0.1:4470 {
+		flush_interval -1
+	}
+
+	encode zstd gzip
+	log {
+		output stderr
+		# Never log the ankerctl API key: browsers pass it once as ?apikey=, slicers
+		# send it as X-Api-Key on every upload.  Caddy already redacts Authorization,
+		# Cookie and Set-Cookie by default.
+		format filter {
+			wrap json
+			request>uri query {
+				replace apikey REDACTED
+			}
+			request>headers>X-Api-Key replace REDACTED
+		}
+	}
+}
+
+# Everything a site with Caddy's basic auth in front of ankerctl needs.
+(ankerctl_site) {
+	import ankerctl_auth
+	import ankerctl_proxy
+}
+
+printer.example.ts.net {
+	# The publicly trusted certificate for this *.ts.net name comes from the local tailscaled.
+	tls {
+		get_certificate tailscale
+	}
+
+	import ankerctl_site
+}

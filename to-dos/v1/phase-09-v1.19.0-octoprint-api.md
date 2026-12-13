@@ -107,15 +107,19 @@ its own Blueprint).
       kept); every upload archived within the archive quota; `select` without `print` selects for
       `POST /api/job start`; `path`/`filename` with control characters, `..` or absolute paths
       rejected; `GET`/`DELETE`/`POST` (`select`, `unselect`) on `/api/files/local/<path>`.
-- [ ] **T-09.3-04** Caddy (this repository, ADR 0015): header-gated exemption for the listed
+- [x] **T-09.3-04** Caddy (this repository, ADR 0015): header-gated exemption for the listed
       compatibility paths (`X-Api-Key` or Bearer), Bearer accepted on the upload exemption,
       token-gated `/webcam/` and `/downloads/camera/current`, opt-in `--octoprint-pairing`
       (recorded; 4 KB bodies), 64 KB cap on the JSON routes, `token` added to the access-log
       redaction, rendered only for ankerctl v1.19.0 or later; a test that renders the Caddyfile
       and checks every ADR 0013 route; `docs/operations/caddy-and-slicer-access.md` updated.
-- [ ] **T-09.3-05** Operations docs: application keys and pairing in
+      Done 2026-12-13 ([#52](https://github.com/doublegate/OctoPrint-RPi/pull/52)): rendered for
+      ankerctl 1.19+ only (golden Caddyfiles keep 1.18 byte-identical); `caddy adapt` still to run
+      on the Pi before the v1.19.0 deployment.
+- [x] **T-09.3-05** Operations docs: application keys and pairing in
       `docs/operations/authentication-and-sessions.md`, with the recommendation to give each
       slicer and app its own key instead of the admin key.
+      Done 2026-12-13 ([#52](https://github.com/doublegate/OctoPrint-RPi/pull/52)).
 
 ## Sprints 9.4 and 9.5: moved to v1.20.0
 

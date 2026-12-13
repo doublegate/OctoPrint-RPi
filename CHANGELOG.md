@@ -10,6 +10,20 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ### Added
 
+- **Caddy rules for OctoPrint clients** (T-09.3-04,
+  [ADR 0015](docs/design/adr/0015-caddy-paths-for-octoprint-clients.md)): for ankerctl 1.19 or
+  later, the provisioning script lets the listed OctoPrint-compatible paths past Caddy's password
+  when the request carries `X-Api-Key` or a Bearer key (uploads now accept Bearer too), the two
+  webcam routes when a GET carries a `token`, and, only with the new opt-in
+  `--octoprint-pairing` (recorded in the Caddyfile, `--no-octoprint-pairing` to undo), the
+  pairing endpoints for Home Assistant. JSON routes are capped at 64 KiB and the pairing request
+  at 4 KiB; the access log also redacts `token`. ankerctl's own routes that share a prefix keep
+  the password. For 1.18 or older the Caddyfile is byte-identical to before (golden tests).
+- **Application keys and pairing** (T-09.3-05): how to create, pair, list and revoke keys, the
+  scopes, the per-key webcam token, what to do when a key leaks and per-client setup, in
+  [authentication and sessions](docs/operations/authentication-and-sessions.md); the Caddy
+  paths and per-client needs in [slicer access](docs/operations/caddy-and-slicer-access.md).
+
 - `ref-docs/octoprint-2.0-findings.md`: the sprint 9.1 research on OctoPrint 2.0 in one place (REST
   shapes, application keys, the connector API, what Cura, OrcaSlicer, PrusaSlicer, OctoPod and Home
   Assistant call, how Moonraker and Prusa-Link emulate it), with sources, versions and how each fact
