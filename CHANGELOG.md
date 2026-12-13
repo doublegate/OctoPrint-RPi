@@ -8,6 +8,22 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ## [Unreleased]
 
+## [1.18.0] - 2026-12-13
+
+Paired with [ankerctl 1.18.0](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.18.0), the local MQTT broker release (phase 8): with the
+provisioning script's opt-in printer tasks the M5 joins an access point on the Pi's `wlan0`
+(dnsmasq, chrony, NAT out of the uplink with private ranges denied, a redirect of Anker's broker
+address to the Pi) and talks to a hardened Mosquitto 2 on the Pi with its own CA, a per-printer
+ACL and password, instead of Anker's cloud broker. ankerctl's broker setting picks the local
+broker, and `--cloud-broker` switches everything back in one step. The cloud broker stays the
+default; nothing changes on a Pi that doesn't opt in. The switch-over on the reference Pi with the
+printer on verified joining through the app, camera, light, uploads, LAN search over the AP, a
+printer power cycle (back in about 40 s) and a Pi reboot. A print on the local broker and the
+24-hour soak run in the printer-on session on v1.19.0 final (maintainer decision 2026-12-13).
+Also in this release: the groundwork for v1.19.0's OctoPrint clients (ADRs 0013 to 0015, Caddy
+rules and state-transplant entries that apply only to ankerctl 1.19 or later), and documentation
+of the OctoPrint 2.0 research.
+
 ### Added
 
 - **Caddy rules for OctoPrint clients** (T-09.3-04,
