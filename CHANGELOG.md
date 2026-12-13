@@ -10,6 +10,11 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ### Added
 
+- `ref-docs/octoprint-2.0-findings.md`: the sprint 9.1 research on OctoPrint 2.0 in one place (REST
+  shapes, application keys, the connector API, what Cura, OrcaSlicer, PrusaSlicer, OctoPod and Home
+  Assistant call, how Moonraker and Prusa-Link emulate it), with sources, versions and how each fact
+  was established.
+
 - **OctoPrint-compatible API design** (sprint 9.1: T-09.1-01, T-09.1-02, T-09.1-03): three decision
   records for v1.19.0. [ADR 0013](docs/design/adr/0013-octoprint-compatible-api.md) maps every
   OctoPrint endpoint ankerctl will serve (OctoPrint 2.0.3's shapes for unversioned clients) to its

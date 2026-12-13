@@ -2,9 +2,17 @@
 
 Upstream reference material used while developing this project.
 
-Research notes written for this project (for example the investigation behind the
-authentication fix in [`docs/operations/authentication-and-sessions.md`](../docs/operations/authentication-and-sessions.md))
-are maintainer-only, kept under `private/research/` alongside the held-back audit.
+## Research notes
+
+Compiled findings about public upstream projects, kept here because the design docs cite them:
+
+| Note | Covers |
+|---|---|
+| [`octoprint-2.0-findings.md`](octoprint-2.0-findings.md) | OctoPrint 2.0's REST API, app keys and connector API, what each OctoPrint client calls, how other projects emulate it (phase 9; behind ADRs 0013 to 0015) |
+
+Notes that touch this deployment's security or private details (for example the investigation
+behind the authentication fix in [`docs/operations/authentication-and-sessions.md`](../docs/operations/authentication-and-sessions.md))
+stay maintainer-only, under `private/research/` alongside the held-back audit.
 
 ## Upstream sources (`external/`, git-ignored)
 
