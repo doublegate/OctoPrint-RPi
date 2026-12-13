@@ -1382,7 +1382,6 @@ def t_ankerctl_service(ctx: Context) -> None:
     run(ctx, ["systemctl", "restart", "ankerctl.service"], check=changed)
 
 
-@task("caddy", "Reverse proxy ankerctl behind TLS and basic auth")
 def octoprint_caddy_rules(pairing: bool) -> tuple[str, str]:
     """ADR 0015's Caddy rules for ankerctl 1.19+: (@protected exemptions, proxy body caps).
 
@@ -1434,6 +1433,7 @@ def octoprint_caddy_rules(pairing: bool) -> tuple[str, str]:
     return auth, proxy
 
 
+@task("caddy", "Reverse proxy ankerctl behind TLS and basic auth")
 def t_caddy(ctx: Context) -> None:
     """Front the unauthenticated Flask server with Caddy.
 

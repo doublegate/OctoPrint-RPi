@@ -59,7 +59,8 @@ def _render(prov, monkeypatch, version="1.19.0", warnings=None, **kw):
     monkeypatch.setattr(prov, "info", lambda *a, **k: None)
     if warnings is not None:
         monkeypatch.setattr(prov, "warn", lambda msg, *a, **k: warnings.append(msg))
-    prov.t_caddy(
+    # Through the task registry, as main() runs it, not the render helpers.
+    prov.TASKS["caddy"].func(
         prov.Context(
             assume_yes=True,
             dry_run=True,
@@ -231,6 +232,25 @@ KEEP_PASSWORD = [
     ("GET", "/api/printer/"),
     ("GET", "/api/files/local/../../settings/camera"),
 ]
+
+
+# --- the task registry -------------------------------------------------------------------------
+
+
+def test_caddy_task_is_t_caddy(prov):
+    assert prov.TASKS["caddy"].func is prov.t_caddy
+
+
+def test_every_registered_task_takes_one_context(prov):
+    """A decorator that slid onto a helper would register something main() cannot call."""
+    import inspect
+    import typing
+
+    for name, entry in prov.TASKS.items():
+        params = list(inspect.signature(entry.func).parameters.values())
+        assert len(params) == 1, name
+        hints = typing.get_type_hints(entry.func, vars(prov))
+        assert hints.get(params[0].name) is prov.Context, name
 
 
 # --- before 1.19: nothing changes ------------------------------------------------------------
