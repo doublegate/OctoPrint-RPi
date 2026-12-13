@@ -75,6 +75,7 @@ nav = [
       "design/adr/0009-fork-versions-contain-upstream.md",
       "design/adr/0010-home-assistant-marketplace-and-apps.md",
       "design/adr/0011-printer-access-point-for-the-local-broker.md",
+      "design/adr/0012-printer-ap-internet-and-mqtt-redirect.md",
     ] },
   ] },
   { "Roadmap" = "roadmap.md" },

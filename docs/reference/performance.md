@@ -130,3 +130,36 @@ print: about 8 KB/s.
 Still to be measured in the v1.15.0 staging run, against these: the same camera and timelapse
 figures, three viewers, and the SD card's write rate over a day (`/proc/diskstats`, sectors
 written to `mmcblk0`).
+
+### v1.17.0 under gunicorn (2026-12-12, printer on, not printing)
+
+ankerctl v1.17.0 runs under gunicorn: a master process and one `gthread` worker with 32 threads
+(one worker by design: the printer sessions live in one process). The worker's figures, with the
+master's beside them where it matters:
+
+| Situation | CPU | RSS |
+|---|---|---|
+| idle, printer on | 2.6 % (worker) | about 45 MB worker + 38 MB master |
+| one HD viewer for 90 s | 39.4 % | 43–44 MB; first frame after 1.0 s, 361 kB/s |
+| 50 MiB upload only, through Caddy over Tailscale HTTPS | | peak 96 MB; HTTP 200 after 156 s |
+
+One HD viewer costs about 39 % of a core against about 47 % on v1.14.0-rc.1 (table above).
+
+The fork's `benchmarks/bench_web_server.py` on the same Pi, gunicorn against werkzeug
+(fork [#105](https://github.com/doublegate/ankermake-m5-protocol/pull/105) made it count the
+master and worker on kernels without `/proc/<pid>/task/<tid>/children`; the first run counted the
+master only):
+
+| Measure | gunicorn | werkzeug |
+|---|---|---|
+| processes | 2 | 1 |
+| RSS | 71.0 MiB | 37.8 MiB |
+| PSS (shared pages split) | 37.3 MiB | 27.4 MiB |
+| start to first answer | 3.04 s | 3.40 s |
+| SIGTERM to exit | 1.17 s | 0.47 s |
+| WebSocket echo, median / p95 | 994 / 1,358 µs | 960 / 1,081 µs |
+| upload throughput | 43 MiB/s | 69 MiB/s |
+
+gunicorn costs about 10 MiB of real memory (PSS) for the master; latency is the same, and the
+upload figure, far above what the printer link or Wi-Fi carries, does not limit real uploads.
+Still to measure: the same during a print (timelapse, with and without a viewer).
