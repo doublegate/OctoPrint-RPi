@@ -11,7 +11,7 @@ old card to the new one, encrypted, so the new card comes up as the same host.
 | Category | What | Why |
 |---|---|---|
 | `ankerctl-env` | `/etc/ankerctl.env` | API key, Flask secret and settings: slicers and browsers keep working |
-| `ankerctl-data` | `~pi/.config/ankerctl` | Printer keys and cloud token, camera token, history and filament databases, timelapses, G-code archive (`--no-media` leaves the last two out) |
+| `ankerctl-data` | `~pi/.config/ankerctl` | Printer keys and cloud token, camera token, Flask secret file, history and filament databases, timelapses, G-code archive (`--no-media` leaves the last two out). From ankerctl 1.19: the OctoPrint application keys, their HMAC secret and the UPnP UUID, so paired apps and Home Assistant keep working without pairing again (absent on older versions, then skipped). The secret files are installed `0600` for `pi` whatever the archive records |
 | `caddy` | `/etc/caddy/Caddyfile` | The basic-auth password hash, which the provisioning script reuses |
 | `ssh-host-keys` | `/etc/ssh/ssh_host_*_key{,.pub}` | The host keeps its SSH identity: no "host key changed" warning |
 | `ssh-authorized` | `~pi/.ssh/authorized_keys` | Your SSH keys keep working |

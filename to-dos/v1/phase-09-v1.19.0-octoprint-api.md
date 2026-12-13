@@ -63,37 +63,52 @@ its own Blueprint).
 
 ## Sprint 9.2: read endpoints
 
-- [ ] **T-09.2-01** `/api/server`, `/api/connection`, `/api/printer` (temperatures, state,
+- [x] **T-09.2-01** `/api/server`, `/api/connection`, `/api/printer` (temperatures, state,
       flags), `/api/job` (progress, times), `/api/files` (list, metadata).
-- [ ] **T-09.2-02** `/webcam/?action=stream|snapshot` on the shared MJPEG broadcaster
+      Done 2026-12-13 in [#114](https://github.com/doublegate/ankermake-m5-protocol/pull/114) (`c1ccf59`) on `dev/v1.19`: the read endpoints, the archive
+      as OctoPrint's `local` storage.
+- [x] **T-09.2-02** `/webcam/?action=stream|snapshot` on the shared MJPEG broadcaster
       (T-05.4-02).
-- [ ] **T-09.2-03** Contract tests against recorded responses from a real OctoPrint for each
+      Done 2026-12-13 in [#114](https://github.com/doublegate/ankermake-m5-protocol/pull/114) (`c1ccf59`): `/webcam/` stream and snapshot on the shared
+      broadcaster, authenticated by the per-key webcam token.
+- [x] **T-09.2-03** Contract tests against recorded responses from a real OctoPrint for each
       endpoint: OctoPrint 2.0.3 with its virtual printer, no `X-OctoPrint-Api-Version` header,
       fixtures sanitised; compare key sets, types and status codes (ADR 0013), plus the checks
       each client makes (OrcaSlicer/PrusaSlicer `/api/version`, Home Assistant's 204/201 and
       `upnpUuid`, Cura's 409).
-- [ ] **T-09.2-04** FEAT-04: the `octoprint` Blueprint (`web/routes/octoprint.py`, builders in
+      Done 2026-12-13 in [#115](https://github.com/doublegate/ankermake-m5-protocol/pull/115) (`65e38ec`): 30 contract tests on 37 responses recorded from a
+      real OctoPrint 2.0.3; differences in the
+      [ADR 0013 implementation notes](../../docs/design/adr/0013-octoprint-compatible-api.md#implementation-notes-2026-12-13-sprint-92).
+- [x] **T-09.2-04** FEAT-04: the `octoprint` Blueprint (`web/routes/octoprint.py`, builders in
       `web/octoprint.py`): move `/api/version`, `/api/printer`, `/api/job` and
       `/api/files/local` into it; JSON errors (403, 409, 400, 404, 415, 501, 503) per ADR 0013;
       the new version banner; a test that `X-OctoPrint-Api-Version` is ignored; route inventory
       and auth-coverage tests updated.
-- [ ] **T-09.2-05** Application keys (ADR 0014): a 0600 store of keyed hashes with name, scopes,
+      Done 2026-12-13 in [#111](https://github.com/doublegate/ankermake-m5-protocol/pull/111) (`6e29d2e`): the Blueprint, JSON errors and the version banner.
+- [x] **T-09.2-05** Application keys (ADR 0014): a 0600 store of keyed hashes with name, scopes,
       created, last use; scopes `read`, `files`, `control`; `X-Api-Key` and
       `Authorization: Bearer` (both must match when both are sent), `?apikey=` only on GET/HEAD,
       Basic ignored; 403 on the compatibility layer; failures count toward the lockout; Settings
       section to create (shown once), list and revoke; audit log lines; redaction of the new
       tokens; the store covered by the state transplant and backups (this repository's
       `deploy/pi_state_transplant.py` allowlist).
-- [ ] **T-09.2-06** The app-key flow (ADR 0014): pairing window (5 minutes, one key) opened from
+      Done 2026-12-13 in [#112](https://github.com/doublegate/ankermake-m5-protocol/pull/112) (`8b85f7d`): key store, scopes, Settings section; the state
+      transplant carries the store, its secret and the UPnP UUID since
+      [OctoPrint-RPi #PRNUM](https://github.com/doublegate/OctoPrint-RPi/pull/PRNUM).
+- [x] **T-09.2-06** The app-key flow (ADR 0014): pairing window (5 minutes, one key) opened from
       Settings; `probe` 204 inside it and 404 outside; `request` 201 with `app_token`,
       `auth_dialog`, `Location`; poll 202/200/404 with the 5 s poll timeout; decision only from a
       signed-in, same-origin session, never with a key header; at most 3 pending, one request per
       address per 10 s, 4 KB bodies; tests that no key is ever issued without that decision.
-- [ ] **T-09.2-07** FEAT-04: remaining read endpoints of ADR 0013: `/api/server`, `/api/connection`,
+      Done 2026-12-13 in [#112](https://github.com/doublegate/ankermake-m5-protocol/pull/112) (`8b85f7d`): pairing window, app-key flow and Setup "OctoPrint
+      apps".
+- [x] **T-09.2-07** FEAT-04: remaining read endpoints of ADR 0013: `/api/server`, `/api/connection`,
       `/api/settings` subset (`plugins.discovery.upnpUuid` stored once; webcam URLs with the
       per-key webcam token), `/api/printerprofiles`, `/api/currentuser`, passive `/api/login`
       (`apikey: null`), `/api/logout`, `GET /api/system/commands` (empty lists),
       `/downloads/camera/current`.
+      Done 2026-12-13 in [#114](https://github.com/doublegate/ankermake-m5-protocol/pull/114) (`c1ccf59`), with `/downloads/files/local/<path>` added so
+      `refs.download` works.
 
 ## Sprint 9.3: write endpoints
 

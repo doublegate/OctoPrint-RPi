@@ -6,6 +6,10 @@
 | `/home/pi/.config/ankerctl/default.json` | `pi`, `0600` | account and **cloud-issued printer keys** | **yes** |
 | `/home/pi/.config/ankerctl/history.db`, `filament.db` | `pi` | print history, filament profiles (SQLite, WAL) | yes |
 | `/home/pi/.config/ankerctl/flask_secret.key` | `pi`, `0600` | fallback session key when `FLASK_SECRET_KEY` is unset | if used |
+| `/home/pi/.config/ankerctl/camera_token.key` | `pi`, `0600` | camera-only credential for URL-authenticated clients (Home Assistant camera) | yes |
+| `/home/pi/.config/ankerctl/octoprint_app_keys.json` | `pi`, `0600` | OctoPrint application keys ([ADR 0014](../design/adr/0014-octoprint-api-keys-and-scopes.md)): keyed hashes with name and scopes, never a key itself (ankerctl 1.19+) | yes, or pair every app again |
+| `/home/pi/.config/ankerctl/octoprint_app_keys.secret` | `pi`, `0600` | the HMAC secret of those hashes; without it every application key is void (ankerctl 1.19+) | yes, with the key store |
+| `/home/pi/.config/ankerctl/octoprint_upnp_uuid` | `pi`, `0600` after a transplant | the installation's UUID, Home Assistant's unique ID for the OctoPrint integration (ankerctl 1.19+) | yes, or Home Assistant sees a new device |
 | `/home/pi/.config/ankerctl/captures/` | `pi` | timelapse captures (relocatable) | optional |
 | `/etc/ankerctl.env` | `root`, `0600` | settings and secrets | **yes** |
 | `/etc/systemd/system/ankerctl.service` | `root` | the hardened unit | no (rendered) |
@@ -19,6 +23,9 @@
 | `/home/pi/provision_ankerctl_host.py` | `pi` | the provisioning script (copy of `deploy/` in this repository) | no |
 | `/home/pi/.octoprint/` | `pi` | OctoPrint 2.0 config and data (bookworm card only; not on the trixie card until v1.20.0) | yes |
 | `/opt/octopi/oprint/` | `pi` | OctoPrint's virtualenv (bookworm card only) | no (reinstall) |
+
+The [state transplant](../operations/state-transplant.md) carries everything under
+`/home/pi/.config/ankerctl/` (its `ankerctl-data` category) to a new card.
 
 Backups the provisioning script and upgrades leave behind are timestamped next to the original
 (`*.bak.<timestamp>`, `*.bak-<date>`), and the OctoPrint upgrade backup is in

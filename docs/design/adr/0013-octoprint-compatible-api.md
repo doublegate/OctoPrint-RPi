@@ -73,7 +73,7 @@ ankerctl route, defaulting to the active printer.
 |---|---|---|---|
 | `/api/version` | GET | constants above | implemented (exists; banner changes) |
 | `/api/server` | GET | `version` as in `/api/version`, `safemode: null` | implemented |
-| `/api/connection` | GET | `current.state` from MQTT (`Operational`, `Printing`, `Paused`, `Closed` when offline); `port` `ankermake-<index>`; `baudrate: null`; `printerProfile: "_default"`; `options` lists one port per configured printer | implemented |
+| `/api/connection` | GET | `current.state` from MQTT (`Operational`, `Printing`, `Paused`, `Offline` when offline)[^impl]; `port` `ankermake-<index>`; `baudrate: null`; `printerProfile: "_default"`; `options` lists one port per configured printer | implemented |
 | `/api/connection` | POST | `connect`: 204 when ankerctl holds the printer's MQTT connection (it owns the connection, so nothing is opened), 409 otherwise; `disconnect`, `repair`: 501 | partial |
 | `/api/printer` | GET | `temperature.tool0`/`bed` `{actual, target, offset: 0}` from MQTT; `state.text` and all eleven flags (`operational, printing, cancelling, pausing, resuming, finishing, closedOrError, error, paused, ready, sdReady`) derived from the MQTT print state; `exclude` honoured; `history=true` returns an empty `history` list; no `sd` key (`feature.sdSupport` is false); 409 `Printer is not operational` when offline | partial (exists; flags and `exclude` completed) |
 | `/api/printer/tool` | POST | `target` with `tool0` only, clamped to the hotend limit (260 °C, 300 °C all-metal) as the filament paths are; `select`, `offset`, `extrude`, `flowrate`: 501 | partial |
@@ -88,13 +88,13 @@ ankerctl route, defaulting to the active printer.
 | `/api/files/local/<path>` | GET, DELETE | archive entry; DELETE refuses (409) while that file prints | implemented |
 | `/api/files/local/<path>` | POST | `select` (with `print: true` it prints, sending the file to the printer as ankerctl's reprint does) and `unselect`; `slice`, `analyse`, `copy`, `move`, `refresh_thumbnails`, `uploadSd`: 501; unknown commands 400 | partial |
 | `/api/files/sdcard`, `/api/files/printer` (OctoPrint origins) | any | the printer's own storage stays on ankerctl's native `/api/files/printer` routes, which already use that path with a different shape; the compatibility layer does not claim it | not provided (`sdcard`: 404) |
-| `/api/settings` | GET | a fixed subset: `feature.sdSupport: false`, `webcam{webcamEnabled, streamUrl, snapshotUrl, flipH, flipV, rotate90, streamRatio}` from ankerctl's camera settings (URLs as in [ADR 0014](0014-octoprint-api-keys-and-scopes.md)), `plugins.discovery.upnpUuid` (a random UUID stored once per installation; Home Assistant uses it as the unique ID), `gcodeAnalysis.runAt: "never"`, `api.enabled: true`; everything else absent | partial |
+| `/api/settings` | GET | a fixed subset: `feature.sdSupport: false`, `webcam{webcamEnabled, streamUrl, snapshotUrl, flipH, flipV, rotate90, streamRatio}` from ankerctl's camera settings (URLs as in [ADR 0014](0014-octoprint-api-keys-and-scopes.md)), `plugins.discovery.upnpUuid` (a random UUID stored once per installation; Home Assistant uses it as the unique ID), `gcodeAnalysis.runAt: "never"`, `api.allowCrossOrigin: false`[^impl]; everything else absent | partial |
 | `/api/settings` | POST | settings are changed in ankerctl's own UI | 501 |
 | `/api/printerprofiles` | GET | one fixed profile `_default` (AnkerMake M5: 235 × 235 × 250 mm, heated bed, one extruder) | implemented |
 | `/api/currentuser` | GET | `name` = the key's application name; `permissions` = the OctoPrint permission names its scopes map to ([ADR 0014](0014-octoprint-api-keys-and-scopes.md)); `groups: []` | implemented |
 | `/api/login` | POST | `passive: true` with a valid key: the user record as in `/api/currentuser`, `active: true`, `apikey: null` (never echoed), no `session`; user name and password: 403 (ankerctl has no OctoPrint users) | partial |
 | `/api/logout` | POST | nothing to end | 204 |
-| `/api/system/commands` | GET | `{"core": [], "custom": []}`, so apps offer no shutdown or reboot buttons | implemented |
+| `/api/system/commands` | GET | `{"core": [], "custom": [], "plugin": []}`[^impl], so apps offer no shutdown or reboot buttons | implemented |
 | `/api/system/commands/<source>/<action>` | POST | ankerctl never shuts down or reboots the Pi for an API client | 404 |
 | `/webcam/` | GET | `?action=stream`: the shared MJPEG broadcaster (`/api/camera/stream`); `?action=snapshot`: one JPEG (`/api/camera/frame`); the mjpg-streamer convention OctoPi uses, not an OctoPrint route | implemented |
 | `/downloads/camera/current` | GET | OctoPrint's own snapshot route; one JPEG | implemented |
@@ -190,6 +190,34 @@ in this phase file, marked as proposed to move.
   is accurate, because the 2.0 shapes are not served.
 - OctoPrint is AGPL-3.0: the layer re-implements documented behaviour and copies no OctoPrint
   code.
+
+## Implementation notes (2026-12-13, sprint 9.2)
+
+The decision above stands. Where the implementation (ankerctl `dev/v1.19`, fork PRs
+[#111](https://github.com/doublegate/ankermake-m5-protocol/pull/111),
+[#112](https://github.com/doublegate/ankermake-m5-protocol/pull/112),
+[#114](https://github.com/doublegate/ankermake-m5-protocol/pull/114) and
+[#115](https://github.com/doublegate/ankermake-m5-protocol/pull/115)) differs from the wording
+above, it follows what a real OctoPrint 2.0.3 answers, recorded for the contract tests:
+
+- `/api/connection`: the offline state is `Offline`, not `Closed`.
+- `/api/settings`: `api.allowCrossOrigin: false` instead of `api.enabled: true`, which 2.0.3 does
+  not send.
+- `/api/system/commands` also returns `"plugin": []`.
+- `/downloads/files/local/<path>` was added, so the `refs.download` URL in file entries works.
+- `/api/login` with a user name and password answers 403, as the table says.
+- `POST /api/logout` stays 204; 2.0.3 answers 200. A test documents the difference.
+- On the compatibility paths a missing or wrong credential now answers 403 (it was 401 on the
+  routes that existed before), and `POST /api/files/local?apikey=...` with the key only in the URL
+  is refused, per [ADR 0014](0014-octoprint-api-keys-and-scopes.md).
+- The contract tests found three keys missing that are now sent: `job.file.upload` in
+  `/api/job`, and `user` and `statistics` in file entries (both empty: ankerctl keeps no
+  per-file owner or print statistics).
+
+Table cells changed to match are marked with a footnote.
+
+[^impl]: Changed 2026-12-13 to match the implementation; see
+    [Implementation notes](#implementation-notes-2026-12-13-sprint-92).
 
 ## Sources
 
