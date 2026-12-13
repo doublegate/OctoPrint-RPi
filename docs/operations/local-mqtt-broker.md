@@ -118,7 +118,10 @@ Anker's app service and the firmware checks its connectivity first. So by defaul
 - DHCP hands out the Pi (`10.207.0.1`) as the router, and `dnsmasq` forwards every name except
   Anker's MQTT names and the time-server names to the Pi's own resolvers (from
   `/etc/resolv.conf`, loopback excluded; `--printer-ap-dns-upstream IP[,IP]` to choose; the
-  task fails if it finds none).
+  task fails if it finds none). Where Tailscale owns `/etc/resolv.conf`, its MagicDNS address
+  is skipped and the upstream comes from NetworkManager (`/run/NetworkManager/resolv.conf`).
+  The overridden names are answered on the Pi for every record type: AAAA gets an empty answer
+  (the AP is IPv4-only) instead of being forwarded.
 - The AP subnet is masqueraded out of the uplink, the interface of the Pi's primary default
   route (Ethernet), and IPv4 forwarding is switched on by its own drop-in.
 - Routed traffic from the printer may reach the internet only. Denied: the private,
@@ -193,6 +196,12 @@ A dry run shows the handover without making it.
 
     The settings are recorded: later runs (also without `--only`) keep them as long as
     `--local-broker` is given, and a plain run keeps ankerctl on the local broker.
+
+    **Always switch over with the `--only` list shown.** Without it, the run also re-applies
+    every other task (Caddy, firewall, SSH, the ankerctl environment and so on) with whatever
+    flags this command line carries, not the ones the host was first provisioned with. The
+    `ssh` task keeps an existing password fallback when neither `--ssh-password-fallback` nor
+    `--no-ssh-password-fallback` is given; other tasks have no such memory.
 2. **Join the printer to the AP**: on the printer (or through the Anker app), pick the SSID
    (default `ankerctl-printer`) and enter the passphrase. Watch it arrive:
 
@@ -206,9 +215,27 @@ A dry run shows the handover without making it.
    rotates its MQTT key, and until the config is fetched ankerctl logs "Failed to decode mqtt
    message" / "Padding is incorrect". Refresh the key backup of
    [The AnkerMake cloud is gone](cloud-gone.md) afterwards too.
-4. **Point ankerctl at the printer's AP address** (Setup tab, printer IP), `10.207.0.11` with a
-   reserved lease (the first address of the range). Then re-run the `firewall` task if you use
-   its per-printer PPPP rule (the AP rule already allows PPPP from the AP subnet).
+4. **Point ankerctl at the printer's AP address**, `10.207.0.11` with a reserved lease (the
+   first address of the range). The Setup tab's "Find Printer on LAN" does not find a printer on
+   the AP (its broadcast leaves through the uplink), so set the address by hand. Until a later
+   ankerctl release adds an IP field to Setup, do it from the ankerctl checkout as the service
+   user, then press **Setup → Reload Services**:
+
+    ```sh
+    cd ~/ankerctl
+    .venv/bin/python -c '
+    import cli.config, cli.pppp
+    cm = cli.config.configmgr()
+    with cm.open() as cfg:
+        duid = cfg.printers[0].p2p_duid
+    print("saved:", cli.pppp.persist_printer_ip(cm, duid, "10.207.0.11", 0))
+    '
+    ```
+
+    It must print `saved: True`. Run it as the user ankerctl runs as (its configuration is in
+    that user's `~/.config/ankerctl`); `printers[0]` is the first printer in the config, change
+    both indexes for another printer. Then re-run the `firewall` task if you use its per-printer PPPP rule (the AP rule
+    already allows PPPP from the AP subnet).
 5. Check: the Home tab shows live temperatures; a control (light, home) answers; the camera
    streams; an upload with print starts.
 
@@ -228,18 +255,22 @@ screen or the Anker app) and set its LAN address in ankerctl again. Files, the C
 recorded settings stay, so `--local-broker` brings the same AP and certificates back. `chrony`
 stays installed as the Pi's time client.
 
-## What is verified, and what waits for the printer
+## What is verified, and what is still open
 
-| Verified now (CI and the workstation) | Waits for the printer session (sprint 8.1) |
+| Verified now (CI and the workstation) | Shown on the reference Pi with the printer (2026-12-12: sprint 8.1 and the switch-over) |
 |---|---|
-| Default provisioning unchanged: task list and `/etc/ankerctl.env` byte-identical to v1.17.0 | The M5 resolves the MQTT name through DHCP-provided DNS (no hard-coded resolver) |
-| `dnsmasq --test` accepts the rendered config (dnsmasq 2.91 trixie, 2.93) | The M5 accepts the local broker's certificate, or what it checks it against |
-| `chronyd -p` accepts the drop-in (chrony 4.6.1 trixie) | The M5's MQTT login (user name, password) and client id |
-| A real Mosquitto (2.0.21 trixie, 2.1.2) with the rendered config: TLS logins accepted, wrong password, anonymous and plaintext refused; the fallback admits anonymous on the AP listener only | The topics the M5 publishes and subscribes to (the ACL allows the four `maker` trees until then) |
-| The broker certificate verifies against the CA, carries the expected names, keys `0600`/`0640` | The time source the M5 uses, and whether it needs it before TLS |
-| `systemd-analyze verify` on the DNS unit; the AP profile is WPA2/CCMP, manual IPv4, no NAT | That the M5 joins a WPA2 AP from the Pi 3B (`brcmfmac`), channel and PMF settings |
-| ufw rule set, removal on switch-back, no secret printed | PPPP LAN search on the AP subnet; camera and file transfer over `wlan0` |
-| `nft` loads the `ankerctl_printer` table twice in a private network namespace; ufw route order (private denials before the internet allow); a real Mosquitto loads the `0600` password and ACL files without warnings and keeps the printer to its own serial's topics | The table, the forwarding drop-in and the `wlan0` handover on the Pi with ufw active, across a reboot (ADR 0012) |
+| Default provisioning unchanged: task list and `/etc/ankerctl.env` byte-identical to v1.17.0 | The M5 accepts the local broker: its TLS client checks the host name, which the broker certificate carries |
+| `dnsmasq --test` accepts the rendered config (dnsmasq 2.91 trixie, 2.93); the real dnsmasq answers AAAA for the overridden names locally (empty answer, nothing forwarded) | Its MQTT login is stable, and its topics stay inside the four `maker` trees |
+| `chronyd -p` accepts the drop-in (chrony 4.6.1 trixie) | It joins the WPA2 AP of the Pi 3B, but only with internet (ADR 0012) |
+| A real Mosquitto (2.0.21 trixie, 2.1.2) with the rendered config: TLS logins accepted, wrong password, anonymous and plaintext refused; the fallback admits anonymous on the AP listener only | Its fallback to Anker's broker by IP is caught by the redirect |
+| The broker certificate verifies against the CA, carries the expected names, keys `0600`/`0640` | Camera, controls and upload work over `wlan0` |
+| `systemd-analyze verify` on the DNS unit; the AP profile is WPA2/CCMP, manual IPv4, no NAT | After a printer power cycle it is back on the broker in about 40 s; after a Pi reboot everything returns by itself, and `nftables.service` stays disabled |
+| ufw rule set, removal on switch-back, no secret printed | Mosquitto 2.0.21 loads the password and ACL files without warnings |
+| `nft` loads the `ankerctl_printer` table twice in a private network namespace; ufw route order (private denials before the internet allow); a real Mosquitto loads the `0600` password and ACL files without warnings and keeps the printer to its own serial's topics | The per-printer ACL passes the printer's status messages and ankerctl's commands |
+
+Still open: PPPP LAN search over the AP (set the address by hand, step 4), a print with the
+cloud blocked, internet off after onboarding (`--printer-ap-internet off`), and the one-week soak
+(T-08.3-03).
 
 ## Troubleshooting
 

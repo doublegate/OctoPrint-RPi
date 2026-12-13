@@ -127,8 +127,24 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
   `scripts/mqtt_broker_tool.py` writes (was 101). Existing entries with another count still
   verify; the next `mosquitto` run rewrites the file once at 1000 with new salts, after which it
   is left alone.
+- `--ssh-password-fallback` is now three-way: without it or `--no-ssh-password-fallback`, the
+  `ssh` task keeps the choice the existing drop-in records (a dry run says "keeping the existing
+  password fallback"); `--no-ssh-password-fallback` turns the fallback off explicitly. A new host
+  still gets no fallback by default.
+- [Local MQTT broker](docs/operations/local-mqtt-broker.md): set the printer's AP address by
+  hand (the Setup tab's LAN search does not reach the AP), always switch over with the `--only`
+  list, and the verification table now records what the 2026-12-12 printer sessions showed.
 
 ### Fixed
+
+- A full provisioning run without `--ssh-password-fallback` rewrote
+  `/etc/ssh/sshd_config.d/10-ankerctl.conf` without `PasswordAuthentication yes` on a host
+  provisioned with it (as the rebuild runbook does), silently removing the owner's fallback
+  login. Found in a dry run of `--local-broker` without `--only` on the reference Pi.
+- The printer AP's dnsmasq answered A queries for Anker's MQTT names and the time-server names
+  locally but forwarded their AAAA queries upstream (dnsmasq 2.86 and later forward the types an
+  `address=` line does not cover). Each overridden name now also has `local=/<name>/`, so every
+  type is answered on the Pi (AAAA with an empty answer), with internet on and off.
 
 - The printer AP's DNS forwarded to Tailscale's MagicDNS resolver on hosts where Tailscale owns
   `/etc/resolv.conf` (`100.100.100.100`, `fd7a:115c:a1e0::53`): the printer could resolve
