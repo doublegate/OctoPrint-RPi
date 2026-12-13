@@ -156,8 +156,9 @@ Follow-ups from sprint 8.1 ([ADR 0012](../../docs/design/adr/0012-printer-ap-int
 
 ## Sprint 8.4: release v1.18.0
 
-- [ ] Release ceremony from [`../README.md`](../README.md#release-ceremony-every-release-sprint).
-- [ ] Mark it clearly as opt-in in the release notes, with the fallback documented.
-- [ ] Say in the release notes what the switch-over session verified with the printer on (join,
+- [x] Release ceremony from [`../README.md`](../README.md#release-ceremony-every-release-sprint).
+      Done 2026-12-13: [ankerctl 1.18.0](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.18.0) and this repository's v1.18.0.
+- [x] Mark it clearly as opt-in in the release notes, with the fallback documented.
+- [x] Say in the release notes what the switch-over session verified with the printer on (join,
       camera, light, upload, power cycle, Pi reboot) and that a print on the local broker and the
       soak follow on v1.19.0 final (T-08.3-03; maintainer decision 2026-12-13).

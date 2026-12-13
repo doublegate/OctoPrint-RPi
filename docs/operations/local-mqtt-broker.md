@@ -271,7 +271,9 @@ ankerctl 1.18 (fork #109 and #110); before, the address had to be set by hand.
 
 Still open (T-08.3-03): a print with the cloud blocked, internet off after onboarding
 (`--printer-ap-internet off`), the host names the printer uses for firmware updates (for the
-"internet on, firmware updates blocked" option, T-08.2-11), and the 24-hour soak.
+"internet on, firmware updates blocked" option, T-08.2-11), and the 24-hour soak. v1.18.0 was
+released before these (maintainer decision 2026-12-13): they run in one printer-on session on
+v1.19.0 final, and anything that fails is fixed in v1.19.1.
 
 ## Power cycles and reboots
 
