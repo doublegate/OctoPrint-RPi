@@ -99,7 +99,7 @@ in phase 4 (ADR 0007).
       additions and comments; both rendered units pass `systemd-analyze verify` on the Pi.
 - **T-07.4-02** Moved to [T-04.4-04](phase-04-v1.14.0-modernization.md) (ADR 0007).
 - **T-07.4-03** Moved to [T-04.4-05](phase-04-v1.14.0-modernization.md) (ADR 0007).
-- [ ] **T-07.4-04** One-week soak on the reference Pi with real prints, recording CPU, memory,
+- [ ] **T-07.4-04** 24-hour soak (shortened from one week by the maintainer, 2026-12-13) on the reference Pi with real prints, recording CPU, memory,
       temperature, open files and SD writes per day. Moved from T-04.4-05, which was cut short
       on 2026-12-11 after 2 days 17 hours on v1.14.0-rc.1 (no errors, no restarts) and a print
       day, when v1.14.0 and v1.15.0 were released without the full week. Run it with this
@@ -138,5 +138,5 @@ in phase 4 (ADR 0007).
       thread. Upstream has no 1.17.0 (ADR 0009 has nothing to carry). Installed on the Pi on
       2026-12-12 13:27 with the provisioning script from OctoPrint-RPi #34 (gunicorn unit, hash-checked
       install); staging checks passed (service, limits, health and metrics endpoints with and
-      without the key, footer, Tailscale and LAN sites). The one-week soak T-07.4-04 is still to
+      without the key, footer, Tailscale and LAN sites). The 24-hour soak T-07.4-04 is still to
       be scheduled by the maintainer.

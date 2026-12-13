@@ -41,7 +41,7 @@ and ship v2.0.0 to GitHub and to the Pi.
 
 ## Sprint 12.3: release candidates on the Pi
 
-- [ ] **T-12.3-01** `v2.0.0-rc.1` on the Pi (staging), one-week soak; fix and repeat with
+- [ ] **T-12.3-01** `v2.0.0-rc.1` on the Pi (staging), 24-hour soak (shortened from one week by the maintainer, 2026-12-13); fix and repeat with
       `rc.N` until a candidate soaks cleanly.
 - [ ] **T-12.3-02** Upgrade test from v1.22.0 on a copy of the Pi's real config and databases.
 

@@ -65,7 +65,7 @@ OctoPrint is not installed on the current trixie card (checked 2026-12-13). The 
 - [ ] **T-09.5-04** Install OctoPrint 2.0.3 or newer on the Pi (2.0.3 fixes upload-name G-code
       injection and event-handler command execution; the bookworm card's 2.0.2 is not carried over).
 - [ ] **T-09.5-03** End-to-end on the real printer: connect, temperatures, upload and print a
-      test model, pause, resume, cancel; one-week soak with both services running.
+      test model, pause, resume, cancel; 24-hour soak (shortened from one week by the maintainer, 2026-12-13) with both services running.
 
 ## Sprint 9.7: release v1.20.0
 

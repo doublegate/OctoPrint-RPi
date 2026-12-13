@@ -76,6 +76,18 @@ cloud in the path.
       rejected `ufw delete route ...`; found in the sprint 8.1 teardown).
       Done: [#38](https://github.com/doublegate/OctoPrint-RPi/pull/38).
 
+- [ ] **T-08.2-11** "Internet on, firmware updates blocked" option for the printer's AP
+      (maintainer decision 2026-12-13): keep the internet the printer needs for onboarding and the
+      Anker app, but answer the firmware **download** host names locally (dnsmasq), so no update
+      can install while the printer runs on the local broker. Built once the names are captured.
+      Captured so far (about 14 hours on the AP, 2026-12-12/13): only `make-app.ankermake.com`
+      (app API), `www.microsoft.com` (connectivity check), `p2p-mk-ohi`/`p2p-mk-cal.ankermake.com`
+      (camera relay), `make-mqtt.ankermake.com` and `time.nist.gov`; no separate update host. The
+      update check therefore seems to go through the app API, which cannot be blocked without
+      breaking onboarding, and the download host only appears when an update is offered: capture it
+      with the printer's "check for updates" (cancel before installing) while the AP's DNS log is
+      watched. Not a blocker for the v1.18.0 release: it ships when the names are known.
+
 Follow-ups from sprint 8.1 ([ADR 0012](../../docs/design/adr/0012-printer-ap-internet-and-mqtt-redirect.md)):
 
 - [x] **T-08.2-06** The AP gives the printer internet: NAT out of the uplink, forwarding for the
@@ -110,7 +122,8 @@ Follow-ups from sprint 8.1 ([ADR 0012](../../docs/design/adr/0012-printer-ap-int
       `--cloud-broker` stops the stack, removes the AP rules and re-renders ankerctl for the cloud
       (the printer's rejoin to the home Wi-Fi stays manual).
 - [ ] **T-08.3-03** End-to-end test with the cloud blocked at the firewall: print from
-      OrcaSlicer, camera, status, controls, Home Assistant. One-week soak. Includes sprint 8.1's
+      OrcaSlicer, camera, status, controls, Home Assistant. 24-hour soak (shortened from one week by
+      the maintainer, 2026-12-13). Includes sprint 8.1's
       untested question: PPPP (camera, upload) and LAN search over the AP subnet.
       Progress 2026-12-12 (switch-over on the reference Pi, with the runbook's `--only` task list;
       the Pi has run the printer on its own broker since): `wlan0` handed over from the home Wi-Fi
@@ -128,7 +141,7 @@ Follow-ups from sprint 8.1 ([ADR 0012](../../docs/design/adr/0012-printer-ap-int
       answered locally, SSH fallback kept).
       Remaining: a print with the cloud blocked (from OrcaSlicer, with status, controls and Home
       Assistant), internet off after onboarding (`--printer-ap-internet off`), the host names
-      the printer uses for firmware updates, and the one-week soak.
+      the printer uses for firmware updates (T-08.2-11), and the 24-hour soak.
 - [x] **T-08.3-04** Home tab Live Console starts collapsed (maintainer request, 2026-12-12; fork
       side, done by the fork's phase 8 work).
       Done: fork [#103](https://github.com/doublegate/ankermake-m5-protocol/pull/103) (`3975865`); polling and the status text are unchanged.
