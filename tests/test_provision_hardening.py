@@ -266,7 +266,77 @@ def test_ssh_password_fallback_is_opt_in(prov, tmp_path, monkeypatch):
     prov.t_ssh(_ctx(prov, ssh_password_fallback=True))
     assert "PasswordAuthentication yes" in drop_in.read_text()
     assert prov.parse_args(["--ssh-password-fallback"]).ssh_password_fallback is True
-    assert prov.parse_args([]).ssh_password_fallback is False
+    assert (
+        prov.parse_args(["--no-ssh-password-fallback"]).ssh_password_fallback is False
+    )
+    assert prov.parse_args([]).ssh_password_fallback is None, "None keeps the choice"
+
+
+def _drop_in_with_fallback(prov, tmp_path, monkeypatch):
+    """Provision once with the fallback, as the rebuild runbook does."""
+    drop_in = tmp_path / "sshd_config.d" / "10-ankerctl.conf"
+    monkeypatch.setattr(prov, "SSHD_DROP_IN", drop_in)
+    monkeypatch.setattr(prov, "_unit_active", lambda ctx, unit: False)
+    _record(prov, monkeypatch)
+    prov.t_ssh(_ctx(prov, ssh_password_fallback=True))
+    return drop_in
+
+
+def test_ssh_run_without_the_flag_keeps_an_existing_fallback(
+    prov, tmp_path, monkeypatch, capsys
+):
+    drop_in = _drop_in_with_fallback(prov, tmp_path, monkeypatch)
+    before = drop_in.read_text()
+    capsys.readouterr()
+    ctx = _ctx(prov)
+    prov.t_ssh(ctx)
+    assert drop_in.read_text() == before, "a plain run must not drop the fallback"
+    assert ctx.changed == []
+    assert "keeping the existing password fallback" in capsys.readouterr().out
+    assert list(drop_in.parent.iterdir()) == [drop_in], "no backup: nothing changed"
+
+
+def test_ssh_dry_run_without_the_flag_reports_keeping_the_fallback(
+    prov, tmp_path, monkeypatch, capsys
+):
+    drop_in = _drop_in_with_fallback(prov, tmp_path, monkeypatch)
+    before = drop_in.read_text()
+    capsys.readouterr()
+    ctx = _ctx(prov, dry_run=True)
+    prov.t_ssh(ctx)
+    out = capsys.readouterr().out
+    assert "keeping the existing password fallback" in out
+    assert "would write" not in out and "would back up" not in out
+    assert drop_in.read_text() == before and ctx.changed == []
+
+
+def test_ssh_explicit_off_removes_an_existing_fallback(prov, tmp_path, monkeypatch):
+    drop_in = _drop_in_with_fallback(prov, tmp_path, monkeypatch)
+    prov.t_ssh(_ctx(prov, ssh_password_fallback=False))
+    text = drop_in.read_text()
+    assert "PasswordAuthentication" not in text
+    assert "PermitRootLogin no" in text
+
+
+def test_ssh_no_drop_in_and_no_flag_adds_no_fallback(prov, tmp_path, monkeypatch):
+    drop_in = tmp_path / "sshd_config.d" / "10-ankerctl.conf"
+    monkeypatch.setattr(prov, "SSHD_DROP_IN", drop_in)
+    monkeypatch.setattr(prov, "_unit_active", lambda ctx, unit: False)
+    _record(prov, monkeypatch)
+    prov.t_ssh(_ctx(prov, ssh_password_fallback=None))
+    assert "PasswordAuthentication" not in drop_in.read_text()
+
+
+def test_ssh_commented_out_fallback_line_is_not_kept(prov, tmp_path, monkeypatch):
+    drop_in = tmp_path / "sshd_config.d" / "10-ankerctl.conf"
+    drop_in.parent.mkdir()
+    drop_in.write_text("# PasswordAuthentication yes\nPermitRootLogin no\n")
+    monkeypatch.setattr(prov, "SSHD_DROP_IN", drop_in)
+    monkeypatch.setattr(prov, "_unit_active", lambda ctx, unit: False)
+    _record(prov, monkeypatch)
+    prov.t_ssh(_ctx(prov))
+    lines = drop_in.read_text().splitlines()
+    assert "PasswordAuthentication yes" not in lines
 
 
 CADDYFILE_SAMPLE = """\

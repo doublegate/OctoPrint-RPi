@@ -11,8 +11,11 @@ import argparse
 import importlib.util
 import os
 import shutil
+import socket
+import struct
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -252,6 +255,99 @@ def test_dnsmasq_without_internet_is_the_isolated_ap(prov):
 def test_dnsmasq_with_internet_needs_an_upstream(prov):
     with pytest.raises(ValueError, match="upstream"):
         prov.dnsmasq_conf(_online(prov), upstreams=[])
+
+
+@pytest.mark.parametrize("internet", [True, False])
+def test_dnsmasq_overridden_names_are_local_for_every_type(prov, internet):
+    # dnsmasq >= 2.86 forwards a query whose type the address= line does not cover (AAAA for
+    # an IPv4 address); local=/name/ beside it restores the local NODATA answer (man page,
+    # --address).
+    st = _online(prov) if internet else _state(prov, internet=False)
+    lines = prov.dnsmasq_conf(st, upstreams=["192.0.2.53"]).splitlines()
+    for host in (*prov.ANKER_MQTT_HOSTS, *prov.PRINTER_NTP_HOSTS):
+        assert f"address=/{host}/10.207.0.1" in lines
+        assert f"local=/{host}/" in lines
+
+
+def _dns_query(name, qtype, port):
+    """One UDP DNS query to 127.0.0.1:port; returns (rcode, answer count)."""
+    qname = b"".join(bytes([len(label)]) + label.encode() for label in name.split("."))
+    packet = struct.pack(">HHHHHH", 0x1234, 0x0100, 1, 0, 0, 0)
+    packet += qname + b"\x00" + struct.pack(">HH", qtype, 1)
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        sock.settimeout(3)
+        sock.sendto(packet, ("127.0.0.1", port))
+        reply, _ = sock.recvfrom(4096)
+    flags, _qd, ancount = struct.unpack(">HHH", reply[2:8])
+    return flags & 0xF, ancount
+
+
+def _free_udp_port():
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+@pytest.mark.parametrize("internet", [True, False])
+def test_dnsmasq_answers_aaaa_for_overridden_names_without_forwarding(
+    prov, tmp_path, internet
+):
+    """Behavioural: the real dnsmasq, unprivileged on a loopback port, with the rendered
+    name lines and an upstream that would show up in the query log if anything went to it."""
+    dnsmasq = _tool("dnsmasq")
+    if not dnsmasq:
+        _missing("dnsmasq")
+    st = _online(prov) if internet else _state(prov, internet=False)
+    rendered = prov.dnsmasq_conf(st, upstreams=["192.0.2.53"]).splitlines()
+    names = [
+        line
+        for line in rendered
+        if line.startswith(("address=", "local=", "server=", "stop-dns-rebind"))
+    ]
+    port = _free_udp_port()
+    conf = tmp_path / "dnsmasq.conf"
+    conf.write_text(
+        "\n".join(
+            [
+                "listen-address=127.0.0.1",
+                "bind-interfaces",
+                f"port={port}",
+                "no-resolv",
+                "no-hosts",
+                "log-queries",
+                *names,
+                # with internet, forwarded queries go to a dead loopback port (logged)
+                *([] if not internet else ["server=127.0.0.1#9"]),
+            ]
+        )
+        + "\n"
+    )
+    log = tmp_path / "dnsmasq.log"
+    with log.open("w") as out:
+        proc = subprocess.Popen(
+            [dnsmasq, "--keep-in-foreground", "--pid-file=", "--log-facility=-"]
+            + ["--conf-file=-"],
+            stdin=subprocess.PIPE,
+            stdout=out,
+            stderr=subprocess.STDOUT,
+        )
+    proc.stdin.write(conf.read_bytes())
+    proc.stdin.close()
+    try:
+        deadline = time.monotonic() + 5
+        while "started" not in log.read_text():
+            if proc.poll() is not None or time.monotonic() > deadline:
+                pytest.fail(f"dnsmasq did not start: {log.read_text()}")
+            time.sleep(0.05)
+        for host in ("make-mqtt.ankermake.com", "pool.ntp.org"):
+            assert _dns_query(host, 1, port) == (0, 1), "A: the Pi's address"
+            assert _dns_query(host, 28, port) == (0, 0), "AAAA: NODATA, locally"
+    finally:
+        proc.terminate()
+        proc.wait(timeout=5)
+    text = log.read_text()
+    assert "query[AAAA] make-mqtt.ankermake.com" in text
+    assert "forwarded" not in text, text
 
 
 def test_dnsmasq_accepts_the_internet_config(prov):

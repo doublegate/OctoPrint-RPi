@@ -245,7 +245,8 @@ class Context:
     enable_firewall: bool = False
     install_tailscale: bool = False
     install_ankerctl: bool = False
-    ssh_password_fallback: bool = False
+    # None (neither flag): keep the choice the existing drop-in records.
+    ssh_password_fallback: bool | None = None
     ankerctl_repo: str = DEFAULT_ANKERCTL_REPO
     ankerctl_ref: str = "main"
     disk_quotas: dict[str, str] = field(default_factory=dict)
@@ -1924,6 +1925,15 @@ def ephemeral_port_range() -> tuple[int, int]:
     return low, high
 
 
+def _drop_in_has_password_fallback(text: str) -> bool:
+    """True if an sshd drop-in turns password logins on (an uncommented directive)."""
+    for line in text.splitlines():
+        words = line.split("#", 1)[0].split()
+        if len(words) >= 2 and words[0].lower() == "passwordauthentication":
+            return words[1].lower() == "yes"
+    return False
+
+
 @task(
     "ssh",
     "SSH: no root login, no X11 (password logins only with --ssh-password-fallback)",
@@ -1935,24 +1945,36 @@ def t_ssh(ctx: Context) -> None:
     Imager's cloud-init choice) unless --ssh-password-fallback asks for it: then it is enabled
     explicitly, overriding a key-only choice (cloud-init's drop-in sorts after this one, and
     sshd keeps the first value it reads). That is a deliberate trade: a fallback login when no
-    key is at hand, against password guessing from wherever port 22 is reachable. The drop-in is checked with `sshd -t` before sshd is
+    key is at hand, against password guessing from wherever port 22 is reachable. Without
+    either flag, the choice an earlier run wrote into the drop-in is kept, so a plain run
+    never removes the fallback; --no-ssh-password-fallback removes it. The drop-in is checked with `sshd -t` before sshd is
     reloaded; if that fails for any reason the previous state is restored.
     """
     if not have_cmd("sshd") or not SSHD_DROP_IN.parent.parent.is_dir():
         skip("openssh-server not installed")
         return
+    previous = SSHD_DROP_IN.read_text() if SSHD_DROP_IN.is_file() else None
+    fallback = ctx.ssh_password_fallback
+    if fallback is None:
+        # Neither flag given: keep what an earlier run chose, so a plain run (one without the
+        # rebuild runbook's flags) never silently takes the owner's fallback login away.
+        fallback = previous is not None and _drop_in_has_password_fallback(previous)
+        if fallback:
+            info(
+                "ssh: keeping the existing password fallback "
+                "(--no-ssh-password-fallback turns it off)"
+            )
     content = (
         "# Managed by provision_ankerctl_host.py\n"
         "# Read before cloud-init's 50-cloud-init.conf; sshd keeps the first value it reads.\n"
     )
-    if ctx.ssh_password_fallback:
+    if fallback:
         content += (
             "# --ssh-password-fallback: password logins on purpose, as a fallback when no SSH\n"
             "# key is at hand.\n"
             "PasswordAuthentication yes\n"
         )
     content += "PermitRootLogin no\nX11Forwarding no\n"
-    previous = SSHD_DROP_IN.read_text() if SSHD_DROP_IN.is_file() else None
     if not write_file(ctx, SSHD_DROP_IN, content) or ctx.dry_run:
         return
     try:
@@ -1965,9 +1987,7 @@ def t_ssh(ctx: Context) -> None:
         raise
     if _unit_active(ctx, "ssh"):
         run(ctx, ["systemctl", "reload", "ssh"])
-    login_mode = (
-        "with a password fallback" if ctx.ssh_password_fallback else "as configured"
-    )
+    login_mode = "with a password fallback" if fallback else "as configured"
     ctx.note(
         f"sshd: root login and X11 forwarding off, logins {login_mode} ({SSHD_DROP_IN})"
     )
@@ -3420,10 +3440,17 @@ def dnsmasq_conf(st: BrokerState, upstreams=()) -> str:
     ]
     if st.printer_mac:
         lines.append(f"dhcp-host={st.printer_mac},{st.printer_ip}")
-    lines += ["# Anker's MQTT broker names: this Pi (Mosquitto on 8789)."]
-    lines += [f"address=/{host}/{st.ap_ip}" for host in ANKER_MQTT_HOSTS]
+    lines += [
+        "# Overridden names are answered here for every type: since dnsmasq 2.86 an",
+        "# address= line forwards the types it does not cover (AAAA here); local= beside",
+        "# it gives those an empty answer instead (dnsmasq(8), --address).",
+        "# Anker's MQTT broker names: this Pi (Mosquitto on 8789).",
+    ]
+    for host in ANKER_MQTT_HOSTS:
+        lines += [f"address=/{host}/{st.ap_ip}", f"local=/{host}/"]
     lines += ["# Time servers the printer asks for: this Pi (chrony)."]
-    lines += [f"address=/{host}/{st.ap_ip}" for host in PRINTER_NTP_HOSTS]
+    for host in PRINTER_NTP_HOSTS:
+        lines += [f"address=/{host}/{st.ap_ip}", f"local=/{host}/"]
     if st.internet:
         lines += ["# Everything else: forwarded to these resolvers only."]
         lines += [f"server={addr}" for addr in upstreams]
@@ -5071,8 +5098,12 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     )
     p.add_argument(
         "--ssh-password-fallback",
-        action="store_true",
-        help="keep SSH password logins enabled (overrides a key-only choice); off by default",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help=(
+            "turn SSH password logins on (overrides a key-only choice) or, with the no- form, "
+            "off; without either, an earlier run's choice is kept (off on a new host)"
+        ),
     )
     p.add_argument(
         "--install-ankerctl",

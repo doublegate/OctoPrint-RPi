@@ -83,7 +83,9 @@ sudo reboot   # the cgroup flag on the kernel command line takes effect
 ```
 
 `--ssh-password-fallback` keeps SSH password logins as a fallback for when no key is at hand.
-Leave it out for key-only SSH; then password logins follow what Imager set.
+Leave it out for key-only SSH; then password logins follow what Imager set. Later runs keep the
+choice recorded in `/etc/ssh/sshd_config.d/10-ankerctl.conf` when they pass neither flag;
+`--no-ssh-password-fallback` removes the fallback.
 
 Add `--captures-dir` and `--backup-dir` if the old card used them. The Tailscale state came with
 the import, so `tailscaled` comes up as the old node: no `tailscale up` is needed.
