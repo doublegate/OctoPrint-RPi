@@ -10,6 +10,23 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ### Added
 
+- **Printer AP internet and MQTT redirect** (T-08.2-06, T-08.2-07;
+  [ADR 0012](docs/design/adr/0012-printer-ap-internet-and-mqtt-redirect.md)): with
+  `--local-broker` the AP now gives the printer internet through the Pi by default
+  (`--printer-ap-internet on|off`, recorded): DHCP hands out the Pi as the router, dnsmasq
+  forwards every name but Anker's MQTT and the time-server names to the Pi's own resolvers (or
+  `--printer-ap-dns-upstream IP[,IP]`; it fails clearly when there are none), and a new
+  `printer-nat` task loads an nftables table of its own (`ankerctl_printer`, by
+  `ankerctl-printer-nat.service`, ordered after ufw) that masquerades the AP subnet out of the
+  uplink (the interface of the primary default route) and filters forwarding to the internet
+  only, plus a forwarding drop-in `/etc/sysctl.d/91-ankerctl-printer-ap.conf`. ufw denies routed
+  AP traffic to `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10` and
+  `169.254.0.0/16`, the special-use ranges and the uplink's own on-link networks (captured at
+  provisioning time) ahead of a route allow out of the uplink; the table's forward chain drops
+  the same on its own (policy accept, drop rules only), so the AP stays isolated while ufw is
+  inactive (automated security review of the PR). TCP 8789 from the AP subnet to any
+  other address is redirected to the Pi's broker (DNAT), with or without internet.
+  `--printer-ap-internet off` keeps ADR 0011's isolated AP.
 - **Local MQTT broker, opt-in** (phase 8; T-08.1-02, T-08.2-01, T-08.2-04, T-08.3-02): the
   printer and ankerctl can use a Mosquitto broker on the Pi instead of Anker's cloud broker.
   Off by default: without the new flags the provisioning script renders exactly what v1.17.0
@@ -79,6 +96,17 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ### Changed
 
+- `--cloud-broker` also stops the NAT unit and removes the `ankerctl_printer` table and the
+  forwarding drop-in (forwarding stays on only where another sysctl file sets it) and removes
+  the route rules recorded for the AP; a state file from before this change counts as an AP
+  without internet. `printer-firewall` removes the recorded AP's rules first whenever the rule
+  set changes (internet setting or uplink included), so old "no routing" denials never shadow
+  the new allow.
+- [Local MQTT broker](docs/operations/local-mqtt-broker.md): the internet and MQTT redirect of
+  the printer AP, `--printer-ap-internet off` and what it costs (the printer cannot finish its
+  Wi-Fi setup), new troubleshooting rows.
+- CI installs nftables and allows unprivileged user namespaces, so the tests load the rendered
+  table with the real `nft` in a private network namespace.
 - The LAN certificate timer's removal keeps the shared root-owned script copy while the broker
   certificate timer still uses it.
 - Broker password hashes use 1000 PBKDF2-SHA512 iterations, as the fork's

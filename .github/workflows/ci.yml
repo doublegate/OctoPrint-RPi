@@ -43,11 +43,20 @@ jobs:
       - run: ruff check scripts tests
       - run: ruff format --check scripts tests
       # The local broker tests check the rendered configs with the real tools (dnsmasq --test,
-      # chronyd -p, a running Mosquitto with TLS logins); here they fail instead of skipping.
+      # chronyd -p, a running Mosquitto with TLS logins, nft in a private network namespace);
+      # here they fail instead of skipping. Ubuntu's AppArmor blocks unprivileged user
+      # namespaces by default, and a namespace cannot load kernel modules: both are set up here.
       - name: Install the config validators
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends dnsmasq-base chrony mosquitto mosquitto-clients
+          sudo apt-get install -y -qq --no-install-recommends dnsmasq-base chrony mosquitto mosquitto-clients nftables
+          if sysctl -n kernel.apparmor_restrict_unprivileged_userns >/dev/null 2>&1; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          # Built in on some kernels; the nft test itself fails if one is really missing.
+          for module in nf_tables nft_chain_nat nft_nat nft_masq nft_ct; do
+            sudo modprobe "$module" || echo "module $module not loaded (built in?)"
+          done
       - name: Tests (provisioning and state-transplant scripts)
         env:
           ANKERCTL_TEST_REQUIRE_TOOLS: "1"
