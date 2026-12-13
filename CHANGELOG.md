@@ -106,7 +106,8 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
   are `mosquitto:mosquitto` `0600`, also when their content is unchanged (Mosquitto warned that
   future versions refuse root-owned or world-readable files); the ACL gives each login its own
   printer's topic trees only (the printer `eufy_fdm_<serial>`, ankerctl the trees of every
-  printer the broker knows) instead of every printer tree for every client. A printer login
+  printer the broker knows) instead of every printer tree for every client; the anonymous
+  fallback keeps its previous ACL, as its AP listener admits unknown logins. A printer login
   must now be `eufy_fdm_<serial>` with a serial of letters and digits.
 - `--cloud-broker` also stops the NAT unit and removes the `ankerctl_printer` table and the
   forwarding drop-in (forwarding stays on only where another sysctl file sets it) and removes

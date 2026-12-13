@@ -83,7 +83,9 @@ printer its own four trees only: `/phone/maker/<serial>/#` (it publishes its sta
 `/device`, `/smart` and `/server` under `maker/<serial>/#` (its commands and queries). ankerctl's
 account gets the same trees of every printer the broker knows. Mosquitto's `%u` pattern cannot
 strip the `eufy_fdm_` prefix, so the ACL holds one block per login. The anonymous fallback keeps
-the four trees for every serial (the printer's serial is unknown there), as before.
+the ACL it had: the four trees of every serial for anonymous clients and for any login, because
+its AP listener admits a printer that keeps sending a login the broker does not know, and
+Mosquitto then checks the ACL under that name. Per-printer scoping needs the printer's login.
 
 **Rotating a login.** Give the new printer login with `--broker-printer-credentials` (or log
 ankerctl in again) and re-run the `mosquitto` task: the password file is rewritten whenever a

@@ -344,7 +344,10 @@ def test_the_acl_scopes_each_login_to_its_printer(prov):
 def test_the_fallback_keeps_the_anonymous_trees(prov):
     st = _state(prov, printer_auth="anonymous")
     blocks = _acl_blocks(prov.broker_acl(st))
-    assert blocks[None] == [f"topic readwrite {t}/#" for t in TREES]
+    anonymous = [f"topic readwrite {t}/#" for t in TREES]
+    # pattern lines apply to every client, so an unknown login the AP listener admits keeps
+    # the printer trees too (Codex review of #41)
+    assert blocks[None] == anonymous + [f"pattern readwrite {t}/#" for t in TREES]
     # no printer serial known: ankerctl gets the printer trees as before
     assert blocks["ankerctl"] == [f"topic readwrite {t}/#" for t in TREES]
 
@@ -407,7 +410,9 @@ def _wait_port(port, host="127.0.0.1", timeout=10.0):
 
 
 @pytest.fixture
-def real_broker(prov, monkeypatch, tmp_path):
+def real_broker(prov, monkeypatch, tmp_path, request):
+    """A real Mosquitto with the rendered files; the 'AP' listener is 127.0.0.2. Indirect
+    parameter: the printer auth mode (default password)."""
     mosquitto = _tool("mosquitto")
     if not (mosquitto and shutil.which("mosquitto_sub") and shutil.which("openssl")):
         _missing("mosquitto, mosquitto-clients and openssl")
@@ -421,6 +426,7 @@ def real_broker(prov, monkeypatch, tmp_path):
         address=ipaddress.IPv4Interface("127.0.0.2/24"),
         printer_user=PRINTER,
         printer_password="printer-pw",
+        printer_auth=getattr(request, "param", "password"),
     )
     with contextlib.redirect_stdout(io.StringIO()):
         prov.ensure_broker_tls(
@@ -478,27 +484,25 @@ def test_a_real_mosquitto_loads_the_auth_files_without_warnings(real_broker):
     assert "New client" in log or "mosquitto version" in log
 
 
-def _client(tool, tls_dir, port, user, password, topic, *extra):
+def _client(tool, tls_dir, port, user, password, topic, *extra, host="localhost"):
+    login = ["-u", user, "-P", password] if user else []
     return [
         tool,
         "-h",
-        "localhost",
+        host,
         "-p",
         str(port),
         "--cafile",
         str(tls_dir / "ca.crt"),
-        "-u",
-        user,
-        "-P",
-        password,
+        *login,
         "-t",
         topic,
         *extra,
     ]
 
 
-def _delivered(port, tls_dir, user, password, topic):
-    """True if a message `user` publishes on `topic` reaches the test reader."""
+def _delivered(port, tls_dir, user, password, topic, host="localhost"):
+    """True if a message `user` publishes on `topic` (at `host`) reaches the test reader."""
     sub = subprocess.Popen(
         _client(
             "mosquitto_sub", tls_dir, port, "reader", "r", topic, "-C", "1", "-W", "4"
@@ -509,13 +513,36 @@ def _delivered(port, tls_dir, user, password, topic):
     )
     time.sleep(0.8)
     subprocess.run(
-        _client("mosquitto_pub", tls_dir, port, user, password, topic, "-m", "hello"),
+        _client(
+            "mosquitto_pub",
+            tls_dir,
+            port,
+            user,
+            password,
+            topic,
+            "-m",
+            "hello",
+            host=host,
+        ),
         capture_output=True,
         check=False,
         timeout=20,
     )
     out = sub.communicate(timeout=20)[0]
     return out.strip() == "hello"
+
+
+@pytest.mark.parametrize("real_broker", ["anonymous"], indirect=True)
+def test_the_fallback_delivers_a_printer_that_sends_an_unknown_login(real_broker):
+    """Codex review of #41: on the fallback's AP listener a printer that keeps sending a login
+    the broker does not know is admitted, and Mosquitto then checks the ACL for that user
+    name; its messages must still get through, as without a login."""
+    port, tls_dir, _ = real_broker
+    topic = f"/phone/maker/{SN}/notice"
+    assert _delivered(
+        port, tls_dir, "eufy_fdm_UNKNOWN0001", "built-in", topic, host="127.0.0.2"
+    )
+    assert _delivered(port, tls_dir, None, None, topic, host="127.0.0.2")
 
 
 def test_a_real_mosquitto_keeps_the_printer_on_its_own_topics(real_broker):

@@ -3533,8 +3533,12 @@ def broker_acl(st: BrokerState) -> str:
 
     The printer (eufy_fdm_<serial>) gets the four trees of its serial; ankerctl those of every
     printer this broker knows. Mosquitto's %u cannot strip the eufy_fdm_ prefix, so the blocks
-    are rendered per user. Anonymous clients (only the --broker-printer-auth anonymous fallback,
-    AP listener only) keep the whole printer trees, as the printer's serial is unknown there.
+    are rendered per user.
+
+    The --broker-printer-auth anonymous fallback (AP listener only) keeps the ACL it had: the
+    whole printer trees for anonymous clients (topic) and for every client (pattern). The AP
+    listener admits a printer that keeps sending a login the broker does not know, and
+    Mosquitto checks the ACL under that user name, which no user block names.
     """
     serials = [printer_serial(st.printer_user)] if st.printer_user else []
 
@@ -3547,6 +3551,8 @@ def broker_acl(st: BrokerState) -> str:
         lines += [
             "# Anonymous clients (--broker-printer-auth anonymous, AP listener only):",
             *trees(None),
+            "# Every client, including a login the AP listener admits without knowing it:",
+            *[f"pattern readwrite {tree}/#" for tree in PRINTER_TOPIC_TREES],
         ]
     if st.printer_user:
         lines += [
