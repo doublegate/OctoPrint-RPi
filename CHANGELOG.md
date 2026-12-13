@@ -131,6 +131,13 @@ pair ([ADR 0005](docs/design/adr/0005-matched-version-numbers.md)).
 
 ### Changed
 
+- **Release order** (maintainer decision 2026-12-13): the printer stays off until v1.19.0 final is
+  on the Pi, so v1.18.0 releases without a print on the local broker; T-08.3-03's print with the
+  cloud blocked, the OctoPrint clients' uploads (T-09.3-02) and the 24-hour soak run in one
+  printer-on session on v1.19.0 final (sprint 9.6), and failures go into v1.19.1.
+- **ankerctl `v1.19.0-rc.1` on the reference Pi** (2026-12-13): installed with the local broker
+  kept, then `--only caddy --octoprint-pairing`; the live path checks over HTTPS are recorded in
+  sprint 9.6 of phase 9.
 - Soaks are 24 hours, not a week (maintainer decision 2026-12-13): v1.18.0 (T-08.3-03), phase 7's
   T-07.4-04, v1.20.0 (T-09.5-03) and v2.0.0's release candidates (T-12.3-01). Phase 8 (v1.18.0): new ticket T-08.2-11, an "internet on, firmware updates blocked" option for the
   printer's access point, built once the firmware download host names are captured (none seen in

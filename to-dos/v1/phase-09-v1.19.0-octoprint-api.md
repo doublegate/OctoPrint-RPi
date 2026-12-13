@@ -118,6 +118,9 @@ its own Blueprint).
       Done (2026-12-13): fork [#117](https://github.com/doublegate/ankermake-m5-protocol/pull/117) (`fd4d448`): `POST /api/job` (pause, resume, toggle, cancel, start; `restart` 501), `POST /api/connection` connect (204 online / 409), tool and bed targets clamped (260/300 °C, bed 100 °C; `tool0` only), printhead home/jog (409 while printing), `/api/printer/command` through the G-code console path with the shared SEC-13 `motion_blocked()` guard; fans via `M106`/`M107` on `/api/printer/command`; scope `control`; write responses contract-tested against a recorded OctoPrint 2.0.3.
 - [ ] **T-09.3-02** Test with Cura's OctoPrint plugin, OrcaSlicer, PrusaSlicer and one
       monitoring app; record results in `docs/operations/octoprint-clients.md`.
+      With the printer off, on `v1.19.0-rc.1`: connection, version, keys, pairing and file
+      lists. Uploads that reach the printer and printing are checked in the printer-on session
+      on v1.19.0 final (sprint 9.6).
 - [x] **T-09.3-03** FEAT-04: uploads and files (ADR 0013): `POST /api/files/local` answers 201 with
       `Location`, `files.local`, `done`, `effectiveSelect` and `effectivePrint` (existing keys
       kept); every upload archived within the archive quota; `select` without `print` selects for
@@ -148,12 +151,28 @@ T-09.5-01 to T-09.5-04) are part B and ship in their own release: see
 ## Sprint 9.6: release v1.19.0
 
 - [ ] Release ceremony from [`../README.md`](../README.md#release-ceremony-every-release-sprint).
-- [ ] Update the Caddyfile template and provisioning script for the new exempt paths of
+- [x] Update the Caddyfile template and provisioning script for the new exempt paths of
       ADR 0015 (T-09.3-04).
-- [ ] Staging on the Pi uses a release candidate: tag `v1.19.0-rc.1` with `pyproject.toml`
+      Done: [#52](https://github.com/doublegate/OctoPrint-RPi/pull/52) and
+      [#54](https://github.com/doublegate/OctoPrint-RPi/pull/54).
+- [x] Staging on the Pi uses a release candidate: tag `v1.19.0-rc.1` with `pyproject.toml`
       version `1.19.0rc1` (pre-release, like `v1.14.0-rc.1`), install it, then re-run
       `--only caddy`. The provisioning script's Caddy gate reads major.minor from the checkout's
       `pyproject.toml` (`ankerctl_version()`), so development builds that still say 1.17.0 keep
       OctoPrint clients behind the password; test OctoPrint clients (T-09.3-02) only on the rc.
+      Done 2026-12-13: [`v1.19.0-rc.1`](https://github.com/doublegate/ankermake-m5-protocol/releases/tag/v1.19.0-rc.1)
+      published as a pre-release and installed on the reference Pi (printer off, local broker
+      kept), then `--only caddy --octoprint-pairing`. Live checks over HTTPS: the listed
+      OctoPrint paths pass with `X-Api-Key` or a Bearer key (200; `/api/printer` 409 with the
+      printer off, as OctoPrint answers) and get Caddy's password prompt without one; a wrong key
+      gets 403 from ankerctl; ankerctl's own routes that share a prefix (`/api/files/printer`,
+      `/api/settings/camera`, `/api/printer/gcode`) and `/` keep the password even with a key;
+      `/downloads/files/local/*` needs a key; `/webcam/` needs the token; the pairing endpoints
+      answer 404/403 while no pairing window is open, and approving keeps the password; a JSON
+      body over 64 KiB gets 413. The LAN site leaves the gate to ankerctl (403 without a key).
+- [ ] Printer-on session on v1.19.0 final (maintainer decision 2026-12-13: the printer stays off
+      until then): T-08.3-03's print with the cloud blocked, status, controls and Home Assistant;
+      uploads from the OctoPrint clients of T-09.3-02; the 24-hour soak. Failures go into
+      v1.19.1.
 - [ ] Part B's release items (the OctoPrint site in Caddy, publishing the connector plugin) are
       in [phase 9b](phase-09b-v1.20.0-octoprint-connector.md)'s release sprint.

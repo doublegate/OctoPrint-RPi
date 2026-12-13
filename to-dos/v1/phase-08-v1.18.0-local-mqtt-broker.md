@@ -142,6 +142,10 @@ Follow-ups from sprint 8.1 ([ADR 0012](../../docs/design/adr/0012-printer-ap-int
       Remaining: a print with the cloud blocked (from OrcaSlicer, with status, controls and Home
       Assistant), internet off after onboarding (`--printer-ap-internet off`), the host names
       the printer uses for firmware updates (T-08.2-11), and the 24-hour soak.
+      Release order changed (maintainer decision 2026-12-13): the printer stays off until
+      v1.19.0 final is on the Pi, so v1.18.0 releases without the print, and this ticket's
+      remaining checks run in one printer-on session on v1.19.0 final (sprint 9.6), together with
+      the OctoPrint clients' uploads and the 24-hour soak. Failures are fixed in v1.19.1.
 - [x] **T-08.3-04** Home tab Live Console starts collapsed (maintainer request, 2026-12-12; fork
       side, done by the fork's phase 8 work).
       Done: fork [#103](https://github.com/doublegate/ankermake-m5-protocol/pull/103) (`3975865`); polling and the status text are unchanged.
@@ -154,3 +158,6 @@ Follow-ups from sprint 8.1 ([ADR 0012](../../docs/design/adr/0012-printer-ap-int
 
 - [ ] Release ceremony from [`../README.md`](../README.md#release-ceremony-every-release-sprint).
 - [ ] Mark it clearly as opt-in in the release notes, with the fallback documented.
+- [ ] Say in the release notes what the switch-over session verified with the printer on (join,
+      camera, light, upload, power cycle, Pi reboot) and that a print on the local broker and the
+      soak follow on v1.19.0 final (T-08.3-03; maintainer decision 2026-12-13).
